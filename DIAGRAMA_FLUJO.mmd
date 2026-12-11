@@ -1,0 +1,134 @@
+flowchart TD
+    %% ===== FLUJO A: onOpen y menú =====
+    subgraph A_Menu["A. Apertura y menú principal (onOpen)"]
+        A1[Usuario abre Google Sheet] --> A2[onOpen() ejecuta]
+        A2 --> A3[Crear menú "Ascend CRM"]
+        A3 --> A4[actualizarConteosAgentes(ss)]
+        A4 --> A5[Sincroniza ConfigAgentes con col W del CRM]
+        A5 --> A6[Menú listo]
+    end
+
+    %% ===== FLUJO B: onEdit hoja agente -> CRM =====
+    subgraph B_Sync["B. Edición en hoja de agente -> CRM (onEdit)"]
+        B1[Agente edita celda] --> B2[onEdit(e)]
+        B2 --> B3{¿Hoja es CRM/ConfigAgentes/Lotes/Auditoría/Asignaciones?}
+        B3 -->|No| B4[onEditHojaAgente_(e)]
+        B3 -->|Sí| B5{¿Hoja=CRM y col=W Asesor?}
+        B5 -->|Sí| B6[onEditColumnaW(e) -> actualizarConteosAgentes]
+        B5 -->|No| B7[Fin]
+        B4 --> B8{¿Columna Tipificación o Comentarios?}
+        B8 -->|No| B7
+        B8 -->|Sí| B9[Leer número col D]
+        B9 --> B10{¿Número vacío?}
+        B10 -->|Sí| B7
+        B10 -->|No| B11[Extraer extensión del nombre hoja]
+        B11 --> B12{¿Extensión vacía?}
+        B12 -->|Sí| B7
+        B12 -->|No| B13[Buscar número en CRM col D]
+        B13 --> B14{¿Cliente en CRM?}
+        B14 -->|No| B7
+        B14 -->|Sí| B15[Escribir tipificación/comentarios en CRM]
+        B15 --> B16[registrarCambioEstado_ si cambió]
+        B16 --> B17[registrarAuditoria_ ONEDIT_SYNC_AGENTE]
+        B17 --> B7
+    end
+
+    %% ===== FLUJO C: Carga Excel -> CRM =====
+    subgraph C_Excel["C. Carga de Excel -> CRM"]
+        C1[Cargar Excel de clientes] --> C2[subirYLeerExcel_]
+        C2 --> C3[Guardar temporal en Drive]
+        C3 --> C4[Convertir a Google Sheets]
+        C4 --> C5[Leer hojas: detectar columnas, estado]
+        C5 --> C6[procesarDatosArchivoMultHoja_]
+        C6 --> C7[leerCRMIndexado_ mapa teléfonos]
+        C7 --> C8[Para cada registro:]
+        C8 --> C9{¿Teléfono vacío?}
+        C9 -->|Sí| C10[Omitir]
+        C9 -->|No| C11{¿Duplicado en CRM?}
+        C11 -->|Sí| C12[Si prioridad mayor, actualizar estado]
+        C11 -->|No| C13[Construir fila CRM 23 cols]
+        C13 --> C14[registrosNuevos++]
+        C14 --> C15[Escribir lotes de 2000 a CRM]
+        C15 --> C16[registrarLote_ + registrarAuditoria_]
+        C16 --> C17[actualizarConteosAgentes]
+        C17 --> C18[Devolver resumen]
+    end
+
+    %% ===== FLUJO D: Distribución =====
+    subgraph D_Dist["D. Distribución a agentes"]
+        D1[Distribuir a agentes] --> D2[obtenerDatosDistribucion]
+        D2 --> D3[Agentes activos + clientes "Nuevo" sin asignar]
+        D3 --> D4[Usuario configura cantidad / equitativo]
+        D4 --> D5[ejecutarDistribucionServidor]
+        D5 --> D6[Filtrar clientes Nuevo y col W vacía]
+        D6 -->|Sin clientes| D7[Error]
+        D6 -->|Con clientes| D8[Calcular reparto por agente]
+        D8 --> D9[asegurarHojaAgente_ por agente]
+        D9 --> D10[Escribir filas en hoja agente]
+        D10 --> D11[Actualizar CRM col W = Nombre - Ext]
+        D11 --> D12[registrarAsignacion_ historial]
+        D12 --> D13[actualizarConteosAgentes + registrarLote_ + auditoría]
+        D13 --> D14[Devolver ok]
+    end
+
+    %% ===== FLUJO E: MicroSIP WebApp =====
+    subgraph E_MicroSIP["E. MicroSIP WebApp (doPost)"]
+        E1[MicroSIP POST JSON] --> E2[doPost(e)]
+        E2 --> E3{¿Body válido, número y extensión?}
+        E3 -->|No| E4[Devolver error JSON]
+        E3 -->|Sí| E5{¿Hay algo que escribir?}
+        E5 -->|No| E4
+        E5 -->|Sí| E6[openSpreadsheetWeb_ por SHEET_ID]
+        E6 --> E7[findSheetByExtensionWeb_]
+        E7 --> E8{¿Hoja agente existe?}
+        E8 -->|No| E4
+        E8 -->|Sí| E9[Buscar número col D]
+        E9 --> E10{¿Encontrado?}
+        E10 -->|No| E4
+        E10 -->|Sí| E11[Escribir campos hoja agente]
+        E11 --> E12[propagarACRM_ escribe CRM]
+        E12 --> E13[registrarAuditoriaCode_]
+        E13 --> E14[Devolver JSON ok]
+    end
+
+    %% ===== FLUJO F: Reasignación =====
+    subgraph F_Reasig["F. Reasignar cliente"]
+        F1[Reasignar cliente] --> F2[reasignarCliente_]
+        F2 --> F3[Buscar número en CRM]
+        F3 -->|No encontrado| F4[Error]
+        F3 -->|Encontrado| F5{¿Agente destino activo?}
+        F5 -->|No| F4
+        F5 -->|Sí| F6[Actualizar CRM col W]
+        F6 --> F7[registrarAsignacion_ historial]
+        F7 --> F8[registrarAuditoria_ REASIGNACION]
+        F8 --> F9[Devolver ok]
+    end
+
+    %% ===== FLUJO G: Limpieza hojas agente =====
+    subgraph G_Limp["G. Limpiar hojas de agentes"]
+        G1[Limpiar hojas de agentes] --> G2[Contar asignados CRM col W]
+        G2 -->|Ninguno| G3[Alerta: nada que limpiar]
+        G2 -->|Hay asignados| G4[Confirmar]
+        G4 --> G5[Vaciar filas 2+ de cada hoja agente]
+        G5 --> G6[Limpiar col W en CRM liberar clientes]
+        G6 --> G7[registrarAuditoria_ LIMPIAR_HOJAS_AGENTES]
+        G7 --> G8[Alerta resumen]
+    end
+
+    %% Estilos
+    classDef default fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef menu fill:#e1f5fe,stroke:#0277bd;
+    classDef sync fill:#e8f5e9,stroke:#2e7d32;
+    classDef excel fill:#fff3e0,stroke:#ef6c00;
+    classDef dist fill:#f3e5f5,stroke:#7b1fa2;
+    classDef microsip fill:#ffebee,stroke:#c62828;
+    classDef reasig fill:#e0f2f1,stroke:#00695c;
+    classDef limpieza fill:#fce4ec,stroke:#880e4f;
+
+    class A1,A2,A3,A4,A5,A6 menu;
+    class B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,B11,B12,B13,B14,B15,B16,B17 sync;
+    class C1,C2,C3,C4,C5,C6,C7,C8,C9,C10,C11,C12,C13,C14,C15,C16,C17,C18 excel;
+    class D1,D2,D3,D4,D5,D6,D7,D8,D9,D10,D11,D12,D13,D14 dist;
+    class E1,E2,E3,E4,E5,E6,E7,E8,E9,E10,E11,E12,E13,E14 microsip;
+    class F1,F2,F3,F4,F5,F6,F7,F8,F9 reasig;
+    class G1,G2,G3,G4,G5,G6,G7,G8 limpieza;

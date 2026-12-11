@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 520px;
+      }
+      .container { max-width: 900px; margin: 0 auto; }
+      .header { margin-bottom: 24px; }
+      .header h1 {
+        font-size: 20px; font-weight: 600; color: #202124;
+        margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+      }
+      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+      /* Icono (i) info */
+      .info-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 20px; height: 20px; border-radius: 50%; border: 1px solid #dadce0;
+        background: #ffffff; color: #5f6368; font-size: 13px; font-weight: 600;
+        cursor: pointer; margin-left: 8px; line-height: 1;
+      }
+      .info-btn:hover { border-color: #1a73e8; color: #1a73e8; background: #f8f9fa; }
+
+      /* Recuadro de instrucciones (oculto por defecto) */
+      .info-box {
+        background: #ffffff; border: 1px solid #dadce0; border-left: 3px solid #4CAF50;
+        border-radius: 4px; padding: 14px 18px; margin-top: 16px; font-size: 13px;
+        color: #5f6368; line-height: 1.7;
+      }
+      .info-box b { color: #202124; }
+      .info-box i { color: #5f6368; font-style: italic; }
+
+      /* Summary cards */
+      .summary-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px; margin-bottom: 24px;
+      }
+      .summary-card {
+        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
+        padding: 16px; text-align: center;
+      }
+      .summary-card .value { font-size: 26px; font-weight: 700; color: #202124; margin-bottom: 4px; }
+      .summary-card .label { font-size: 11px; color: #5f6368; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+      .summary-card.primary { border-top: 2px solid #4CAF50; }
+      .summary-card.value-green { color: #4CAF50; }
+      .summary-card.value-blue { color: #1a73e8; }
+
+      /* Loader overlay inicial */
+      #loaderOverlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(248, 249, 250, 0.9); z-index: 1000;
+        display: flex; align-items: center; justify-content: center;
+        flex-direction: column;
+      }
+      .loader-spinner {
+        width: 40px; height: 40px; border: 4px solid #e0e0e0;
+        border-top: 4px solid #4CAF50; border-radius: 50%;
+        animation: spin 1s linear infinite; margin-bottom: 12px;
+      }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      .loader-text { font-size: 14px; color: #5f6368; font-weight: 500; }
+
+      /* Skeleton cards */
+      .skeleton-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px; margin-bottom: 24px;
+      }
+      .skeleton-card {
+        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
+        padding: 16px; text-align: center;
+      }
+      .skeleton-value {
+        height: 32px; background: #f1f3f4; border-radius: 6px;
+        margin-bottom: 8px; animation: pulse 1.5s ease-in-out infinite;
+      }
+      .skeleton-label {
+        height: 12px; background: #f1f3f4; border-radius: 4px;
+        width: 60%; margin: 0 auto;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; } 50% { opacity: 0.5; }
+      }
+
+      /* Skeleton table rows */
+      .skeleton-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .skeleton-table td {
+        padding: 12px 14px; border-bottom: 1px solid #f1f3f4;
+      }
+      .skeleton-cell {
+        height: 16px; background: #f1f3f4; border-radius: 4px;
+        animation: pulse 1.5s ease-in-out infinite;
+      }
+      .skeleton-cell.w260 { width: 260px; }
+      .skeleton-cell.w120 { width: 120px; }
+      .skeleton-cell.w130 { width: 130px; }
+      .skeleton-cell.w100 { width: 100px; }
+      .skeleton-cell.w140 { width: 140px; }
+
+      /* Toolbar */
+      .toolbar {
+        display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+        align-items: center;
+      }
+      button {
+        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        font-family: inherit; background: #ffffff; color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
+      button.primary:hover { background: #43a047; }
+      button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+      button.secondary { background: #ffffff; color: #202124; }
+      button:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+
+      /* Table */
+      .table-wrap {
+        border: 1px solid #dadce0; border-radius: 6px; background: #ffffff;
+        overflow: hidden; margin-bottom: 24px;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th {
+        background: #f8f9fa; color: #5f6368; font-weight: 600;
+        padding: 12px 14px; text-align: left; border-bottom: 1px solid #dadce0;
+        white-space: nowrap;
+      }
+      td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
+      tr:last-child td { border-bottom: none; }
+      tr:hover td { background: #e8f0fe; }
+
+      .badge {
+        display: inline-block; padding: 2px 8px; border-radius: 10px;
+        font-size: 11px; font-weight: 600; text-transform: uppercase;
+      }
+      .badge-activo { background: #e8f5e9; color: #2e7d32; }
+      .badge-inactivo { background: #ffebee; color: #c62828; }
+
+      .empty-state {
+        text-align: center; padding: 40px; color: #5f6368;
+      }
+      .empty-state b { color: #4CAF50; }
+
+      /* Inputs */
+      td input[type="number"] {
+        width: 90px; padding: 6px 10px; border: 1px solid #dadce0;
+        border-radius: 4px; font-size: 12px; text-align: center;
+        font-family: inherit; background: #ffffff; color: #202124;
+      }
+      td input[type="number"]:focus { border-color: #4CAF50; outline: none; box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2); }
+      td input[type="number"]:disabled { background: #f1f3f4; color: #9aa0a6; cursor: not-allowed; }
+
+      /* Messages */
+      #divMensaje {
+        margin-top: 16px; padding: 12px 16px; border-radius: 4px;
+        font-size: 13px; display: none; border: 1px solid transparent;
+        animation: slideIn 0.2s ease;
+      }
+      .exito { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+      .error { background: #ffebee; border-color: #ef9a9a; color: #c62828; }
+      .info { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .hidden { display: none !important; }
+      .help-text { font-size: 11px; color: #5f6368; margin-top: 4px; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Loader inicial -->
+      <div id="loaderOverlay">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Cargando agentes...</div>
+      </div>
+
+      <div class="header">
+        <h1>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+            <circle cx="9" cy="7" r="4"></circle>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.47"></path>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+          </svg>
+          Distribuir a Agentes
+          <span class="info-btn" onclick="toggleInfo()" title="Cómo funciona">i</span>
+        </h1>
+        <p>Reparte clientes sin asignar entre los agentes activos.</p>
+      </div>
+
+      <div id="infoBox" class="info-box hidden">
+        <b>Cómo funciona:</b><br>
+        • Solo se reparten clientes con <b>Tipificación = "Nuevo"</b> y <b>Asesor asignado vacío</b> (columna W).<br>
+        • Solo participan agentes con hoja propia <b>"Nombre - Extensión"</b> (activos).<br>
+        • Ingresa cuántos clientes recibirá cada agente y haz clic en <b>Distribuir</b>.<br>
+        • La columna W del CRM se guarda solo con el <b>nombre</b> del agente (sin extensión).
+      </div>
+
+      <div id="divMensaje"></div>
+
+      <!-- Skeleton cards (se muestran mientras carga) -->
+      <div id="skeletonCards" class="skeleton-grid">
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      </div>
+
+      <!-- Skeleton table (se muestra mientras carga) -->
+      <div id="skeletonTable" class="table-wrap" style="display:none;">
+        <table class="skeleton-table">
+          <thead style="display:none;"><tr><th></th><th></th><th></th><th></th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+            <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+            <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="summary-grid" id="divSummaryGrid" style="display:none;"></div>
+
+      <div class="toolbar">
+        <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
+        <button class="primary" id="btnDistribuir" onclick="ejecutarDistribucion()" disabled>Distribuir</button>
+        <button class="secondary" onclick="deshacerDistribucion()" style="color:#c62828">Deshacer distribución</button>
+        <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+
+      <div class="table-wrap" id="divTableWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 260px;">Agente</th>
+              <th style="width: 120px;">Extensión</th>
+              <th style="width: 130px;">Clientes en CRM</th>
+              <th style="width: 100px;">Estado</th>
+              <th style="width: 140px;">A asignar ahora</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAgentes"></tbody>
+        </table>
+      </div>
+
+      <div id="divEmpty" class="empty-state hidden">
+        <p>No hay datos para distribuir.<br>
+        Asegúrate de que existan clientes con <b>Tipificación = "Nuevo"</b> y <b>Asesor asignado vacío</b>.</p>
+      </div>
+    </div>
+
+    <script>
+      var datosDistribucion = null;
+      var configuracion = {}; // clave nombreExt -> cantidad
+
+      function mostrarMensaje(texto, tipo) {
+        var div = document.getElementById('divMensaje');
+        div.textContent = texto;
+        div.className = tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info');
+        div.style.display = 'block';
+        if (tipo === 'exito' || tipo === 'error') {
+          setTimeout(function() { div.style.display = 'none'; }, 10000);
+        }
+      }
+
+      function toggleInfo() {
+        var box = document.getElementById('infoBox');
+        if (box.classList.contains('hidden')) {
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      function ocultarLoader() {
+        var loader = document.getElementById('loaderOverlay');
+        if (loader) loader.style.display = 'none';
+      }
+
+      function mostrarContenido() {
+        document.getElementById('divSummaryGrid').style.display = 'grid';
+        document.getElementById('divTableWrap').style.display = '';
+        document.getElementById('skeletonCards').style.display = 'none';
+        document.getElementById('skeletonTable').style.display = 'none';
+      }
+
+      function cargarDatos() {
+        var btn = document.querySelector('button[onclick="cargarDatos()"]');
+        btn.textContent = 'Cargando...';
+        btn.disabled = true;
+
+        google.script.run.withSuccessHandler(function(result) {
+          datosDistribucion = result;
+          renderizarResumen(result);
+          renderizarTabla(result.agentes);
+          btn.textContent = 'Refrescar datos';
+          btn.disabled = false;
+          ocultarLoader();
+          mostrarContenido();
+
+          var btnDistribuir = document.getElementById('btnDistribuir');
+          var hayAgentes = result.agentes && result.agentes.some(function(a) { return a.tieneHoja; });
+          var hayClientes = result.clientesDisponibles > 0;
+          btnDistribuir.disabled = !(hayAgentes && hayClientes);
+        }).withFailureHandler(function(err) {
+          mostrarMensaje('Error al cargar datos: ' + String(err), 'error');
+          btn.textContent = 'Refrescar datos';
+          btn.disabled = false;
+          ocultarLoader();
+          mostrarContenido();
+        }).obtenerDatosDistribucionRapido();
+      }
+
+      function renderizarResumen(result) {
+        var grid = document.getElementById('divSummaryGrid');
+        grid.innerHTML = '';
+        var tarjetas = [
+          { label: 'Clientes disponibles', valor: result.clientesDisponibles, clase: 'primary value-green' },
+          { label: 'Agentes activos', valor: result.agentes.filter(function(a) { return a.tieneHoja; }).length, clase: 'primary value-blue' },
+          { label: 'Agentes inactivos', valor: result.agentes.filter(function(a) { return !a.tieneHoja; }).length, clase: '' },
+          { label: 'Total agentes', valor: result.agentes.length, clase: '' }
+        ];
+        tarjetas.forEach(function(t) {
+          grid.innerHTML +=
+            '<div class="summary-card ' + t.clase + '">' +
+            '  <div class="value">' + t.valor + '</div>' +
+            '  <div class="label">' + t.label + '</div>' +
+            '</div>';
+        });
+      }
+
+      function renderizarTabla(agentes) {
+        var tbody = document.getElementById('tbodyAgentes');
+        var divEmpty = document.getElementById('divEmpty');
+        var tblWrap = document.getElementById('divTableWrap');
+
+        tbody.innerHTML = '';
+
+        if (!agentes || agentes.length === 0) {
+          tblWrap.style.display = 'none';
+          divEmpty.classList.remove('hidden');
+          return;
+        }
+
+        tblWrap.style.display = '';
+        divEmpty.classList.add('hidden');
+
+        agentes.forEach(function(a) {
+          var tr = document.createElement('tr');
+          var badgeActivo = a.tieneHoja
+            ? '<span class="badge badge-activo">Activo</span>'
+            : '<span class="badge badge-inactivo">Inactivo</span>';
+
+          var cantidadInput = a.tieneHoja
+            ? '<input type="number" id="inpCant_' + a.nombre.replace(/[^a-zA-Z0-9]/g, '_') + '" value="0" min="0" onchange="actualizarConfig(\'' + escapeJs(a.nombreExt) + '\', this.value)">'
+            : '<span style="color:#9aa0a6">-</span>';
+
+          tr.innerHTML =
+            '<td>' + escapeHtml(a.nombre) + '</td>' +
+            '<td>' + escapeHtml(a.extension) + '</td>' +
+            '<td>' + a.clientesCRM + '</td>' +
+            '<td>' + badgeActivo + '</td>' +
+            '<td>' + cantidadInput + '</td>';
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      function actualizarConfig(nombreExt, valor) {
+        var n = parseInt(valor, 10) || 0;
+        configuracion[nombreExt] = n;
+      }
+
+      function ejecutarDistribucion() {
+        if (!datosDistribucion) {
+          mostrarMensaje('No hay datos para ejecutar.', 'error');
+          return;
+        }
+
+        var btn = document.getElementById('btnDistribuir');
+        btn.textContent = 'Procesando...';
+        btn.disabled = true;
+
+        var agentesActivos = datosDistribucion.agentes.filter(function(a) { return a.tieneHoja; });
+
+        // Construir configuración para el servidor (solo agentes activos con cantidad > 0)
+        var configParaServidor = [];
+        for (var k in configuracion) {
+          var agente = agentesActivos.find(function(a) { return a.nombreExt === k; });
+          if (agente && configuracion[k] > 0) {
+            configParaServidor.push({ nombre: agente.nombre, extension: agente.extension, cantidad: configuracion[k] });
+          }
+        }
+
+        google.script.run.withSuccessHandler(function(result) {
+          btn.textContent = 'Distribuir';
+          btn.disabled = false;
+          if (result.ok) {
+            mostrarMensaje('Distribución completada: ' + result.mensaje, 'exito');
+            setTimeout(function() { cargarDatos(); }, 1000);
+          } else {
+            mostrarMensaje('Error: ' + result.error, 'error');
+          }
+        }).withFailureHandler(function(err) {
+          btn.textContent = 'Distribuir';
+          btn.disabled = false;
+          mostrarMensaje('Error del servidor: ' + String(err), 'error');
+        }).ejecutarDistribucionServidor(configParaServidor, false);
+      }
+
+      function deshacerDistribucion() {
+        if (!confirm('¿Estás seguro de que quieres deshacer la distribución?\n\nEsto:\n• Eliminará de cada hoja de agente los clientes con Tipificación "Nuevo".\n• Borrará el nombre en la columna W del CRM para desvincular esos clientes.\n\nEsta acción no se puede deshacer.')) {
+          return;
+        }
+
+        var btn = document.getElementById('btnDistribuir');
+        btn.textContent = 'Deshaciendo...';
+        btn.disabled = true;
+
+        google.script.run.withSuccessHandler(function(result) {
+          btn.textContent = 'Distribuir';
+          btn.disabled = false;
+          if (result.ok) {
+            mostrarMensaje(result.mensaje, 'exito');
+            setTimeout(function() { cargarDatos(); }, 1000);
+          } else {
+            mostrarMensaje('Error: ' + result.error, 'error');
+          }
+        }).withFailureHandler(function(err) {
+          btn.textContent = 'Distribuir';
+          btn.disabled = false;
+          mostrarMensaje('Error del servidor: ' + String(err), 'error');
+        }).deshacerDistribucionServidor();
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function escapeJs(text) {
+        return String(text || '').replace(/\\/g, '\\\\').replace(/'/g, '\\\'');
+      }
+
+      // Cargar al abrir
+      window.addEventListener('DOMContentLoaded', function() {
+        cargarDatos();
+      });
+    </script>
+  </body>
+</html>

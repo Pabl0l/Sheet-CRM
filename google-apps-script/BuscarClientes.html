@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background:
+          linear-gradient(#e8eaed 1px, transparent 1px),
+          linear-gradient(90deg, #e8eaed 1px, transparent 1px);
+        background-size: 40px 40px;
+        background-color: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 500px;
+      }
+
+      .container {
+        max-width: 720px;
+        margin: 0 auto;
+      }
+
+      .header {
+        margin-bottom: 24px;
+      }
+
+      .header h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #202124;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .sheet-icon {
+        width: 20px;
+        height: 20px;
+        fill: #4CAF50;
+      }
+
+      .campo {
+        margin-bottom: 18px;
+      }
+
+      label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #5f6368;
+        margin-bottom: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      input[type="text"], select {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid #dadce0;
+        border-radius: 4px;
+        font-size: 13px;
+        font-family: inherit;
+        background: #ffffff;
+        transition: all 0.15s;
+      }
+
+      input[type="text"]:focus, select:focus {
+        outline: none;
+        border-color: #4CAF50;
+        box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.1);
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 24px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border-radius: 4px;
+        border: 1px solid #dadce0;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        font-family: inherit;
+        background: #ffffff;
+        color: #202124;
+      }
+
+      button:hover {
+        background: #f8f9fa;
+        border-color: #dadce0;
+      }
+
+      button.primary {
+        background: #4CAF50;
+        color: #ffffff;
+        border-color: #4CAF50;
+      }
+
+      button.primary:hover {
+        background: #155ecb;
+      }
+
+      button.secondary {
+        background: #ffffff;
+        color: #202124;
+      }
+
+      .resultado-count {
+        font-weight: 600;
+        color: #4CAF50;
+        margin: 22px 0 10px 0;
+        font-size: 14px;
+      }
+
+      .vacío {
+        color: #5f6368;
+        font-style: italic;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6px;
+        font-size: 12px;
+        background: #ffffff;
+        border: 1px solid #dadce0;
+      }
+
+      th, td {
+        border: 1px solid #f1f3f4;
+        padding: 8px 12px;
+        text-align: left;
+      }
+
+      th {
+        background: #f8f9fa;
+        color: #5f6368;
+        font-weight: 500;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+      }
+
+      tr:nth-child(even) {
+        background: #f8f9fa;
+      }
+
+      tr:hover {
+        background: #e8f0fe;
+      }
+
+      td {
+        color: #202124;
+      }
+
+      #divMensaje {
+        margin-top: 14px;
+        padding: 10px 14px;
+        border-radius: 4px;
+        font-size: 12px;
+        display: none;
+        border: 1px solid transparent;
+      }
+
+      .exito {
+        background: #e8f5e9;
+        border-color: #a5d6a7;
+        color: #2e7d32;
+      }
+
+      .error {
+        background: #ffebee;
+        border-color: #ef9a9a;
+        color: #c62828;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>
+          <svg class="sheet-icon" viewBox="0 0 24 24">
+            <path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4-2h14v-2H7v2zm0 4h14v-2H7v2zm0 4h14v-2H7v2zm0 4h14v-2H7v2zm0 4h14v-2H7v2z"/>
+          </svg>
+          Buscar y filtrar clientes
+        </h1>
+      </div>
+
+      <div class="campo">
+        <label>Texto (nombre, correo, país, teléfono):</label>
+        <input type="text" id="txtBuscar" placeholder="Escriba para buscar...">
+      </div>
+
+      <div class="campo">
+        <label>Estado (Tipificación):</label>
+        <select id="selEstado">
+          <option value="">Todos</option>
+          <option value="Nuevo">Nuevo</option>
+          <option value="Conectado">Conectado</option>
+          <option value="En curso">En curso</option>
+          <option value="Follow up">Follow up</option>
+          <option value="Abierto">Abierto</option>
+          <option value="Mal momento">Mal momento</option>
+          <option value="Not Interest">Not Interest</option>
+        </select>
+      </div>
+
+      <div class="campo">
+        <label>Agente asignado:</label>
+        <select id="selAgente">
+          <option value="">Todos</option>
+        </select>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="buscar()">Buscar</button>
+        <button class="secondary" onclick="limpiarResaltado()">Limpiar resaltado</button>
+        <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+
+      <div id="divResultados" class="resultado-count"></div>
+      <table id="tblResultados">
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Correo</th>
+            <th>Número</th>
+            <th>País</th>
+            <th>Estado</th>
+            <th>Agente asignado</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div id="divMensaje"></div>
+    </div>
+
+    <script>
+      function cargarAgentes() {
+        google.script.run.withSuccessHandler(function(agentes) {
+          var sel = document.getElementById('selAgente');
+          agentes.forEach(function(a) {
+            var opt = document.createElement('option');
+            opt.value = a.nombre + ' - ' + a.extension;
+            opt.textContent = a.nombre + ' (' + a.extension + ')';
+            sel.add(opt);
+          });
+        }).obtenerAgentesParaBusqueda();
+      }
+
+      function buscar() {
+        var texto = document.getElementById('txtBuscar').value;
+        var estado = document.getElementById('selEstado').value;
+        var agente = document.getElementById('selAgente').value;
+
+        google.script.run.withSuccessHandler(function(data) {
+          var div = document.getElementById('divResultados');
+          var tbody = document.querySelector('#tblResultados tbody');
+          tbody.innerHTML = '';
+
+          if (data.total === 0) {
+            div.textContent = 'No se encontraron resultados.';
+            div.className = 'resultado-count vacío';
+            return;
+          }
+
+          div.textContent = data.total + ' resultado(s) encontrado(s)';
+          div.className = 'resultado-count';
+
+          data.resultados.forEach(function(r) {
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+              '<td>' + escapeHtml(r.nombre) + '</td>' +
+              '<td>' + escapeHtml(r.correo) + '</td>' +
+              '<td>' + escapeHtml(r.numero) + '</td>' +
+              '<td>' + escapeHtml(r.pais) + '</td>' +
+              '<td>' + escapeHtml(r.tipificacion) + '</td>' +
+              '<td>' + escapeHtml(r.asesor) + '</td>';
+            tbody.appendChild(tr);
+          });
+
+          var numeros = data.resultados.map(function(r) { return r.numero; });
+          google.script.run.resaltarFilasCRM_(numeros);
+        }).buscarClientes_(texto, estado, agente);
+      }
+
+      function limpiarResaltado() {
+        google.script.run.limpiarResaltadoCRM_();
+        document.getElementById('divResultados').textContent = '';
+        document.querySelector('#tblResultados tbody').innerHTML = '';
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      document.getElementById('txtBuscar').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') buscar();
+      });
+
+      cargarAgentes();
+    </script>
+  </body>
+</html>

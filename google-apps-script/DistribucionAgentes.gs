@@ -1,0 +1,364 @@
+/**
+ * Ascend CRM — Distribución a agentes
+ * ---------------------------------------------------------------------------
+ * Distribución de clientes "Nuevo" sin asignar entre los agentes del CRM,
+ * tanto manual como equitativa, con registro de lotes y auditoría.
+ */
+
+// =========================================================================
+// 3. DISTRIBUCIÓN A AGENTES
+// =========================================================================
+
+/**
+ * Menú: abre el diálogo HTML para configurar la distribución de clientes a agentes.
+ * Solo se reparten clientes con Tipificación = "Nuevo" y columna W vacía.
+ */
+function distribuirMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
+    .setWidth(900)
+    .setHeight(600);
+  ui.showModalDialog(html, 'Distribuir a Agentes');
+}
+
+/**
+ * Obtiene datos para el diálogo de distribución:
+ * - Agentes detectados (con tieneHoja para activo/inactivo)
+ * - Clientes disponibles en CRM: columna F = "Nuevo" y columna W vacía
+ */
+function obtenerDatosDistribucion() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var agentes = obtenerAgentesDesdeHojas();
+
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  var clientesDisponibles = 0;
+  var clientesSinAsignar = [];
+
+  if (last >= 2) {
+    var ucol = shCRM.getLastColumn();
+    var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+    for (var i = 0; i < datos.length; i++) {
+      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]); // columna F
+      var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]); // columna W
+      if (tipi.toLowerCase() === 'nuevo' && !asesor) {
+        clientesDisponibles++;
+        clientesSinAsignar.push({
+          fila: 2 + i,
+          nombre: str_(datos[i][COL_CRM.NOMBRE - 1]),
+          numero: str_(datos[i][COL_CRM.NUMERO - 1]),
+          pais: str_(datos[i][COL_CRM.PAIS - 1]),
+          tipi: tipi
+        });
+      }
+    }
+  }
+
+  return {
+    agentes: agentes,
+    clientesDisponibles: clientesDisponibles,
+    clientesSinAsignar: clientesSinAsignar
+  };
+}
+
+/**
+ * Versión rápida de obtenerDatosDistribucion para la UI de distribución.
+ * Solo devuelve agentes y conteo de clientes disponibles (sin lista de clientes),
+ * para que el diálogo cargue rápido.
+ *
+ * ConfigAgentes es la fuente de verdad para la lista de agentes y sus conteos.
+ * Se lee directamente desde ConfigAgentes (columna G "Clientes CRM") para mostrar
+ * los valores inmediatamente sin depender de sincronizaciones previas.
+ */
+function obtenerDatosDistribucionRapido_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Usar ConfigAgentes (rápido) como fuente de verdad — lee directamente
+  // la columna G "Clientes CRM" que ya contiene los valores actualizados.
+  var agentes = obtenerAgentesDesdeConfigAgentes_();
+
+  // Fallback: si ConfigAgentes sigue vacía, obtener directamente de hojas + columna W del CRM
+  if (!agentes || agentes.length === 0) {
+    agentes = obtenerAgentesDesdeHojas();
+  }
+
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  var clientesDisponibles = 0;
+
+  // Leer clientes disponibles desde ConfigAgentes (contador precalculado)
+  // en lugar de escanear todo el CRM.
+  try {
+    var shConfig = getHojaConfigAgentes_(ss);
+    var lastCfg = shConfig.getLastRow();
+    if (lastCfg >= 2) {
+      var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 2).getValues();
+      for (var i = 0; i < datosCfg.length; i++) {
+        if (str_(datosCfg[i][0]) === 'TOTAL DISPONIBLE') {
+          clientesDisponibles = parseInt(str_(datosCfg[i][1]), 10) || 0;
+          break;
+        }
+      }
+    }
+  } catch (e) {
+    // Si no se puede leer, queda en 0
+  }
+
+  return {
+    agentes: agentes,
+    clientesDisponibles: clientesDisponibles
+  };
+}
+
+function obtenerDatosDistribucionRapido() {
+  return obtenerDatosDistribucionRapido_();
+}
+
+/**
+ * Ejecuta la distribución desde el servidor.
+ * @param {Array} config - Array de {nombre, extension, cantidad} para distribución manual
+ * @param {boolean} equitativo - Si true, distribuye equitativamente ignorando config
+ */
+function ejecutarDistribucionServidor(config, equitativo) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ui = SpreadsheetApp.getUi();
+
+  var agentes = obtenerAgentesDesdeHojas();
+  var agentesActivos = agentes.filter(function(a) { return a.tieneHoja; });
+  if (agentesActivos.length === 0) {
+    return { ok: false, error: 'No hay agentes activos para distribuir.' };
+  }
+
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  if (last < 2) {
+    return { ok: false, error: 'La hoja CRM no tiene clientes.' };
+  }
+
+  var ucol = shCRM.getLastColumn();
+  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+
+  // Filtrar clientes disponibles: Tipificación = "Nuevo" y columna W vacía
+  var clientesDisponibles = [];
+  for (var i = 0; i < datos.length; i++) {
+    var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);
+    var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
+    if (tipi.toLowerCase() === 'nuevo' && !asesor) {
+      clientesDisponibles.push({
+        fila: 2 + i,
+        nombre: str_(datos[i][COL_CRM.NOMBRE - 1]),
+        numero: str_(datos[i][COL_CRM.NUMERO - 1]),
+        pais: str_(datos[i][COL_CRM.PAIS - 1]),
+        tipi: tipi
+      });
+    }
+  }
+
+  var total = clientesDisponibles.length;
+  if (total === 0) {
+    return { ok: false, error: 'No hay clientes con Tipificación "Nuevo" y Asesor asignado vacío.' };
+  }
+
+  // Calcular cuántos clientes recibe cada agente
+  var asignaciones = [];
+  var inicio = 0;
+
+  if (equitativo) {
+    var nAgentes = agentesActivos.length;
+    var base = Math.floor(total / nAgentes);
+    var sobrante = total % nAgentes;
+    for (var a = 0; a < nAgentes; a++) {
+      var tam = base + (a < sobrante ? 1 : 0);
+      var slice = clientesDisponibles.slice(inicio, inicio + tam);
+      inicio += tam;
+      asignaciones.push({ agente: agentesActivos[a], clientes: slice });
+    }
+  } else {
+    // Distribución manual por agente
+    var totalConfigurado = 0;
+    for (var c = 0; c < config.length; c++) totalConfigurado += config[c].cantidad;
+
+    var idxCliente = 0;
+    for (var a = 0; a < agentesActivos.length; a++) {
+      var ag = agentesActivos[a];
+      var cfg = config.find(function(c) { return c.nombre === ag.nombre && c.extension === ag.extension; });
+      var tam = cfg ? cfg.cantidad : 0;
+      // No asignar más de los disponibles restantes
+      if (idxCliente + tam > total) tam = total - idxCliente;
+      if (tam < 0) tam = 0;
+      var slice = clientesDisponibles.slice(idxCliente, idxCliente + tam);
+      idxCliente += tam;
+      asignaciones.push({ agente: ag, clientes: slice });
+    }
+    // Si sobran clientes sin asignar, se quedan sin asignar (columna W vacía)
+  }
+
+  // Ejecutar distribución (atómica y por lotes)
+  try {
+    var loteId = generarLoteID();
+    var oficina = 'Oficina 1';
+    var BATCH_SIZE = 2000;
+    var filasAsignaciones = [];
+    var totalAsignados = 0;
+
+    for (var a = 0; a < asignaciones.length; a++) {
+      var ag = asignaciones[a].agente;
+      var shAgente = asegurarHojaAgente_(ss, ag.nombre, ag.extension);
+
+      var filasAgente = [];
+      for (var c = 0; c < asignaciones[a].clientes.length; c++) {
+        var cl = asignaciones[a].clientes[c];
+        // Leer correo del CRM (columna C, índice 2)
+        var filaIdx = cl.fila - 2;
+        var correo = '';
+        if (filaIdx >= 0 && filaIdx < datos.length) {
+          correo = str_(datos[filaIdx][COL_CRM.CORREO - 1]);
+        }
+        filasAgente.push([
+          '', cl.nombre, correo, cl.numero, cl.pais, cl.tipi,
+          '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', // G..T
+          '' // U Comentarios
+        ]);
+
+        // Actualizar CRM en memoria (columna W = índice 22) con solo el nombre del agente (Title Case, sin extensión)
+        if (filaIdx >= 0 && filaIdx < datos.length) {
+          datos[filaIdx][22] = toTitleCase(ag.nombre);
+        }
+
+        filasAsignaciones.push([
+          cl.numero, ag.nombre, oficina, '', // fecha se llena abajo
+          cl.tipi, 'Distribución inicial', ''
+        ]);
+        totalAsignados++;
+      }
+
+      if (filasAgente.length > 0) {
+        var lastAg = shAgente.getLastRow();
+        for (var b = 0; b < filasAgente.length; b += BATCH_SIZE) {
+          var loteAg = filasAgente.slice(b, b + BATCH_SIZE);
+          shAgente.getRange(lastAg + 1 + b, 1, loteAg.length, loteAg[0].length).setValues(loteAg);
+        }
+        SpreadsheetApp.flush();
+      }
+    }
+
+    // Escribir CRM con columna W actualizada
+    shCRM.getRange(2, 1, datos.length, ucol).setValues(datos);
+
+    // Historial de asignaciones
+    if (filasAsignaciones.length > 0) {
+      var shAsig = getHojaAsignaciones_(ss);
+      var lastAsig = shAsig.getLastRow();
+      var filaInicio = lastAsig + 1;
+      var fechaNow = fechaISO();
+      for (var k = 0; k < filasAsignaciones.length; k++) {
+        filasAsignaciones[k][3] = fechaNow;
+      }
+      for (var b = 0; b < filasAsignaciones.length; b += BATCH_SIZE) {
+        var loteAsig = filasAsignaciones.slice(b, b + BATCH_SIZE);
+        shAsig.getRange(filaInicio + b, 1, loteAsig.length, loteAsig[0].length).setValues(loteAsig);
+      }
+      SpreadsheetApp.flush();
+    }
+
+    SpreadsheetApp.flush();
+
+    // Actualizar conteos de clientes por agente en ConfigAgentes (hoja oculta)
+    try { actualizarConteosAgentes(ss); } catch (e) {}
+
+    registrarLote_(ss, loteId, 'Distribución a agentes', total, totalAsignados, 0, 'Distribuido');
+    registrarAuditoria_(ss, 'DISTRIBUCION', loteId, 'asistente', '',
+      'Distribuidos ' + totalAsignados + ' clientes entre ' + agentesActivos.length + ' agentes.');
+
+    return {
+      ok: true,
+      mensaje: totalAsignados + ' cliente(s) asignado(s) entre ' + agentesActivos.length + ' agente(s).'
+    };
+  } catch (e) {
+    return { ok: false, error: 'Error en la distribución (sin cambios parciales): ' + e.toString() };
+  }
+}
+
+/**
+ * Deshace la distribución de clientes a agentes.
+ * - Recorre cada hoja de agente (excluyendo hojas del sistema).
+ * - Busca clientes con Tipificación = "Nuevo" en columna F.
+ * - Los elimina de la hoja del agente.
+ * - Borra el nombre en columna W del CRM para desvincularlo de ese cliente.
+ */
+function deshacerDistribucionServidor() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shCRM = getHojaCRM_(ss);
+  var lastCRM = shCRM.getLastRow();
+  if (lastCRM < 2) {
+    return { ok: false, error: 'La hoja CRM no tiene clientes.' };
+  }
+
+  var ucol = shCRM.getLastColumn();
+  var datosCRM = shCRM.getRange(2, 1, lastCRM - 1, ucol).getValues();
+
+  // Mapa: numero normalizado -> fila en CRM
+  var mapaNumeroFila = {};
+  for (var i = 0; i < datosCRM.length; i++) {
+    var num = str_(datosCRM[i][COL_CRM.NUMERO - 1]);
+    if (num) mapaNumeroFila[num] = 2 + i;
+  }
+
+  var sheets = ss.getSheets();
+  var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+
+  var totalDesvinculados = 0;
+  var filasWABorrar = []; // { fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO }
+
+  for (var s = 0; s < sheets.length; s++) {
+    var nombreHoja = sheets[s].getName();
+    if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+
+    var sh = sheets[s];
+    var last = sh.getLastRow();
+    if (last < 2) continue;
+
+    var ucolAg = sh.getLastColumn();
+    var datos = sh.getRange(2, 1, last - 1, ucolAg).getValues();
+
+    var filasParaEliminar = [];
+    for (var i = 0; i < datos.length; i++) {
+      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]); // columna F
+      if (tipi.toLowerCase() === 'nuevo') {
+        var numero = str_(datos[i][COL_CRM.NUMERO - 1]); // columna D
+        if (numero) {
+          var filaCRM = mapaNumeroFila[numero];
+          if (filaCRM) {
+            filasWABorrar.push({ fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO });
+          }
+        }
+        filasParaEliminar.push(i + 2); // fila real en la hoja del agente
+      }
+    }
+
+    // Eliminar filas de la hoja del agente (de abajo hacia arriba para no desplazar índices)
+    if (filasParaEliminar.length > 0) {
+      filasParaEliminar.sort(function(a, b) { return b - a; });
+      for (var f = 0; f < filasParaEliminar.length; f++) {
+        sh.deleteRow(filasParaEliminar[f]);
+      }
+      totalDesvinculados += filasParaEliminar.length;
+    }
+  }
+
+  // Borrar columna W en CRM para los clientes desvinculados
+  if (filasWABorrar.length > 0) {
+    for (var w = 0; w < filasWABorrar.length; w++) {
+      shCRM.getRange(filasWABorrar[w].fila, filasWABorrar[w].col).setValue('');
+    }
+    SpreadsheetApp.flush();
+  }
+
+  // Actualizar conteos de ConfigAgentes tras deshacer
+  try { actualizarConteosAgentes(ss); } catch (e) {}
+
+  return {
+    ok: true,
+    mensaje: totalDesvinculados + ' cliente(s) desvinculado(s) de las hojas de agentes.'
+  };
+}

@@ -284,3 +284,122 @@ function onEditColumnaW(e) {
     // Silencioso: no interrumpir al usuario por una edición de celda
   }
 }
+
+/**
+ * Detecta nombres NO estándar en la columna C (Agente) de la hoja PERFILADOS.
+ * Recibe array de nombres estándar (desde ConfigAgentes).
+ * Agrupa por nombre normalizado y devuelve { clave, valor, filas } para cada nombre
+ * que no coincida exactamente con un nombre estándar.
+ */
+function obtenerNombresNoEstandarEnPerfilados(nombresEstandar) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(HOJA_PERFILADOS);
+  if (!sh) return [];
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+
+  // Columna C = Agente (índice 2 en 0-based)
+  var datos = sh.getRange(2, 3, last - 1, 1).getValues();
+  var grupos = {};
+
+  // Pre-calcular claves normalizadas de nombres estándar
+  var clavesEstandar = {};
+  for (var a = 0; a < nombresEstandar.length; a++) {
+    clavesEstandar[normNombre(nombresEstandar[a])] = true;
+  }
+
+  for (var i = 0; i < datos.length; i++) {
+    var valor = str_(datos[i][0]);
+    if (!valor) continue;
+    var clave = normNombre(valor);
+
+    // Si ya es estándar, saltar
+    if (clavesEstandar[clave]) continue;
+
+    if (!grupos[clave]) {
+      grupos[clave] = { clave: clave, valor: valor, filas: 0 };
+    }
+    grupos[clave].filas++;
+  }
+
+  var resultado = [];
+  for (var k in grupos) {
+    if (grupos.hasOwnProperty(k)) resultado.push(grupos[k]);
+  }
+  // Ordenar por cantidad descendente (los más repetidos primero)
+  resultado.sort(function(a, b) { return b.filas - a.filas; });
+  return resultado;
+}
+
+/**
+ * Aplica los reemplazos elegidos por el usuario en la columna C (Agente) de PERFILADOS.
+ * Recibe objeto { claveNormalizada: nombreEstandar }.
+ * Devuelve { ok: bool, cambiadas: number, error?: string }.
+ */
+function aplicarEstandarizacionPerfilados(mapeos) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(HOJA_PERFILADOS);
+  if (!sh) return { ok: false, error: 'No se encontró la hoja PERFILADOS.' };
+  var last = sh.getLastRow();
+  if (last < 2) return { ok: false, error: 'La hoja PERFILADOS no tiene datos.' };
+
+  if (!mapeos || Object.keys(mapeos).length === 0) {
+    return { ok: false, error: 'No hay reemplazos definidos.' };
+  }
+
+  // Columna C = Agente (índice 3 en 1-based para getRange)
+  var datos = sh.getRange(2, 3, last - 1, 1).getValues();
+
+  var cambiosPorFila = {};
+  var cambiadas = 0;
+
+  for (var i = 0; i < datos.length; i++) {
+    var valorActual = str_(datos[i][0]);
+    if (!valorActual) continue;
+    var clave = normNombre(valorActual);
+    var reemplazo = mapeos[clave];
+    if (reemplazo) {
+      if (!cambiosPorFila[2 + i]) cambiosPorFila[2 + i] = {};
+      cambiosPorFila[2 + i][3] = reemplazo; // columna C = índice 3 (1-based)
+      cambiadas++;
+    }
+  }
+
+  // Aplicar cambios en lote, agrupando filas contiguas
+  var filas = Object.keys(cambiosPorFila).map(Number).sort(function(a, b) { return a - b; });
+  var bloqueInicio = null;
+  var bloqueFin = null;
+  var bloqueValores = [];
+
+  for (var f = 0; f < filas.length; f++) {
+    var fila = filas[f];
+    if (bloqueInicio === null) {
+      bloqueInicio = fila;
+      bloqueFin = fila;
+      bloqueValores = [[cambiosPorFila[fila][3]]];
+    } else if (fila === bloqueFin + 1) {
+      bloqueFin = fila;
+      bloqueValores.push([cambiosPorFila[fila][3]]);
+    } else {
+      sh.getRange(bloqueInicio, 3, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+      bloqueInicio = fila;
+      bloqueFin = fila;
+      bloqueValores = [[cambiosPorFila[fila][3]]];
+    }
+  }
+
+  // Escribir último bloque
+  if (bloqueInicio !== null) {
+    sh.getRange(bloqueInicio, 3, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+  }
+
+  SpreadsheetApp.flush();
+
+  // Auditoría
+  try {
+    registrarAuditoria_(ss, 'ESTANDARIZAR_PERFILADOS', '', 'asistente', '',
+      'Estandarización PERFILADOS columna C: ' + cambiadas + ' fila(s) actualizada(s).');
+  } catch (e) {}
+
+  return { ok: true, cambiadas: cambiadas };
+}

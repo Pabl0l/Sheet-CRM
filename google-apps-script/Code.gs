@@ -110,6 +110,7 @@ function onOpen() {
     .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
     .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
+    .addItem('Estandarizar agentes PERFILADOS', 'estandarizarPerfiladosMenu')
     .addItem('Verificar nombre de asesores', 'estandarizarNombresAsesoresMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
@@ -292,4 +293,23 @@ function rellenarPaisesVaciosMenu() {
     '(ej. +52 México, +57 Colombia, +54 Argentina, +1 EEUU/Canadá, etc.).\n' +
     'Los números sin prefijo de país son ambiguos y se dejan vacíos.';
   ui.alert(msg);
+}
+
+/**
+ * Menú: abre el diálogo HTML para estandarizar nombres de agente en la
+ * columna C de la hoja PERFILADOS usando ConfigAgentes como lista estándar.
+ */
+function estandarizarPerfiladosMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(HOJA_PERFILADOS);
+  if (!sh || sh.getLastRow() < 2) {
+    ui.alert('La hoja PERFILADOS no existe o no tiene datos.');
+    return;
+  }
+
+  var html = HtmlService.createHtmlOutputFromFile('EstandarizarPerfilados')
+    .setWidth(720)
+    .setHeight(560);
+  ui.showModalDialog(html, 'Estandarizar agentes PERFILADOS');
 }

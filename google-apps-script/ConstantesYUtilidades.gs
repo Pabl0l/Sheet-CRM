@@ -94,6 +94,102 @@ function obtenerAgentesExtensiones_(ss) {
 }
 
 // =========================================================================
+// Detección de país por número de teléfono (prefijos E.164 / ITU-T)
+// =========================================================================
+
+/**
+ * Mapa de prefijos E.164 (códigos de país ITU-T) -> nombre de país.
+ * Los se prueban por longitud descendente para evitar falsos positivos:
+ * ej. '+52' (México) no debe confundirse con un prefijo de un solo dígito.
+ */
+var PAISES_E164 = {
+  '52': 'México',
+  '57': 'Colombia',
+  '54': 'Argentina',
+  '56': 'Chile',
+  '51': 'Perú',
+  '55': 'Brasil',
+  '58': 'Venezuela',
+  '506': 'Costa Rica',
+  '503': 'El Salvador',
+  '502': 'Guatemala',
+  '505': 'Nicaragua',
+  '507': 'Panamá',
+  '593': 'Ecuador',
+  '591': 'Bolivia',
+  '595': 'Paraguay',
+  '598': 'Uruguay',
+  '1': 'Estados Unidos / Canadá',
+  '44': 'Reino Unido',
+  '34': 'España',
+  '39': 'Italia',
+  '33': 'Francia',
+  '49': 'Alemania'
+};
+
+/**
+ * Detecta el país de un número de teléfono usando prefijos E.164.
+ *
+ * Estrategia robusta:
+ * 1. Normaliza el número (solo dígitos, quita +, espacios, guiones, etc.)
+ * 2. Si empieza con '00' (formato internacional alternativo), lo quita
+ * 3. Prueba prefijos E.164 de mayor a menor longitud para evitar falsos positivos
+ * 4. Si no hay prefijo reconocido, devuelve 'Desconocido' con confianza 'baja'
+ *    (sin prefijo de país no es posible determinar el país con certeza)
+ *
+ * Devuelve { pais: string, confianza: 'alta'|'baja', metodo: string }
+ */
+function detectarPaisPorTelefono_(numero) {
+  var num = normNumero(numero);
+  if (!num) {
+    return { pais: '', confianza: 'baja', metodo: 'número vacío' };
+  }
+
+  // Quitar prefijo internacional alternativo "00" al inicio
+  if (num.substring(0, 2) === '00') {
+    num = num.substring(2);
+  }
+
+  // Ordenar prefijos por longitud descendente (más específicos primero)
+  var prefijos = Object.keys(PAISES_E164).sort(function(a, b) {
+    return b.length - a.length;
+  });
+
+  for (var i = 0; i < prefijos.length; i++) {
+    var pref = prefijos[i];
+    if (num.substring(0, pref.length) === pref) {
+      var resto = num.substring(pref.length);
+      // El resto debe tener al menos 4 dígitos (número local mínimo razonable)
+      if (resto.length >= 4) {
+        return {
+          pais: PAISES_E164[pref],
+          confianza: 'alta',
+          metodo: 'prefijo E.164 +' + pref
+        };
+      }
+    }
+  }
+
+  // Fallback: sin prefijo E.164 reconocido. Heurística débil por longitud.
+  // Esto NO es determinístico: un número de 10 dígitos sin prefijo puede ser
+  // México, Colombia, Argentina, EEUU, Brasil, etc. Se marca como Desconocido.
+  var largo = num.length;
+  if (largo >= 4 && largo <= 15) {
+    return {
+      pais: 'Desconocido',
+      confianza: 'baja',
+      metodo: 'longitud ' + largo + ' (sin prefijo de país)'
+    };
+  }
+
+  return {
+    pais: 'Desconocido',
+    confianza: 'baja',
+    metodo: 'longitud ' + largo + ' (inválido o demasiado corto)'
+  };
+}
+
+// =========================================================================
 // Normalización
 // =========================================================================
 

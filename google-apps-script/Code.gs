@@ -109,6 +109,7 @@ function onOpen() {
     .addItem('Sincronizar con MicroSIP', 'sincronizarMicroSIPMenu')
     .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
+    .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
     .addItem('Verificar nombre de asesores', 'estandarizarNombresAsesoresMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
@@ -199,4 +200,96 @@ function sincronizarMicroSIPMenu() {
   ui.alert('Sincronización completada.\n' +
     'Clientes actualizados en hojas de agentes: ' + sincronizados + '\n' +
     'Sin hoja de agente correspondiente: ' + sinHoja);
+}
+
+/**
+ * Menú: rellena la columna E (País) en el CRM para clientes que la tengan vacía.
+ * Usa detección por prefijo E.164 (código de país). Solo rellena cuando la
+ * detección tiene confianza alta (prefijo reconocido). Los números sin prefijo
+ * de país se dejan vacíos porque son ambiguos (no se puede saber el país con
+ * certeza solo por el largo del número local).
+ */
+function rellenarPaisesVaciosMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  if (last < 2) {
+    ui.alert('La hoja CRM no tiene datos.');
+    return;
+  }
+
+  var ucol = shCRM.getLastColumn();
+  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+
+  var cambios = []; // { fila, pais }
+  var rellenados = 0;
+  var desconocidos = 0;
+  var yaTenianPais = 0;
+  var sinNumero = 0;
+
+  for (var i = 0; i < datos.length; i++) {
+    var fila = datos[i];
+    var numero = str_(fila[COL_CRM.NUMERO - 1]);  // columna D
+    var paisActual = str_(fila[COL_CRM.PAIS - 1]); // columna E
+
+    if (!numero) { sinNumero++; continue; }
+    if (paisActual) { yaTenianPais++; continue; }
+
+    var det = detectarPaisPorTelefono_(numero);
+    if (det.confianza === 'alta' && det.pais !== 'Desconocido') {
+      cambios.push({ fila: 2 + i, pais: det.pais });
+      rellenados++;
+    } else {
+      desconocidos++;
+    }
+  }
+
+  // Aplicar cambios en lote, agrupando filas contiguas para minimizar llamadas API
+  if (cambios.length > 0) {
+    cambios.sort(function(a, b) { return a.fila - b.fila; });
+    var bloqueInicio = null;
+    var bloqueFin = null;
+    var bloqueValores = [];
+
+    for (var c = 0; c < cambios.length; c++) {
+      var fila = cambios[c].fila;
+      if (bloqueInicio === null) {
+        bloqueInicio = fila;
+        bloqueFin = fila;
+        bloqueValores = [[cambios[c].pais]];
+      } else if (fila === bloqueFin + 1) {
+        bloqueFin = fila;
+        bloqueValores.push([cambios[c].pais]);
+      } else {
+        shCRM.getRange(bloqueInicio, COL_CRM.PAIS, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+        bloqueInicio = fila;
+        bloqueFin = fila;
+        bloqueValores = [[cambios[c].pais]];
+      }
+    }
+    // Escribir último bloque
+    if (bloqueInicio !== null) {
+      shCRM.getRange(bloqueInicio, COL_CRM.PAIS, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+    }
+    SpreadsheetApp.flush();
+  }
+
+  // Auditoría
+  try {
+    registrarAuditoria_(ss, 'RELLENAR_PAISES_VACIOS', '', 'asistente', '',
+      'Rellenados: ' + rellenados + ', desconocidos: ' + desconocidos +
+      ', ya tenían país: ' + yaTenianPais + ', sin número: ' + sinNumero);
+  } catch (e) {}
+
+  var msg = 'Países rellenados:\n' +
+    '- Total filas de datos: ' + (last - 1) + '\n' +
+    '- Ya tenían país: ' + yaTenianPais + '\n' +
+    '- Sin número de teléfono: ' + sinNumero + '\n' +
+    '- Rellenados automáticamente: ' + rellenados + '\n' +
+    '- No se pudo determinar (quedaron vacíos): ' + desconocidos + '\n\n' +
+    'Nota: Solo se rellenan números con prefijo de país reconocido\n' +
+    '(ej. +52 México, +57 Colombia, +54 Argentina, +1 EEUU/Canadá, etc.).\n' +
+    'Los números sin prefijo de país son ambiguos y se dejan vacíos.';
+  ui.alert(msg);
 }

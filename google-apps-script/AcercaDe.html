@@ -10,9 +10,9 @@
         background: #f8f9fa;
         color: #202124;
         padding: 24px;
-        min-height: 560px;
+        min-height: 600px;
       }
-      .container { max-width: 640px; margin: 0 auto; }
+      .container { max-width: 720px; margin: 0 auto; }
       .header { margin-bottom: 28px; }
       .header h1 {
         font-size: 22px; font-weight: 600; color: #202124;
@@ -20,6 +20,7 @@
       }
       .sheet-icon { width: 24px; height: 24px; fill: #4CAF50; }
       .version { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
       .divider { border: 0; border-top: 1px solid #dadce0; margin: 24px 0; }
 
       .card {
@@ -38,6 +39,8 @@
       .card p { font-size: 13px; color: #5f6368; line-height: 1.7; margin-bottom: 8px; }
       .card p:last-child { margin-bottom: 0; }
       .card b { color: #202124; }
+      .card ul { margin-left: 20px; color: #5f6368; line-height: 1.7; }
+      .card li { margin-bottom: 6px; font-size: 13px; }
 
       .credits {
         display: flex; gap: 12px; align-items: flex-start; margin-top: 16px;
@@ -54,6 +57,11 @@
         color: #1a73e8; text-decoration: none; font-size: 13px; font-weight: 500;
       }
       .credits-info a:hover { text-decoration: underline; }
+
+      .tabla { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px; }
+      .tabla th { background: #f8f9fa; color: #5f6368; font-weight: 600; padding: 8px 10px; text-align: left; border-bottom: 1px solid #dadce0; text-transform: uppercase; letter-spacing: 0.05em; }
+      .tabla td { padding: 8px 10px; border-bottom: 1px solid #f1f3f4; color: #202124; }
+      .tabla tr:last-child td { border-bottom: none; }
 
       .resumen {
         background: #e8f0fe;
@@ -106,7 +114,7 @@
       <div class="header">
         <h1>
           <svg class="sheet-icon" viewBox="0 0 24 24">
-            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6l8-5 8 5v6z"/>
+            <path d="M20 4H4c-1.1 0-1.99 .9-1.99 2L2 18c0 1.1 .9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6l8-5 8 5v6z"/>
           </svg>
           Ascend CRM
         </h1>
@@ -129,34 +137,124 @@
       </div>
 
       <div class="card">
-        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
-          Resumen del sistema
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Estructura de hojas
         </h2>
-        <p><b>Hoja maestra:</b> CRM (base de todos los clientes)</p>
-        <p><b>Identificador permanente:</b> número de teléfono (columna D)</p>
-        <p><b>Agentes:</b> 7 (extensiones 101, 102, 103, 104, 105, 106, 113)</p>
-        <p><b>Integración:</b> MicroSIP consume una Web App de Apps Script (doGet / doPost) para leer leads y guardar tipificación/comentarios.</p>
-        <p><b>Sincronización:</b> bidireccional entre hojas de agente y CRM.</p>
+        <table class="tabla">
+          <thead>
+            <tr><th>Hoja</th><th>Visible</th><th>Propósito</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>CRM</b></td><td>Sí</td><td>Base maestra de todos los clientes</td></tr>
+            <tr><td>Nombre - EXTENSION (×7)</td><td>Sí</td><td>Hoja de trabajo de cada agente (101, 102, 103, 104, 105, 106, 113)</td></tr>
+            <tr><td>ConfigAgentes</td><td>Oculta</td><td>Configuración de agentes (nombre, extensión, capacidad, activo)</td></tr>
+            <tr><td>Lotes</td><td>Oculta</td><td>Registro de cargas de Excel y lotes de asignación</td></tr>
+            <tr><td>Auditoría</td><td>Oculta</td><td>Bitácora de operaciones realizadas en el CRM</td></tr>
+            <tr><td>Asignaciones</td><td>Oculta</td><td>Historial de asignaciones por cliente</td></tr>
+            <tr><td>PERFILADOS</td><td>Sí</td><td>Lista de clientes perfilados para protección y seguimiento</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Columnas del CRM
+        </h2>
+        <table class="tabla">
+          <thead>
+            <tr><th>Col</th><th>Nombre</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>A</td><td>(ignorada)</td><td>Sin uso</td></tr>
+            <tr><td>B</td><td>Cliente</td><td>Nombre completo del cliente</td></tr>
+            <tr><td>C</td><td>Correo</td><td>Email del cliente</td></tr>
+            <tr><td>D</td><td><b>Numero</b></td><td><b>Teléfono — identificador permanente</b> (clave única)</td></tr>
+            <tr><td>E</td><td>Pais</td><td>País (detectado automáticamente por prefijo E.164)</td></tr>
+            <tr><td>F</td><td>Tipificacion</td><td>Estado del cliente (Nuevo, Conectado, En curso, Follow up, Abierto, Mal momento, Not Interest)</td></tr>
+            <tr><td>G-T</td><td>Campos ocultos</td><td>Entidad, Edad, Ocupacion, Monto, Como lo hizo, Hace cuanto, Ultimo llamado, Bancos, App, Plataforma, Tarjeta de credito, Wallet digital, Estado de animo, Tiempo de llamada</td></tr>
+            <tr><td>U</td><td>Comentarios</td><td>Comentarios de la llamada</td></tr>
+            <tr><td>V</td><td>Archivo de origen</td><td>Archivo Excel de donde se importó el cliente (oculto)</td></tr>
+            <tr><td>W</td><td>Asesor asignado</td><td>Agente asignado al cliente</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Reglas de negocio
+        </h2>
+        <ul>
+          <li><b>Teléfono = identificador permanente.</b> Cada cliente se identifica por su número de teléfono (columna D).</li>
+          <li><b>Una sola asignación activa por cliente.</b> Un cliente solo puede tener un agente asignado a la vez.</li>
+          <li><b>Operaciones atómicas.</b> Las distribuciones son todo o nada: si falla algo, no hay cambios parciales.</li>
+          <li><b>Historial de reasignaciones.</b> Se conserva en la hoja Asignaciones.</li>
+          <li><b>Sincronización bidireccional.</b> Los agentes editan en sus hojas y los cambios se propagan al CRM vía onEdit. MicroSIP también puede escribir vía doPost.</li>
+          <li><b>Columnas ocultas.</b> En CRM y hojas de agente hay columnas ocultas (Entidad, Edad, Ocupacion, Monto, etc.).</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Orden de prioridad de estados
+        </h2>
+        <p>Menor número = mayor prioridad. Se usa en "Organizar lista por estado" y en la carga de Excel para decidir si se actualiza un duplicado.</p>
+        <table class="tabla">
+          <thead>
+            <tr><th>Prioridad</th><th>Estado</th><th>Significado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>0</td><td>Perfilado</td><td>Cliente perfilado (máxima prioridad)</td></tr>
+            <tr><td>1</td><td>Follow up</td><td>Cliente que requiere seguimiento</td></tr>
+            <tr><td>2</td><td>Abierto</td><td>Cliente con interés abierto</td></tr>
+            <tr><td>3</td><td>En curso</td><td>Negociación en proceso</td></tr>
+            <tr><td>4</td><td>Conectado</td><td>Se contactó al cliente</td></tr>
+            <tr><td>5</td><td>Mal momento</td><td>El cliente no pudo atender en ese momento</td></tr>
+            <tr><td>6</td><td>Not Interest</td><td>El cliente no está interesado</td></tr>
+            <tr><td>7</td><td>Nuevo</td><td>Cliente nuevo sin contacto previo (mínima prioridad)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Web App para MicroSIP
+        </h2>
+        <p>La Web App expone dos endpoints que consume MicroSIP:</p>
+        <table class="tabla">
+          <thead>
+            <tr><th>Método</th><th>Parámetros</th><th>Descripción</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>GET</td><td><code>?extension=101</code></td><td>Devuelve los leads de un agente en JSON</td></tr>
+            <tr><td>GET</td><td><code>?action=list_sheets</code></td><td>Lista todas las hojas de agente y sus extensiones</td></tr>
+            <tr><td>POST</td><td>Cuerpo JSON con <code>numero</code>, <code>tipificacion</code>, <code>comentarios</code>, <code>extension</code></td><td>Guarda tipificación y propaga al CRM</td></tr>
+          </tbody>
+        </table>
+        <p>La URL se configura en <code>crmWebAppUrl</code> del archivo <code>microsip.ini</code> (misma carpeta que <code>microsip.exe</code>, modo portable).</p>
       </div>
 
       <div class="resumen">
-        <h3><svg class="doc-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 9H9V9h4v3zm3-4h-2V7h2v4z"/></svg>
-          ¿Qué hace cada sección?
+        <h3><svg class="doc-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 16c0 1.1 .89 2 1.99 2H18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 9H9V9h4v3zm3-4h-2V7h2v4z"/></svg>
+          Menú de Ascend CRM
         </h3>
         <ul>
-          <li><b>Cargar Excel de clientes:</b> importa bases de clientes omitiendo duplicados automáticamente.</li>
+          <li><b>Importar nueva base:</b> carga Excel/CSV al CRM, omitiendo duplicados automáticamente.</li>
           <li><b>Distribuir a agentes:</b> reparte equitativamente los clientes "Nuevo" entre los agentes activos.</li>
-          <li><b>Proteger perfilados:</b> marca como "Perfilado" (columna F) y agente (columna W) a los clientes de la hoja PERFILADOS, pintándolos de azul y moviéndolos arriba.</li>
-          <li><b>Sincronizar con MicroSIP:</b> envía los leads de cada agente a la Web App para telefonía VoIP.</li>
-          <li><b>Actualizar datos en CRM:</b> propaga tipificación y comentarios de las hojas de agente al CRM, y limpia las hojas de agente.</li>
-          <li><b>Filtros:</b> organiza lista por estado y limpia hojas de agentes.</li>
-          <li><b>Estandarizar asesores CRM:</b> reemplaza nombres no estándar de la columna W por nombres oficiales desde ConfigAgentes.</li>
-          <li><b>Auditoría:</b> muestra la bitácora de operaciones realizadas en el CRM.</li>
+          <li><b>Marcar perfilados:</b> marca como "Perfilado" (columna F) y agente (columna W) a los clientes de la hoja PERFILADOS, pinta filas de azul y las mueve arriba. Crea filas nuevas si el número no está en CRM.</li>
+          <li><b>Sincronizar con MicroSIP:</b> propaga datos de CRM a las hojas de agentes.</li>
+          <li><b>Actualizar datos en CRM:</b> propaga tipificación y comentarios de hojas de agente al CRM.</li>
+          <li><b>Organizar lista por estado:</b> ordena el CRM por prioridad de estado (perfilado primero, nuevo último).</li>
+          <li><b>Rellenar países vacíos:</b> detecta el país por prefijo telefónico E.164 y rellena columna E solo cuando hay confianza alta.</li>
+          <li><b>Verificar Agentes &gt; En Perfilados:</b> estandariza nombres en columna C de PERFILADOS vs ConfigAgentes.</li>
+          <li><b>Verificar Agentes &gt; En CRM:</b> estandariza nombres en columna W de CRM vs ConfigAgentes.</li>
+          <li><b>Acerca de Ascend CRM:</b> esta pantalla de créditos e información.</li>
         </ul>
       </div>
 
       <div class="footer">
-        Ascend CRM &bull; Desarrollado por Juan Pablo Olivera Mendoza &bull; <a href="https://github.com/Pabl0l/" target="_blank" style="color:#1a73e8; text-decoration:none;">GitHub</a>
+        Ascend CRM &bull; Desarrollado por Juan Pablo Olivera Mendoza &bull;
+        <a href="https://github.com/Pabl0l/" target="_blank" style="color:#1a73e8; text-decoration:none;">GitHub</a> &bull;
+        Google Sheets + Google Apps Script (V8 runtime)
       </div>
     </div>
 

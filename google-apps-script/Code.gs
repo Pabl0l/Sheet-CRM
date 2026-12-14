@@ -110,8 +110,9 @@ function onOpen() {
     .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
     .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
-    .addItem('Estandarizar agentes PERFILADOS', 'estandarizarPerfiladosMenu')
-    .addItem('Verificar nombre de asesores', 'estandarizarNombresAsesoresMenu')
+    .addSubMenu(ui.createMenu('Verificar Agentes')
+      .addItem('Verificar Agentes en Perfilados', 'estandarizarPerfiladosMenu')
+      .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu'))
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 

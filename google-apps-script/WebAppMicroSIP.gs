@@ -77,7 +77,8 @@ function listSheets_() {
   for (var i = 0; i < sheets.length; i++) {
     var name = sheets[i].getName();
     if (name === 'CRM' || name === 'ConfigAgentes' || name === 'Lotes'
-        || name === 'Auditoría' || name === 'Asignaciones') continue;
+        || name === 'Auditoría' || name === 'Asignaciones'
+        || name === HOJA_PERFILADOS) continue;
     var idx = name.lastIndexOf(' - ');
     var extension = '';
     if (idx !== -1) extension = str_(name.substring(idx + 3));
@@ -86,7 +87,7 @@ function listSheets_() {
   return result;
 }
 
-function readLeadsFromSheet_(sh) {
+function readLeadsFromSheet_(sh, ss) {
   var last = sh.getLastRow();
   if (last < PRIMERA_FILA_DATOS) return { ok: true, leads: [] };
   var datos = sh.getRange(PRIMERA_FILA_DATOS, COL.NOMBRE,
@@ -121,6 +122,19 @@ function readLeadsFromSheet_(sh) {
       comentarios: str_(f[COL.COMENTARIOS - COL.NOMBRE])
     });
   }
+
+  // Lista negra: excluir leads cuyos números estén en la hoja PERFILADOS
+  if (ss) {
+    var numerosPerfilados = obtenerNumerosPerfilados_(ss);
+    var leadsFiltrados = [];
+    for (var l = 0; l < leads.length; l++) {
+      if (!numerosPerfilados.hasOwnProperty(norm_(leads[l].numero))) {
+        leadsFiltrados.push(leads[l]);
+      }
+    }
+    leads = leadsFiltrados;
+  }
+
   return { ok: true, leads: leads };
 }
 
@@ -141,7 +155,7 @@ function doGet(e) {
         : ss.getSheets()[0];
       if (!sh) return err_('No se encontró la hoja por defecto.');
     }
-    var result = readLeadsFromSheet_(sh);
+    var result = readLeadsFromSheet_(sh, ss);
     result.extension = extension;
     result.sheet = sh.getName();
     return json_(result);

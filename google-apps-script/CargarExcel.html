@@ -458,12 +458,12 @@
       <div class="upload-section">
         <h2>Seleccionar archivo</h2>
         <div class="drop-zone" onclick="document.getElementById('fileInput').click()">
-          <input type="file" id="fileInput" accept=".xlsx,.csv" style="display: none;">
+          <input type="file" id="fileInput" accept=".xlsx,.csv" multiple style="display: none;">
           <svg class="drop-icon" viewBox="0 0 24 24">
             <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-6h10v6z"/>
           </svg>
-          <span class="drop-text">Haz clic para seleccionar archivo</span>
-          <div class="drop-hint">Formatos soportados: <b>.xlsx, .csv</b></div>
+          <span class="drop-text">Haz clic para seleccionar uno o más archivos</span>
+          <div class="drop-hint">Formatos soportados: <b>.xlsx, .csv</b> | Puedes seleccionar varios a la vez</div>
         </div>
         <div class="file-info" id="divInfoArchivo"></div>
       </div>
@@ -486,6 +486,8 @@
     <script>
       var hojasArchivo = [];
       var archivoNombre = '';
+      var colaArchivos = [];
+      var archivoActualIndex = 0;
 
       var ESTADO_POR_HOJA = {
         'general': 'DesdeColumna',
@@ -536,22 +538,9 @@
       }
 
       document.getElementById('fileInput').addEventListener('change', function(e) {
-        var file = e.target.files[0];
-        if (!file) return;
-        archivoNombre = file.name;
-        console.log('Archivo seleccionado:', archivoNombre, 'Tipo:', file.type, 'Tamaño:', file.size);
-        
-        // Mostrar estado de carga
-        var btn = document.getElementById('btnImportar');
-        btn.classList.add('btn-loading');
-        btn.disabled = true;
-        btn.textContent = 'Procesando...';
-        
-        var info = document.getElementById('divInfoArchivo');
-        info.style.display = 'block';
-        info.textContent = 'Procesando archivo...';
-        
-        leerArchivo(file);
+        var files = e.target.files;
+        if (!files || files.length === 0) return;
+        leerVariosArchivos(Array.prototype.slice.call(files));
       });
 
       // Drag and drop visual
@@ -570,12 +559,208 @@
       });
       dropZone.addEventListener('drop', function(e) {
         var files = e.dataTransfer.files;
-        if (files.length) {
-          document.getElementById('fileInput').files = files;
-          archivoNombre = files[0].name;
-          leerArchivo(files[0]);
-        }
+        if (!files || files.length === 0) return;
+        leerVariosArchivos(Array.prototype.slice.call(files));
       }, false);
+
+      function leerVariosArchivos(files) {
+        hojasArchivo = [];
+        var btn = document.getElementById('btnImportar');
+        btn.classList.add('btn-loading');
+        btn.disabled = true;
+        btn.textContent = 'Leyendo ' + files.length + ' archivo(s)...';
+
+        var info = document.getElementById('divInfoArchivo');
+        info.style.display = 'block';
+        info.textContent = 'Leyendo archivos...';
+
+        var xlsxFiles = [];
+        var pendientes = files.length;
+
+        for (var fi = 0; fi < files.length; fi++) {
+          var file = files[fi];
+          var extension = file.name.substring(file.name.lastIndexOf('.') + 1).toLowerCase();
+
+          if (extension === 'csv') {
+            var reader = new FileReader();
+            reader.onload = (function(f) {
+              return function(e) {
+                try {
+                  var texto = e.target.result;
+                  leerCSVtexto(texto, f.name);
+                } catch (err) {
+                  mostrarMensaje('Error al leer ' + f.name + ': ' + err.message, 'error');
+                }
+                pendientes--;
+                if (pendientes === 0) finalizarLectura();
+              };
+            })(file);
+            reader.readAsText(file);
+          } else if (extension === 'xlsx') {
+            xlsxFiles.push(file);
+          } else {
+            pendientes--;
+            mostrarMensaje('Formato no soportado: ' + file.name, 'error');
+            if (pendientes === 0) finalizarLectura();
+          }
+        }
+
+        if (xlsxFiles.length > 0) {
+          var xlsxPendientes = xlsxFiles.length;
+          var xlsxBase64 = [];
+
+          for (var xi = 0; xi < xlsxFiles.length; xi++) {
+            var xfile = xlsxFiles[xi];
+            var xreader = new FileReader();
+            xreader.onload = (function(f) {
+              return function(e) {
+                try {
+                  var arrayBuffer = e.target.result;
+                  var base64 = arrayBufferToBase64(new Uint8Array(arrayBuffer));
+                  xlsxBase64.push({ base64: base64, nombreArchivo: f.name });
+                } catch (err) {
+                  xlsxBase64.push({ base64: '', nombreArchivo: f.name, error: err.message });
+                }
+                xlsxPendientes--;
+                if (xlsxPendientes === 0) {
+                  var archivosParaServidor = xlsxBase64.map(function(a) {
+                    return { base64: a.base64, nombreArchivo: a.nombreArchivo };
+                  });
+                  google.script.run.withSuccessHandler(function(resultados) {
+                    procesarResultadosBatch(resultados);
+                    pendientes = 0;
+                    finalizarLectura();
+                  }).withFailureHandler(function(err) {
+                    mostrarMensaje('Error del servidor al leer archivos Excel: ' + String(err), 'error');
+                    pendientes = 0;
+                    finalizarLectura();
+                  }).subirYLeerVariosArchivosWrapper(archivosParaServidor);
+                }
+              };
+            })(xfile);
+            xreader.readAsArrayBuffer(xfile);
+          }
+        } else if (pendientes === 0) {
+          finalizarLectura();
+        }
+      }
+
+      function leerCSVtexto(texto, archivoNombre) {
+        var totalRegistros = 0;
+        var totalValidos = 0;
+        var totalSinTel = 0;
+
+        var lineas = texto.split(/\r?\n/).filter(function(l) { return l.trim() !== ''; });
+
+        if (lineas.length < 2) {
+          mostrarMensaje('El archivo ' + archivoNombre + ' no tiene datos suficientes.', 'error');
+          return;
+        }
+
+        var encabezados = lineas[0].split(',').map(function(h) { return String(h || '').trim().replace(/^"|"$/g, ''); });
+        var columnas = detectarColumnas(encabezados);
+        var estadoDefecto = detectarEstadoPorHoja('General');
+
+        var filas = [];
+        var sinTel = 0;
+
+        for (var i = 1; i < lineas.length; i++) {
+          var valores = lineas[i].split(',').map(function(v) { return String(v || '').trim().replace(/^"|"$/g, ''); });
+          var registro = {};
+
+          if (columnas.nombre !== undefined) registro.nombre = valores[columnas.nombre] || '';
+          if (columnas.correo !== undefined) registro.correo = valores[columnas.correo] || '';
+          if (columnas.numero !== undefined) registro.numero = valores[columnas.numero] || '';
+          if (columnas.pais !== undefined) registro.pais = valores[columnas.pais] || '';
+          if (columnas.estado !== undefined) registro.estado = valores[columnas.estado] || '';
+          if (columnas.agente !== undefined) registro.agente = valores[columnas.agente] || '';
+
+          if (columnas.estado === undefined) {
+            registro.estado = estadoDefecto;
+          }
+
+          var tieneTel = registro.numero && registro.numero.trim() !== '';
+          if (!tieneTel) sinTel++;
+
+          registro._tieneTel = tieneTel;
+          filas.push(registro);
+        }
+
+        var validos = filas.length - sinTel;
+        var duplicados = contarDuplicadosInternos(filas);
+        totalRegistros += filas.length;
+        totalValidos += validos;
+        totalSinTel += sinTel;
+
+        hojasArchivo.push({
+          nombre: archivoNombre,
+          datos: filas,
+          columnas: columnas,
+          estadoPorDefecto: estadoDefecto,
+          total: filas.length,
+          validos: validos,
+          sinTel: sinTel,
+          duplicados: duplicados
+        });
+      }
+
+      function procesarResultadosBatch(resultados) {
+        var totalRegistros = 0;
+        var totalValidos = 0;
+        var totalSinTel = 0;
+        var totalDuplicados = 0;
+
+        for (var ri = 0; ri < resultados.length; ri++) {
+          var r = resultados[ri];
+          if (!r.ok) {
+            mostrarMensaje('Error en ' + (r.nombreArchivo || 'archivo') + ': ' + (r.error || 'desconocido'), 'error');
+            continue;
+          }
+
+          var hojas = r.hojas || [];
+          for (var hi = 0; hi < hojas.length; hi++) {
+            var h = hojas[hi];
+            h.duplicados = contarDuplicadosInternos(h.datos || []);
+            totalDuplicados += h.duplicados;
+            totalRegistros += h.total || 0;
+            totalValidos += h.validos || 0;
+            totalSinTel += h.sinTel || 0;
+            hojasArchivo.push(h);
+          }
+        }
+
+        mostrarResumenHojas(hojasArchivo, totalRegistros, totalValidos, totalSinTel, totalDuplicados);
+
+        var info = document.getElementById('divInfoArchivo');
+        if (info) {
+          info.textContent =
+            'Archivos leídos: ' + resultados.length + ' | Hojas detectadas: ' + hojasArchivo.length +
+            ' | Registros totales: ' + totalRegistros + ' | Válidos: ' + totalValidos +
+            ' | Duplicados internos: ' + totalDuplicados;
+        }
+
+        document.getElementById('btnImportar').disabled = (totalValidos === 0);
+      }
+
+      function finalizarLectura() {
+        var btn = document.getElementById('btnImportar');
+        btn.classList.remove('btn-loading');
+        btn.disabled = false;
+        btn.textContent = 'Importar a CRM';
+
+        if (hojasArchivo.length > 0) {
+          var todosLosNumeros = [];
+          hojasArchivo.forEach(function(h) {
+            h.datos.forEach(function(f) {
+              if (f._tieneTel && f.numero) todosLosNumeros.push(f.numero);
+            });
+          });
+          mostrarCargandoDuplicadosCRM();
+          google.script.run.withSuccessHandler(function(duplicadosCRM) {
+            actualizarContadorDuplicadosCRM(duplicadosCRM);
+          }).contarDuplicadosCRM(todosLosNumeros);
+        }
+      }
 
       function arrayBufferToBase64(buffer) {
         var binary = '';
@@ -607,7 +792,7 @@
           reader.onerror = function(err) {
             console.error('Error de lectura:', err);
             mostrarMensaje('No se pudo leer el archivo. Intente nuevamente.', 'error');
-            resetearBoton();
+            avanzarCola();
           };
           reader.readAsText(file);
         } else if (extension === 'xlsx') {
@@ -649,22 +834,22 @@
                   }).contarDuplicadosCRM(todosLosNumeros);
 
                   document.getElementById('btnImportar').disabled = (result.totalValidos === 0);
-                  resetearBoton();
+                  avanzarCola();
                 } else {
                   mostrarMensaje(result.error, 'error');
-                  resetearBoton();
+                  avanzarCola();
                 }
               }).subirYLeerExcelWrapper(base64, archivoNombre);
             } catch (err) {
               console.error('Error procesando xlsx:', err);
               mostrarMensaje('Error al procesar el archivo Excel: ' + err.message, 'error');
-              resetearBoton();
+              avanzarCola();
             }
           };
           reader.onerror = function(err) {
             console.error('Error de lectura:', err);
             mostrarMensaje('No se pudo leer el archivo. Intente nuevamente.', 'error');
-            resetearBoton();
+            avanzarCola();
           };
           reader.readAsArrayBuffer(file);
         } else {
@@ -673,7 +858,7 @@
             'Use archivos .xlsx o .csv.',
             'error'
           );
-          resetearBoton();
+          avanzarCola();
         }
       }
 
@@ -694,7 +879,7 @@
 
         if (lineas.length < 2) {
           mostrarMensaje('El archivo no tiene datos suficientes (encabezados + al menos una fila).', 'error');
-          resetearBoton();
+          avanzarCola();
           return;
         }
 
@@ -762,7 +947,7 @@
         }).contarDuplicadosCRM(todosLosNumerosCSV);
 
         document.getElementById('btnImportar').disabled = (totalValidos === 0);
-        resetearBoton();
+        avanzarCola();
         if (totalValidos === 0) {
           document.getElementById('btnImportar').disabled = true;
         }

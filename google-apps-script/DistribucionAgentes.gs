@@ -31,6 +31,7 @@ function obtenerDatosDistribucion() {
   var agentes = obtenerAgentesDesdeHojas();
 
   var shCRM = getHojaCRM_(ss);
+  var numerosPerfilados = obtenerNumerosPerfilados_(ss); // lista negra: no repartir
   var last = shCRM.getLastRow();
   var clientesDisponibles = 0;
   var clientesSinAsignar = [];
@@ -41,7 +42,8 @@ function obtenerDatosDistribucion() {
     for (var i = 0; i < datos.length; i++) {
       var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]); // columna F
       var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]); // columna W
-      if (tipi.toLowerCase() === 'nuevo' && !asesor) {
+      var numero = normNumero(str_(datos[i][COL_CRM.NUMERO - 1])); // columna D
+      if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero)) {
         clientesDisponibles++;
         clientesSinAsignar.push({
           fila: 2 + i,
@@ -130,6 +132,7 @@ function ejecutarDistribucionServidor(config, equitativo) {
   }
 
   var shCRM = getHojaCRM_(ss);
+  var numerosPerfilados = obtenerNumerosPerfilados_(ss); // lista negra: no repartir
   var last = shCRM.getLastRow();
   if (last < 2) {
     return { ok: false, error: 'La hoja CRM no tiene clientes.' };
@@ -138,12 +141,14 @@ function ejecutarDistribucionServidor(config, equitativo) {
   var ucol = shCRM.getLastColumn();
   var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
 
-  // Filtrar clientes disponibles: Tipificación = "Nuevo" y columna W vacía
+  // Filtrar clientes disponibles: Tipificación = "Nuevo", columna W vacía
+  // y número NO esté en la lista negra PERFILADOS.
   var clientesDisponibles = [];
   for (var i = 0; i < datos.length; i++) {
     var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);
     var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
-    if (tipi.toLowerCase() === 'nuevo' && !asesor) {
+    var numero = normNumero(str_(datos[i][COL_CRM.NUMERO - 1]));
+    if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero)) {
       clientesDisponibles.push({
         fila: 2 + i,
         nombre: str_(datos[i][COL_CRM.NOMBRE - 1]),

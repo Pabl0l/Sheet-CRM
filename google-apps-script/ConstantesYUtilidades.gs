@@ -15,6 +15,11 @@ var HOJA_CONFIG_AGENTES = 'ConfigAgentes';
 var HOJA_LOTES = 'Lotes';
 var HOJA_AUDITORIA = 'Auditoría';
 var HOJA_ASIGNACIONES = 'Asignaciones';
+var HOJA_PERFILADOS = 'PERFILADOS';
+
+// Estados válidos de cliente
+var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Follow up', 'Abierto', 'Mal momento', 'Not Interest'];
+var ESTADO_PERFILADO = 'Perfilado';
 
 // Columnas de la hoja CRM (A se ignora, datos desde B)
 // B=Cliente, C=Correo, D=Numero, E=Pais, F=Tipificacion,

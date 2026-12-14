@@ -104,20 +104,14 @@ function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Ascend CRM')
     .addItem('Cargar Excel de clientes', 'cargarExcelMenu')
-    .addItem('Detectar duplicados (CRM)', 'detectarDuplicadosMenu')
     .addItem('Distribuir a agentes', 'distribuirMenu')
+    .addItem('Proteger perfilados', 'protegerPerfiladosMenu')
     .addItem('Sincronizar con MicroSIP', 'sincronizarMicroSIPMenu')
-    .addItem('Panel de control', 'panelControlMenu')
-    .addItem('Auditoría', 'verAuditoriaMenu')
-    .addItem('Respaldar base de datos', 'respaldarMenu')
+    .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
+    
     .addSeparator()
     .addSubMenu(ui.createMenu('Filtros (hojas de agente)')
-      .addItem('Mover a Mal momento', 'moverAMalMomentoMenu')
-      .addItem('Mover a Conectados', 'moverAConectadosMenu')
       .addItem('Organizar lista por estado', 'organizarListaMenu')
-      .addItem('Marcar duplicados por hoja', 'marcarDuplicadosMenu')
-      .addItem('Marcar duplicados GENERAL', 'marcarDuplicadosGeneralMenu')
-      .addItem('Mezclar clientes (CRM)', 'mezclarClientesMenu')
       .addItem('Limpiar hojas de agentes (mantener hojas)', 'limpiarHojasAgentesMenu'))
     .addSeparator()
     .addItem('Buscar / filtrar clientes', 'buscarClientesMenu')
@@ -131,6 +125,8 @@ function onOpen() {
     .addSubMenu(ui.createMenu('Estandarización de asesores')
       .addItem('Estandarizar nombres de asesores (CRM)', 'estandarizarNombresAsesoresMenu')
       .addItem('Configurar desplegable de asesores (columna W)', 'configurarDesplegableAsesoresMenu'))
+    .addItem('Respaldar base de datos', 'respaldarMenu')
+    .addItem('Auditoría', 'verAuditoriaMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 

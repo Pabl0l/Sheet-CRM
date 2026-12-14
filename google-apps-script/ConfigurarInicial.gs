@@ -143,6 +143,19 @@ function configurarAscendCRMInicial() {
     []
   );
 
+  // 7. Crear hoja PERFILADOS (lista negra): Cliente, Telefono, Agente
+  var shPerfilados = ss.getSheetByName(HOJA_PERFILADOS);
+  if (!shPerfilados) {
+    shPerfilados = ss.insertSheet(HOJA_PERFILADOS);
+  }
+  if (shPerfilados.getLastRow() === 0 || (shPerfilados.getLastRow() === 1 && shPerfilados.getRange(1, 1).isBlank())) {
+    shPerfilados.getRange(1, 1, 1, 3).setValues([['Cliente', 'Telefono', 'Agente']]);
+    shPerfilados.getRange(1, 1, 1, 3)
+      .setFontWeight('bold')
+      .setBackground('#f1f3f4')
+      .setHorizontalAlignment('center');
+  }
+
   // 6. Mensaje final
   ui.alert(
     '✅ Ascend CRM configurado correctamente.\n\n' +

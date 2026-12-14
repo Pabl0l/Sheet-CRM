@@ -121,15 +121,15 @@ function procesarDatosArchivoMultHoja_(hojas, archivoNombre) {
     var shCRM = getHojaCRM_(ss);
     var ultimaFila = shCRM.getLastRow();
     var inicio = ultimaFila + 1;
-    var BATCH_SIZE = 2000;
+    var BATCH_SIZE = 10000;
 
     if (filasParaCRM.length > 0) {
       for (var b = 0; b < filasParaCRM.length; b += BATCH_SIZE) {
         var lote = filasParaCRM.slice(b, b + BATCH_SIZE);
         shCRM.getRange(inicio + b, 1, lote.length, lote[0].length).setValues(lote);
-        SpreadsheetApp.flush();
       }
     }
+    SpreadsheetApp.flush();
 
     // Aplicar actualizaciones de estado por prioridad (duplicados que ganan)
     if (filasParaActualizar.length > 0) {
@@ -229,6 +229,18 @@ function contarDuplicadosCRM_(numeros) {
 
 /**
  * Wrapper público para google.script.run.
+ * Procesa múltiples hojas de un archivo Excel y las integra a la base maestra CRM.
+ * Expone la función interna procesarDatosArchivoMultHoja_ al cliente HTML.
+ *
+ * @param {Array} hojas - Array de objetos { nombre, datos, estadoPorDefecto, tieneColumnaEstado, tieneColumnaAgente }
+ * @param {string} archivoNombre - Nombre del archivo origen
+ */
+function procesarDatosArchivoMultHoja(hojas, archivoNombre) {
+  return procesarDatosArchivoMultHoja_(hojas, archivoNombre);
+}
+
+/**
+ * Wrapper público para google.script.run.
  * Cuenta duplicados contra el CRM antes de importar.
  */
 function contarDuplicadosCRM(numeros) {
@@ -254,4 +266,33 @@ function indiceColumna(encabezados, nombresPosibles) {
     }
   }
   return -1;
+}
+
+/**
+ * Wrapper público para google.script.run.
+ * Lee varios archivos Excel/CSV en una sola llamada al servidor.
+ * Recibe array de {base64, nombreArchivo} y devuelve array de resultados.
+ * Cada resultado tiene la misma forma que subirYLeerExcelWrapper:
+ * {ok: bool, hojas: [...], totalRegistros: n, totalValidos: n, totalSinTel: n, error?: string}
+ */
+function subirYLeerVariosArchivosWrapper(archivos) {
+  var resultados = [];
+  for (var i = 0; i < archivos.length; i++) {
+    var a = archivos[i];
+    try {
+      var r = subirYLeerExcel_(a.base64, a.nombreArchivo);
+      resultados.push(r);
+    } catch (e) {
+      resultados.push({
+        ok: false,
+        error: String(e),
+        nombreArchivo: a.nombreArchivo,
+        hojas: [],
+        totalRegistros: 0,
+        totalValidos: 0,
+        totalSinTel: 0
+      });
+    }
+  }
+  return resultados;
 }

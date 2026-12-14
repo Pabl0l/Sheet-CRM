@@ -30,6 +30,36 @@ function findSheetByExtension_(ss, extension) {
 }
 
 /**
+ * Obtiene todas las hojas de agente presentes en el spreadsheet.
+ * Busca hojas con formato "Nombre - EXTENSION", ignorando hojas del sistema.
+ * Retorna array de {nombre, extension, sheet}.
+ * Esto permite agregar nuevos agentes simplemente creando una hoja nueva,
+ * sin depender de una lista hardcodeada de extensiones.
+ */
+function obtenerHojasAgente_(ss) {
+  var hojas = [];
+  var sheets = ss.getSheets();
+  for (var i = 0; i < sheets.length; i++) {
+    var name = sheets[i].getName();
+    // Ignorar hojas del sistema
+    if (name === HOJA_CRM || name === HOJA_CONFIG_AGENTES || name === HOJA_LOTES
+        || name === HOJA_AUDITORIA || name === HOJA_ASIGNACIONES) continue;
+    var idx = name.lastIndexOf(' - ');
+    if (idx !== -1) {
+      var ext = str_(name.substring(idx + 3));
+      if (ext) {
+        hojas.push({
+          nombre: str_(name.substring(0, idx)),
+          extension: ext,
+          sheet: sheets[i]
+        });
+      }
+    }
+  }
+  return hojas;
+}
+
+/**
  * Asegura que exista la hoja de un agente con el formato correcto y encabezados.
  * Oculta columnas G..T.
  */

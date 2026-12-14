@@ -1,0 +1,16 @@
+# Clasp push opera sobre google-apps-script/ (rootDir).
+# Se ignoran archivos que no son código de Apps Script.
+node_modules/
+.clasp.json
+package.json
+package-lock.json
+.git/
+docs/
+playwright/
+tests/
+microsip/
+templates/
+backups/
+*.md
+*.mmd
+DIAGRAMA_*

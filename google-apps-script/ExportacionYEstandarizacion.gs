@@ -31,6 +31,15 @@ function normNombre(nombre) {
 }
 
 /**
+ * Normaliza un nombre manteniendo el case original (case sensitive).
+ * Solo quita espacios extremos y colapsa espacios internos múltiples.
+ * No convierte a mayúsculas: "Jhon Miller" y "JHON MILLER" son diferentes.
+ */
+function normNombreExacto(nombre) {
+  return str_(nombre || '').replace(/\s+/g, ' ');
+}
+
+/**
  * Convierte un nombre a Title Case: primera letra de cada palabra en mayúscula,
  * el resto en minúscula. Ej. "JHON MILLER" -> "Jhon Miller".
  */
@@ -75,18 +84,18 @@ function obtenerNombresNoEstandarEnCRM(nombresEstandar) {
   var datos = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
   var grupos = {};
 
-  // Pre-calcular claves normalizadas de nombres estándar para comparación rápida
+  // Pre-calcular claves de nombres estándar para comparación rápida (case sensitive)
   var clavesEstandar = {};
   for (var a = 0; a < nombresEstandar.length; a++) {
-    clavesEstandar[normNombre(nombresEstandar[a])] = true;
+    clavesEstandar[normNombreExacto(nombresEstandar[a])] = true;
   }
 
   for (var i = 0; i < datos.length; i++) {
     var valor = str_(datos[i][0]);
     if (!valor) continue;
-    var clave = normNombre(valor);
+    var clave = normNombreExacto(valor);
 
-    // Si ya es estándar, saltar
+    // Si ya es estándar (coincidencia exacta, case sensitive), saltar
     if (clavesEstandar[clave]) continue;
 
     if (!grupos[clave]) {
@@ -128,7 +137,7 @@ function aplicarEstandarizacionManual(mapeos) {
   for (var i = 0; i < datos.length; i++) {
     var valorActual = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
     if (!valorActual) continue;
-    var clave = normNombre(valorActual);
+    var clave = normNombreExacto(valorActual);
     var reemplazo = mapeos[clave];
     if (reemplazo) {
       if (!cambiosPorFila[2 + i]) cambiosPorFila[2 + i] = {};
@@ -302,18 +311,18 @@ function obtenerNombresNoEstandarEnPerfilados(nombresEstandar) {
   var datos = sh.getRange(2, 3, last - 1, 1).getValues();
   var grupos = {};
 
-  // Pre-calcular claves normalizadas de nombres estándar
+  // Pre-calcular claves de nombres estándar para comparación rápida (case sensitive)
   var clavesEstandar = {};
   for (var a = 0; a < nombresEstandar.length; a++) {
-    clavesEstandar[normNombre(nombresEstandar[a])] = true;
+    clavesEstandar[normNombreExacto(nombresEstandar[a])] = true;
   }
 
   for (var i = 0; i < datos.length; i++) {
     var valor = str_(datos[i][0]);
     if (!valor) continue;
-    var clave = normNombre(valor);
+    var clave = normNombreExacto(valor);
 
-    // Si ya es estándar, saltar
+    // Si ya es estándar (coincidencia exacta, case sensitive), saltar
     if (clavesEstandar[clave]) continue;
 
     if (!grupos[clave]) {
@@ -356,7 +365,7 @@ function aplicarEstandarizacionPerfilados(mapeos) {
   for (var i = 0; i < datos.length; i++) {
     var valorActual = str_(datos[i][0]);
     if (!valorActual) continue;
-    var clave = normNombre(valorActual);
+    var clave = normNombreExacto(valorActual);
     var reemplazo = mapeos[clave];
     if (reemplazo) {
       if (!cambiosPorFila[2 + i]) cambiosPorFila[2 + i] = {};

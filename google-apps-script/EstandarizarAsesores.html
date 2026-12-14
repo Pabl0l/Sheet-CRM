@@ -159,7 +159,7 @@
       function opcionesEstandar(valorActual) {
         var html = '';
         for (var a = 0; a < nombresEstandar.length; a++) {
-          var sel = (nombresEstandar[a].toUpperCase() === valorActual.toUpperCase()) ? 'selected' : '';
+          var sel = (nombresEstandar[a] === valorActual) ? 'selected' : '';
           html += '<option value="' + escapeHtml(nombresEstandar[a]) + '" ' + sel + '>' + escapeHtml(nombresEstandar[a]) + '</option>';
         }
         return html;

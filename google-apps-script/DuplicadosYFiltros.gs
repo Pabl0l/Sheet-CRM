@@ -13,8 +13,8 @@ var COLOR_ROJO = '#ED5845';
 var COLOR_AMARILLO = '#FFF2CC';
 var COLOR_VERDE = '#A6CC9B';
 
-var ORDEN_ESTADOS = ['followup', 'abierto', 'en curso', 'conectado', 'mal momento', 'not interest', 'nuevo'];
-var ORDEN_ORGANIZAR = ['followup', 'abierto', 'en curso', 'conectado', 'nuevo', 'mal momento', 'not interest'];
+var ORDEN_ESTADOS = ['perfilado', 'followup', 'abierto', 'en curso', 'conectado', 'mal momento', 'not interest', 'nuevo'];
+var ORDEN_ORGANIZAR = ['perfilado', 'followup', 'abierto', 'en curso', 'conectado', 'mal momento', 'not interest', 'nuevo'];
 var ESTADOS_MAL_MOMENTO = ['mal momento', 'not interest', 'not interes'];
 var ESTADO_CONECTADO = 'conectado';
 
@@ -22,53 +22,41 @@ function organizarListaMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var hoja = ss.getActiveSheet();
-  var nombreHoja = hoja.getName();
 
-  if (nombreHoja === 'Mal momento' || nombreHoja === 'Conectados' || nombreHoja === HOJA_CRM) {
-    ui.alert('No se puede organizar desde la hoja "' + nombreHoja + '".');
-    return;
-  }
+  // Se puede organizar desde cualquier hoja (CRM, hojas de agentes, etc.)
 
   var ultimaFila = hoja.getLastRow();
   if (ultimaFila < 2) return;
 
   var ultimaColumna = hoja.getLastColumn();
   var n = ultimaFila - 1;
+
+  // 1. Leer todos los datos de una sola vez (1 llamada a la API)
   var datos = hoja.getRange(2, 1, n, ultimaColumna).getValues();
 
+  // 2. Calcular orden de prioridad para cada fila según el estado (columna F)
   var idxEstado = COL_CRM.TIPIFICACION - 1;
   var filasConOrden = [];
   for (var i = 0; i < n; i++) {
     var valorF = String(datos[i][idxEstado] || '').toLowerCase();
     var orden = ORDEN_ORGANIZAR.indexOf(valorF);
-    if (orden === -1) orden = 999;
+    if (orden === -1) orden = 999; // estados desconocidos van al final
     filasConOrden.push({ orden: orden, indice: i });
   }
 
+  // 3. Ordenar por prioridad (menor número = primero)
   filasConOrden.sort(function (a, b) { return a.orden - b.orden; });
 
-  var filaBufferInicio = ultimaFila + 1;
-  var maxRows = hoja.getMaxRows();
-  var espacioDisponible = maxRows - filaBufferInicio + 1;
-  if (espacioDisponible < n) {
-    hoja.insertRowsAfter(ultimaFila, n);
-    filaBufferInicio = ultimaFila + 1;
-  }
-
-  hoja.getRange(2, 1, n, ultimaColumna).copyTo(
-    hoja.getRange(filaBufferInicio, 1, n, ultimaColumna),
-    SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
-
+  // 4. Construir array reordenado en memoria
+  var datosOrdenados = [];
   for (var k = 0; k < n; k++) {
-    var indiceOriginal = filasConOrden[k].indice;
-    var filaOrigen = filaBufferInicio + indiceOriginal;
-    var filaDestino = 2 + k;
-    hoja.getRange(filaOrigen, 1, 1, ultimaColumna).copyTo(
-      hoja.getRange(filaDestino, 1, 1, ultimaColumna),
-      SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+    datosOrdenados.push(datos[filasConOrden[k].indice]);
   }
 
-  hoja.deleteRows(filaBufferInicio, n);
+  // 5. Escribir todo de golpe (1 llamada a la API)
+  // Es eficiente incluso con 40k+ filas: solo 2 llamadas totales (getValues + setValues)
+  hoja.getRange(2, 1, n, ultimaColumna).setValues(datosOrdenados);
+
   SpreadsheetApp.flush();
   ui.alert('Lista organizada por prioridad de estado.');
 }
@@ -119,25 +107,26 @@ function limpiarHojasAgentesMenu() {
   var totalFilasBorradas = 0;
 
   // 1. Vaciar cada hoja de agente (mantener encabezados en fila 1)
-  for (var a = 0; a < AGENTES_EXTENSIONES.length; a++) {
-    // Necesitamos obtener el nombre del agente desde ConfigAgentes para construir el nombre de hoja
-    // Pero más simple: buscar hojas que coincidan con el formato "Nombre - EXTENSION"
-    var hojas = ss.getSheets();
-    for (var s = 0; s < hojas.length; s++) {
-      var sh = hojas[s];
-      var nombreHoja = sh.getName();
-      var idx = nombreHoja.lastIndexOf(' - ');
-      if (idx !== -1) {
-        var ext = str_(nombreHoja.substring(idx + 3));
-        if (AGENTES_EXTENSIONES.indexOf(ext) !== -1) {
-          // Es una hoja de agente
-          if (sh.getLastRow() > 1) {
-            var filas = sh.getLastRow() - 1;
-            sh.getRange(2, 1, filas, sh.getLastColumn()).clearContent();
-            totalFilasBorradas += filas;
-          }
-          hojasVaciadas++;
+  // Se procesan todas las hojas con formato "Nombre - EXTENSION",
+  // sin depender de una lista hardcodeada de extensiones.
+  var hojas = ss.getSheets();
+  for (var s = 0; s < hojas.length; s++) {
+    var sh = hojas[s];
+    var nombreHoja = sh.getName();
+    // Ignorar hojas del sistema
+    if (nombreHoja === HOJA_CRM || nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
+        || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES) continue;
+    var idx = nombreHoja.lastIndexOf(' - ');
+    if (idx !== -1) {
+      var ext = str_(nombreHoja.substring(idx + 3));
+      if (ext) {
+        // Es una hoja de agente
+        if (sh.getLastRow() > 1) {
+          var filas = sh.getLastRow() - 1;
+          sh.getRange(2, 1, filas, sh.getLastColumn()).clearContent();
+          totalFilasBorradas += filas;
         }
+        hojasVaciadas++;
       }
     }
   }

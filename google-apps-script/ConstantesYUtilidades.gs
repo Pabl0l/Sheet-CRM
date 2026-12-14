@@ -57,21 +57,41 @@ var PRIMERA_FILA_DATOS = 2;
 var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Follow up', 'Abierto', 'Mal momento', 'Not Interest'];
 
 // Prioridad de estados: menor número = mayor prioridad.
-// follow up es el más importante, nuevo el menos importante.
+// perfilado es el más importante, nuevo el menos importante.
 var ESTADO_PRIORIDAD = {
-  'followup': 0,
-  'follow up': 0,
-  'abierto': 1,
-  'en curso': 2,
-  'conectado': 3,
-  'mal momento': 4,
-  'not interest': 5,
-  'not interes': 5,
-  'nuevo': 6
+  'perfilado': 0,
+  'followup': 1,
+  'follow up': 1,
+  'abierto': 2,
+  'en curso': 3,
+  'conectado': 4,
+  'mal momento': 5,
+  'not interest': 6,
+  'not interes': 6,
+  'nuevo': 7
 };
 
-// Extensiones de agentes (7 agentes, una oficina)
-var AGENTES_EXTENSIONES = ['101', '102', '103', '104', '105', '106', '113'];
+// Extensiones de agentes: se leen dinámicamente de ConfigAgentes.
+// Esta variable se mantiene solo como fallback para código legacy;
+// las nuevas funciones deben usar obtenerAgentesExtensiones_(ss).
+var AGENTES_EXTENSIONES = [];
+
+/**
+ * Obtiene las extensiones de agente desde ConfigAgentes (hoja oculta).
+ * Si ConfigAgentes no existe o está vacía, devuelve un array vacío.
+ * Esto permite agregar/quitar agentes sin tocar el código.
+ */
+function obtenerAgentesExtensiones_(ss) {
+  var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  if (!shConfig || shConfig.getLastRow() < 2) return [];
+  var datos = shConfig.getRange(2, 2, shConfig.getLastRow() - 1, 1).getValues(); // columna B = Extensión
+  var exts = [];
+  for (var i = 0; i < datos.length; i++) {
+    var ext = str_(datos[i][0]);
+    if (ext) exts.push(ext);
+  }
+  return exts;
+}
 
 // =========================================================================
 // Normalización

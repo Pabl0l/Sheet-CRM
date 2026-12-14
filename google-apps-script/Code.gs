@@ -103,30 +103,13 @@ function onEdit(e) {
 function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Ascend CRM')
-    .addItem('Cargar Excel de clientes', 'cargarExcelMenu')
-    .addItem('Distribuir a agentes', 'distribuirMenu')
-    .addItem('Proteger perfilados', 'protegerPerfiladosMenu')
+    .addItem('Importar nueva base', 'cargarExcelMenu')
+    .addItem('Distribuir clientes', 'distribuirMenu')
+    .addItem('Marcar perfilados', 'protegerPerfiladosMenu')
     .addItem('Sincronizar con MicroSIP', 'sincronizarMicroSIPMenu')
     .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
-    
-    .addSeparator()
-    .addSubMenu(ui.createMenu('Filtros (hojas de agente)')
-      .addItem('Organizar lista por estado', 'organizarListaMenu')
-      .addItem('Limpiar hojas de agentes (mantener hojas)', 'limpiarHojasAgentesMenu'))
-    .addSeparator()
-    .addItem('Buscar / filtrar clientes', 'buscarClientesMenu')
-    .addItem('Reasignar cliente a otro agente', 'reasignarClienteMenu')
-    .addItem('Exportar reporte de gestión', 'exportarReporteMenu')
-    .addSeparator()
-    .addSubMenu(ui.createMenu('Configuración del sistema')
-      .addItem('Configurar triggers automáticos', 'configurarTriggersAutomaticos')
-      .addItem('Proteger hojas del sistema', 'configurarProteccionHojas'))
-    .addSeparator()
-    .addSubMenu(ui.createMenu('Estandarización de asesores')
-      .addItem('Estandarizar nombres de asesores (CRM)', 'estandarizarNombresAsesoresMenu')
-      .addItem('Configurar desplegable de asesores (columna W)', 'configurarDesplegableAsesoresMenu'))
-    .addItem('Respaldar base de datos', 'respaldarMenu')
-    .addItem('Auditoría', 'verAuditoriaMenu')
+    .addItem('Organizar lista por estado', 'organizarListaMenu')
+    .addItem('Verificar nombre de asesores', 'estandarizarNombresAsesoresMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 
@@ -140,14 +123,11 @@ function onOpen() {
 }
 
 function acercaMenu() {
-  SpreadsheetApp.getUi().alert(
-    'Ascend CRM — Versión 1.0\n\n' +
-    'CRM basado en Google Sheets + Google Apps Script.\n' +
-    'Integración con MicroSIP para agentes.\n' +
-    'Agentes: 7 (extensiones 101-106, 113).\n' +
-    'Hoja maestra: CRM.\n' +
-    'Regla clave: cada cliente tiene un ID permanente (número de teléfono).'
-  );
+  var ui = SpreadsheetApp.getUi();
+  var html = HtmlService.createHtmlOutputFromFile('AcercaDe')
+    .setWidth(640)
+    .setHeight(560);
+  ui.showModalDialog(html, 'Acerca de Ascend CRM');
 }
 
 /**

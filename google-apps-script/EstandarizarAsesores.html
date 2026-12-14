@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 500px;
+      }
+      .container { max-width: 720px; margin: 0 auto; }
+      .header { margin-bottom: 24px; }
+      .header h1 {
+        font-size: 20px; font-weight: 600; color: #202124;
+        margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+      }
+      .sheet-icon { width: 20px; height: 20px; fill: #4CAF50; }
+      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+      .info-box {
+        background: #ffffff; border: 1px solid #dadce0; border-left: 3px solid #4CAF50;
+        border-radius: 4px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px;
+        color: #5f6368; line-height: 1.7;
+      }
+      .info-box b { color: #202124; }
+
+      .badge {
+        display: inline-block; padding: 2px 8px; border-radius: 10px; background: #e1f5fe;
+        color: #01579b; font-size: 12px; font-weight: 600; margin-left: 8px;
+      }
+
+      table { width: 100%; border-collapse: collapse; margin-bottom: 20px; background: #ffffff; border: 1px solid #dadce0; border-radius: 6px; overflow: hidden; }
+      th {
+        background: #f8f9fa; color: #5f6368; font-weight: 600;
+        padding: 12px 14px; text-align: left; border-bottom: 1px solid #dadce0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em;
+      }
+      td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; font-size: 13px; }
+      tr:last-child td { border-bottom: none; }
+      tr:hover td { background: #e8f0fe; }
+      td.nombre-actual { font-weight: 500; color: #202124; }
+      td.cantidad { width: 90px; text-align: center; color: #5f6368; font-size: 12px; }
+      select { width: 100%; padding: 8px 10px; border: 1px solid #dadce0; border-radius: 4px; font-size: 13px; font-family: inherit; background: #ffffff; color: #202124; }
+      select:focus { outline: none; border-color: #4CAF50; box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.2); }
+
+      .actions {
+        display: flex; gap: 10px; justify-content: flex-start; margin-top: 4px;
+      }
+      button {
+        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        font-family: inherit; background: #ffffff; color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
+      button.primary:hover { background: #43a047; }
+      button.secondary { background: #ffffff; color: #202124; }
+
+      #divMensaje {
+        margin-top: 16px; padding: 12px 16px; border-radius: 4px;
+        font-size: 13px; display: none; border: 1px solid transparent;
+        animation: slideIn 0.2s ease;
+      }
+      .exito { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+      .error { background: #ffebee; border-color: #ef9a9a; color: #c62828; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .hidden { display: none !important; }
+      .empty { color: #5f6368; font-style: italic; text-align: center; padding: 20px; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>
+          <svg class="sheet-icon" viewBox="0 0 24 24">
+            <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-6h10v6z"/>
+          </svg>
+          Estandarizar asesores CRM
+          <span id="badge" class="badge"></span>
+        </h1>
+        <p>Revisa los nombres no estándar en la columna W (Asesor asignado) del CRM y elige por cuál nombre estándar reemplazar cada uno.</p>
+      </div>
+
+      <div class="info-box">
+        <b>Cómo funciona:</b><br>
+        • El sistema lee los nombres de la columna W del CRM que <b>no coinciden</b> con los nombres estándar de ConfigAgentes.<br>
+        • Cada nombre no estándar aparece con un desplegable para elegir su reemplazo.<br>
+        • Selecciona uno o más y haz clic en <b>Aplicar cambios seleccionados</b>.<br>
+        • Los cambios se escriben en masa en la columna W y se registran en la Auditoría.
+      </div>
+
+      <div id="contenedor">
+        <p class="empty">Cargando nombres no estándar...</p>
+      </div>
+
+      <div class="actions" id="botones" style="display:none;">
+        <button class="primary" onclick="aplicarCambios()">Aplicar cambios seleccionados</button>
+        <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+
+      <div id="divMensaje"></div>
+    </div>
+
+    <script>
+      var nombresEstandar = [];
+
+      google.script.run.withSuccessHandler(cargarEstandares).obtenerNombresEstandarConfigAgentes();
+
+      function cargarEstandares(nombres) {
+        nombresEstandar = nombres || [];
+        google.script.run.withSuccessHandler(renderTabla).obtenerNombresNoEstandarEnCRM(nombresEstandar);
+      }
+
+      function renderTabla(items) {
+        var cont = document.getElementById('contenedor');
+        var botones = document.getElementById('botones');
+        var badge = document.getElementById('badge');
+
+        cont.innerHTML = '';
+        if (!items || items.length === 0) {
+          cont.innerHTML = '<p class="empty">No hay nombres no estándar en la columna W.</p>';
+          botones.style.display = 'none';
+          badge.textContent = '';
+          return;
+        }
+
+        badge.textContent = items.length + ' nombre(s) no estándar';
+        botones.style.display = 'flex';
+
+        var html = '<table>' +
+          '<thead><tr>' +
+          '<th style="width: 40%;">Nombre actual (columna W)</th>' +
+          '<th style="width: 12%;">Filas</th>' +
+          '<th>Reemplazar por (estándar)</th>' +
+          '</tr></thead><tbody>';
+
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          html += '<tr>' +
+            '<td class="nombre-actual">' + escapeHtml(it.valor) + '</td>' +
+            '<td class="cantidad">' + it.filas + '</td>' +
+            '<td><select id="sel-' + i + '" data-clave="' + escapeHtml(it.clave) + '">' +
+            '<option value="">-- selecciona --</option>' +
+            opcionesEstandar(it.valor) +
+            '</select></td>' +
+            '</tr>';
+        }
+        html += '</tbody></table>';
+        cont.innerHTML = html;
+      }
+
+      function opcionesEstandar(valorActual) {
+        var html = '';
+        for (var a = 0; a < nombresEstandar.length; a++) {
+          var sel = (nombresEstandar[a].toUpperCase() === valorActual.toUpperCase()) ? 'selected' : '';
+          html += '<option value="' + escapeHtml(nombresEstandar[a]) + '" ' + sel + '>' + escapeHtml(nombresEstandar[a]) + '</option>';
+        }
+        return html;
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      function aplicarCambios() {
+        var selects = document.querySelectorAll('select');
+        var reemplazos = {};
+        var haySeleccion = false;
+
+        for (var i = 0; i < selects.length; i++) {
+          var sel = selects[i];
+          var clave = sel.getAttribute('data-clave');
+          var val = sel.value;
+          if (val) {
+            reemplazos[clave] = val;
+            haySeleccion = true;
+          }
+        }
+
+        if (!haySeleccion) {
+          mostrarMensaje('Selecciona al menos un reemplazo.', 'error');
+          return;
+        }
+
+        google.script.run.withSuccessHandler(finalizar).aplicarEstandarizacionManual(reemplazos);
+      }
+
+      function finalizar(res) {
+        if (res.ok) {
+          mostrarMensaje('Listo. Se actualizaron ' + res.cambiadas + ' fila(s) en la columna W del CRM.', 'exito');
+          setTimeout(function() { google.script.host.close(); }, 1500);
+        } else {
+          mostrarMensaje('Error: ' + escapeHtml(res.error), 'error');
+        }
+      }
+
+      function mostrarMensaje(texto, tipo) {
+        var div = document.getElementById('divMensaje');
+        div.textContent = texto;
+        div.className = tipo === 'exito' ? 'exito' : 'error';
+        div.style.display = 'block';
+        if (tipo === 'exito' || tipo === 'error') {
+          setTimeout(function() { div.style.display = 'none'; }, 8000);
+        }
+      }
+    </script>
+  </body>
+</html>

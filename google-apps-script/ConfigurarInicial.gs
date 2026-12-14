@@ -21,16 +21,9 @@ var HOJA_LOTES = 'Lotes';
 var HOJA_AUDITORIA = 'Auditoría';
 var HOJA_ASIGNACIONES = 'Asignaciones';
 
-/** Extensiones de los 7 agentes (nombres actualizados según imagen) */
-var AGENTES = [
-  { nombre: 'VALENTINA MORETTI', extension: '101', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'SOFIA WILLIAMS',    extension: '102', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'JHON MILLER',       extension: '103', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'JOSE ANGEL',        extension: '104', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'PAULA JOHNS',       extension: '105', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'OSCAR BENAVIDES',   extension: '106', oficina: 'Oficina 1', capacidad: 50 },
-  { nombre: 'Cyril',             extension: '113', oficina: 'Oficina 1', capacidad: 50 }
-];
+// Los agentes se leen dinámicamente de ConfigAgentes (hoja oculta).
+// No hay agentes hardcodeados: se agregan desde el menú o al detectar
+// hojas "Nombre - EXTENSION" en el spreadsheet.
 
 /** Encabezados de la hoja CRM (23 columnas: A ignorada, B..W) */
 var ENCABEZADOS_CRM = [
@@ -110,16 +103,22 @@ function configurarAscendCRMInicial() {
   // 3. Ocultar columnas de CRM
   ocultarColumnas(shCRM, COLUMNAS_OCULTAS_CRM);
 
-  // 4. Crear hojas de agentes
-  for (var i = 0; i < AGENTES.length; i++) {
-    var ag = AGENTES[i];
-    var nombreHoja = ag.nombre + ' - ' + ag.extension;
-    var shAgente = ss.getSheetByName(nombreHoja);
-    if (!shAgente) {
-      shAgente = ss.insertSheet(nombreHoja);
+  // 4. Crear hojas de agentes desde ConfigAgentes (si existe)
+  var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  if (shConfig && shConfig.getLastRow() >= 2) {
+    var datosConfig = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 5).getValues();
+    for (var i = 0; i < datosConfig.length; i++) {
+      var nombre = str_(datosConfig[i][0]);
+      var extension = str_(datosConfig[i][1]);
+      if (!nombre || !extension) continue;
+      var nombreHoja = nombre + ' - ' + extension;
+      var shAgente = ss.getSheetByName(nombreHoja);
+      if (!shAgente) {
+        shAgente = ss.insertSheet(nombreHoja);
+      }
+      configurarEncabezados(shAgente, ENCABEZADOS_AGENTE);
+      ocultarColumnas(shAgente, COLUMNAS_OCULTAS_AGENTE);
     }
-    configurarEncabezados(shAgente, ENCABEZADOS_AGENTE);
-    ocultarColumnas(shAgente, COLUMNAS_OCULTAS_AGENTE);
   }
 
   // 5. Crear hojas del sistema (ocultas)
@@ -161,7 +160,7 @@ function configurarAscendCRMInicial() {
     '✅ Ascend CRM configurado correctamente.\n\n' +
     'Hojas creadas:\n' +
     '- ' + HOJA_CRM + ' (base maestra)\n' +
-    '- ' + AGENTES.length + ' hojas de agentes (Nombre - EXTENSION)\n' +
+    '- Hojas de agentes (Nombre - EXTENSION) creadas desde ConfigAgentes\n' +
     '- ' + HOJA_CONFIG_AGENTES + ' (configuración de agentes)\n' +
     '- ' + HOJA_LOTES + ' (registro de cargas)\n' +
     '- ' + HOJA_AUDITORIA + ' (bitácora de operaciones)\n' +
@@ -216,18 +215,23 @@ function crearHojaSistema(ss, nombre, encabezados, filasIniciales) {
 
 /**
  * Genera las filas iniciales de configuración de agentes.
+ * Lee de ConfigAgentes si ya existe; de lo contrario devuelve vacío.
+ * Los agentes se agregan desde el menú del sistema.
  */
 function generarFilasAgentes() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  if (!shConfig || shConfig.getLastRow() < 2) return [];
+  var datos = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 6).getValues();
   var filas = [];
-  for (var i = 0; i < AGENTES.length; i++) {
-    var ag = AGENTES[i];
+  for (var i = 0; i < datos.length; i++) {
     filas.push([
-      ag.nombre,
-      ag.extension,
-      ag.oficina,
-      ag.nombre + ' - ' + ag.extension,
-      ag.capacidad,
-      'Sí'
+      str_(datos[i][0]), // Nombre
+      str_(datos[i][1]), // Extensión
+      str_(datos[i][2]), // Oficina
+      str_(datos[i][3]), // Hoja Destino
+      parseInt(datos[i][4], 10) || 50, // Capacidad Máx
+      str_(datos[i][5])  // Activo
     ]);
   }
   return filas;
@@ -253,11 +257,21 @@ function limpiarDatosAscendCRM() {
     shCRM.getRange(2, 1, shCRM.getLastRow() - 1, shCRM.getLastColumn()).clearContent();
   }
 
-  for (var i = 0; i < AGENTES.length; i++) {
-    var nombreHoja = AGENTES[i].nombre + ' - ' + AGENTES[i].extension;
-    var sh = ss.getSheetByName(nombreHoja);
-    if (sh && sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+  // Vaciar hojas de agente: todas las hojas con formato "Nombre - EXTENSION"
+  var hojas = ss.getSheets();
+  for (var s = 0; s < hojas.length; s++) {
+    var sh = hojas[s];
+    var nombreHoja = sh.getName();
+    if (nombreHoja === HOJA_CRM || nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
+        || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES) continue;
+    var idx = nombreHoja.lastIndexOf(' - ');
+    if (idx !== -1) {
+      var ext = str_(nombreHoja.substring(idx + 3));
+      if (ext) {
+        if (sh.getLastRow() > 1) {
+          sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
+        }
+      }
     }
   }
 

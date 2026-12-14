@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 560px;
+      }
+      .container { max-width: 640px; margin: 0 auto; }
+      .header { margin-bottom: 28px; }
+      .header h1 {
+        font-size: 22px; font-weight: 600; color: #202124;
+        margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+      }
+      .sheet-icon { width: 24px; height: 24px; fill: #4CAF50; }
+      .version { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+      .divider { border: 0; border-top: 1px solid #dadce0; margin: 24px 0; }
+
+      .card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        padding: 20px 24px;
+        margin-bottom: 16px;
+      }
+      .card h2 {
+        font-size: 14px; font-weight: 600; color: #3c4043;
+        margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.05em;
+        display: flex; align-items: center; gap: 8px;
+      }
+      .card h2 .icon { width: 14px; height: 14px; fill: #4CAF50; }
+      .card p { font-size: 13px; color: #5f6368; line-height: 1.7; margin-bottom: 8px; }
+      .card p:last-child { margin-bottom: 0; }
+      .card b { color: #202124; }
+
+      .credits {
+        display: flex; gap: 12px; align-items: flex-start; margin-top: 16px;
+      }
+      .avatar {
+        width: 48px; height: 48px; border-radius: 50%; background: #e8f0fe;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 600; color: #1a73e8; font-size: 14px; flex-shrink: 0;
+      }
+      .credits-info { flex: 1; }
+      .credits-info .nombre { font-size: 15px; font-weight: 600; color: #202124; margin-bottom: 2px; }
+      .credits-info .rol { font-size: 12px; color: #5f6368; margin-bottom: 6px; }
+      .credits-info a {
+        color: #1a73e8; text-decoration: none; font-size: 13px; font-weight: 500;
+      }
+      .credits-info a:hover { text-decoration: underline; }
+
+      .resumen {
+        background: #e8f0fe;
+        border-left: 3px solid #1a73e8;
+        border-radius: 4px;
+        padding: 14px 18px;
+        margin-top: 16px;
+      }
+      .resumen h3 {
+        font-size: 13px; font-weight: 600; color: #1a73e8;
+        margin-bottom: 8px; display: flex; align-items: center; gap: 6px;
+      }
+      .resumen h3 .doc-icon { width: 14px; height: 14px; fill: #1a73e8; }
+      .resumen ul { margin-left: 20px; color: #5f6368; line-height: 1.7; }
+      .resumen li { margin-bottom: 6px; font-size: 13px; }
+
+      .footer {
+        margin-top: 28px;
+        text-align: center;
+        color: #5f6368;
+        font-size: 11px;
+        border-top: 1px solid #dadce0;
+        padding-top: 16px;
+      }
+
+      button {
+        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        font-family: inherit; background: #ffffff; color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; float: right; }
+      button.primary:hover { background: #43a047; }
+
+      #divMensaje {
+        margin-top: 16px; padding: 12px 16px; border-radius: 4px;
+        font-size: 13px; display: none; border: 1px solid transparent;
+        animation: slideIn 0.2s ease;
+      }
+      .exito { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>
+          <svg class="sheet-icon" viewBox="0 0 24 24">
+            <path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6l8-5 8 5v6z"/>
+          </svg>
+          Ascend CRM
+        </h1>
+        <div class="version">Versión 1.0 &nbsp;|&nbsp; CRM basado en Google Sheets + Google Apps Script</div>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+          Créditos
+        </h2>
+        <div class="credits">
+          <div class="avatar">JP</div>
+          <div class="credits-info">
+            <div class="nombre">Juan Pablo Olivera Mendoza</div>
+            <div class="rol">Desarrollador — Ascend CRM</div>
+            <a href="https://github.com/Pabl0l/" target="_blank">https://github.com/Pabl0l/</a>
+          </div>
+        </div>
+        <p>Sistema de Gestión de Relación con Clientes (CRM) construido sobre Google Sheets y Google Apps Script. Centraliza, gestiona y distribuye bases de clientes entre agentes que trabajan desde MicroSIP (software de telefonía VoIP).</p>
+      </div>
+
+      <div class="card">
+        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
+          Resumen del sistema
+        </h2>
+        <p><b>Hoja maestra:</b> CRM (base de todos los clientes)</p>
+        <p><b>Identificador permanente:</b> número de teléfono (columna D)</p>
+        <p><b>Agentes:</b> 7 (extensiones 101, 102, 103, 104, 105, 106, 113)</p>
+        <p><b>Integración:</b> MicroSIP consume una Web App de Apps Script (doGet / doPost) para leer leads y guardar tipificación/comentarios.</p>
+        <p><b>Sincronización:</b> bidireccional entre hojas de agente y CRM.</p>
+      </div>
+
+      <div class="resumen">
+        <h3><svg class="doc-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 16c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 9H9V9h4v3zm3-4h-2V7h2v4z"/></svg>
+          ¿Qué hace cada sección?
+        </h3>
+        <ul>
+          <li><b>Cargar Excel de clientes:</b> importa bases de clientes omitiendo duplicados automáticamente.</li>
+          <li><b>Distribuir a agentes:</b> reparte equitativamente los clientes "Nuevo" entre los agentes activos.</li>
+          <li><b>Proteger perfilados:</b> marca como "Perfilado" (columna F) y agente (columna W) a los clientes de la hoja PERFILADOS, pintándolos de azul y moviéndolos arriba.</li>
+          <li><b>Sincronizar con MicroSIP:</b> envía los leads de cada agente a la Web App para telefonía VoIP.</li>
+          <li><b>Actualizar datos en CRM:</b> propaga tipificación y comentarios de las hojas de agente al CRM, y limpia las hojas de agente.</li>
+          <li><b>Filtros:</b> organiza lista por estado y limpia hojas de agentes.</li>
+          <li><b>Estandarizar asesores CRM:</b> reemplaza nombres no estándar de la columna W por nombres oficiales desde ConfigAgentes.</li>
+          <li><b>Auditoría:</b> muestra la bitácora de operaciones realizadas en el CRM.</li>
+        </ul>
+      </div>
+
+      <div class="footer">
+        Ascend CRM &bull; Desarrollado por Juan Pablo Olivera Mendoza &bull; <a href="https://github.com/Pabl0l/" target="_blank" style="color:#1a73e8; text-decoration:none;">GitHub</a>
+      </div>
+    </div>
+
+    <div id="divMensaje" class="exito"></div>
+
+    <script>
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+    </script>
+  </body>
+</html>

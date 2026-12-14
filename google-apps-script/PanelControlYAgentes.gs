@@ -641,28 +641,4 @@ function verAuditoriaMenu() {
     'Puedes filtrar y exportar desde Google Sheets.');
 }
 
-// =========================================================================
-// 8. RESPALDO
-// =========================================================================
 
-function respaldarMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var nombre = ss.getName();
-  var fecha = new Date();
-  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-  var marca = fecha.getFullYear() + pad(fecha.getMonth() + 1) + pad(fecha.getDate())
-    + '_' + pad(fecha.getHours()) + pad(fecha.getMinutes());
-
-  // Copiar el archivo actual (Google Drive) como respaldo
-  try {
-    var file = DriveApp.getFileById(ss.getId());
-    var copia = file.makeCopy('Ascend CRM - Respaldo ' + marca);
-    registrarAuditoria_(ss, 'RESPALDO', '', 'asistente', '',
-      'Respaldo creado: ' + copia.getName() + ' (ID: ' + copia.getId() + ')');
-    ui.alert('Respaldo creado correctamente.\n\nNombre: ' + copia.getName() +
-      '\nUbicación: Mi Unidad > Ascend CRM - Respaldos');
-  } catch (e) {
-    ui.alert('Error al crear respaldo:\n' + e.toString());
-  }
-}

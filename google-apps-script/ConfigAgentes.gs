@@ -16,15 +16,9 @@ function getHojaConfigAgentes_(ss) {
     sh.getRange(1, 1, 1, 7).setValues([[
       'Nombre', 'Extensión', 'Oficina', 'Hoja Destino', 'Capacidad Máx', 'Activo', 'Clientes CRM'
     ]]);
-    // Insertar los 7 agentes por defecto (nombres actualizados según imagen)
-    var filas = [];
-    var nombres = ['VALENTINA MORETTI', 'SOFIA WILLIAMS', 'JHON MILLER', 'JOSE ANGEL', 'PAULA JOHNS', 'OSCAR BENAVIDES', 'Cyril'];
-    for (var i = 0; i < AGENTES_EXTENSIONES.length; i++) {
-      filas.push([nombres[i] || 'Agente ' + AGENTES_EXTENSIONES[i], AGENTES_EXTENSIONES[i], 'Oficina 1',
-        nombres[i] ? (nombres[i] + ' - ' + AGENTES_EXTENSIONES[i]) : ('Agente - ' + AGENTES_EXTENSIONES[i]),
-        50, 'Sí', 0]);
-    }
-    sh.getRange(2, 1, filas.length, 7).setValues(filas);
+    // ConfigAgentes se crea vacío: los agentes se agregan desde el menú
+    // o automáticamente al detectar hojas "Nombre - EXTENSION" en el CRM.
+    // No se insertan agentes hardcodeados.
   } else {
     // Agregar columna "Clientes CRM" si no existe (hojas ya creadas)
     var encabezados = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];

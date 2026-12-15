@@ -341,11 +341,23 @@ function deshacerDistribucionServidor() {
       }
     }
 
-    // Eliminar filas de la hoja del agente (de abajo hacia arriba para no desplazar índices)
+    // Eliminar filas de la hoja del agente reconstruyendo en memoria (1 escritura en lugar de N deleteRow)
     if (filasParaEliminar.length > 0) {
-      filasParaEliminar.sort(function(a, b) { return b - a; });
+      var filasAEliminarSet = {};
       for (var f = 0; f < filasParaEliminar.length; f++) {
-        sh.deleteRow(filasParaEliminar[f]);
+        filasAEliminarSet[filasParaEliminar[f]] = true;
+      }
+      var filasValidas = [];
+      for (var i = 0; i < datos.length; i++) {
+        var filaReal = i + 2;
+        if (!filasAEliminarSet[filaReal]) {
+          filasValidas.push(datos[i]);
+        }
+      }
+      // Escribir filas válidas de una vez (encabezado se mantiene en fila 1)
+      sh.getRange(2, 1, sh.getLastRow() - 1, ucolAg).clearContent();
+      if (filasValidas.length > 0) {
+        sh.getRange(2, 1, filasValidas.length, filasValidas[0].length).setValues(filasValidas);
       }
       totalDesvinculados += filasParaEliminar.length;
     }

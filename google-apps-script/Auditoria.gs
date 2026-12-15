@@ -31,7 +31,7 @@ function registrarAuditoria_(ss, accion, loteId, agente, telefono, detalles) {
   sh.getRange(fila, 5).setValue(agente || '');
   sh.getRange(fila, 6).setValue(telefono || '');
   sh.getRange(fila, 7).setValue(detalles || '');
-  SpreadsheetApp.flush();
+  // Sin flush individual: el llamador es responsable de hacer flush al final de la operación
 }
 
 /**
@@ -49,5 +49,5 @@ function registrarCambioEstado_(ss, telefono, estadoAnterior, estadoNuevo, agent
   sh.getRange(fila, 7).setValue(
     'Estado cambió de "' + estadoAnterior + '" a "' + estadoNuevo + '"'
   );
-  SpreadsheetApp.flush();
+  // Sin flush individual: el llamador es responsable de hacer flush al final de la operación
 }

@@ -5,6 +5,10 @@
 
 ---
 
+> **⚠️ Importante:** Este proyecto es el **backend único** para MicroSIP. Cualquier cambio subido aquí con `npm run push` y desplegado con `npm run deploy` afecta directamente al cliente C++ de escritorio (`Microsip_MOD`). Los dos proyectos son independientes; se integran únicamente mediante el web app de Apps Script.
+
+---
+
 ## 🚀 ¿Qué es clasp?
 
 **clasp** (*Command Line Apps Script Projects*) es la herramienta oficial de Google para gestionar proyectos de Apps Script desde la terminal. En lugar de abrir el navegador, crear archivos uno por uno y pegar el código manualmente, clasp sincroniza tu carpeta local con el proyecto en la nube.

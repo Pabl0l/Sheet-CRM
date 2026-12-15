@@ -30,6 +30,9 @@ function actualizarDatosEnCRMMenu() {
   // Así, al agregar una hoja nueva "Nombre - EXTENSION" se procesa automáticamente.
   var hojasAgente = obtenerHojasAgente_(ss);
 
+  // Acumular todos los cambios de CRM en memoria para escritura en lotes
+  var cambiosCRM = []; // { fila, valores: [...] }
+
   for (var i = 0; i < hojasAgente.length; i++) {
     var hojaInfo = hojasAgente[i];
     var shAgente = hojaInfo.sheet;
@@ -61,16 +64,45 @@ function actualizarDatosEnCRMMenu() {
       }
 
       // Preparar valores columnas F (6) a U (21) = 16 columnas
-      // fila[c - COL.CELULAR]: c=6 -> índice 2 (F), ..., c=21 -> índice 17 (U)
       var valores = [];
       for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
         var v = fila[c - COL.CELULAR];
         valores.push(str_(v !== undefined ? v : ''));
       }
 
-      shCRM.getRange(clienteCRM.fila, COL.TIPIFICACION, 1, valores.length)
-        .setValues([valores]);
+      cambiosCRM.push({ fila: clienteCRM.fila, valores: valores });
       totalActualizados++;
+    }
+  }
+
+  // Escribir cambios en lotes, agrupando filas contiguas para minimizar llamadas API
+  if (cambiosCRM.length > 0) {
+    cambiosCRM.sort(function(a, b) { return a.fila - b.fila; });
+    var bloqueInicio = null;
+    var bloqueFin = null;
+    var bloqueValores = [];
+
+    for (var c = 0; c < cambiosCRM.length; c++) {
+      var fila = cambiosCRM[c].fila;
+      if (bloqueInicio === null) {
+        bloqueInicio = fila;
+        bloqueFin = fila;
+        bloqueValores = [cambiosCRM[c].valores];
+      } else if (fila === bloqueFin + 1) {
+        bloqueFin = fila;
+        bloqueValores.push(cambiosCRM[c].valores);
+      } else {
+        shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+          .setValues(bloqueValores);
+        bloqueInicio = fila;
+        bloqueFin = fila;
+        bloqueValores = [cambiosCRM[c].valores];
+      }
+    }
+    // Escribir último bloque
+    if (bloqueInicio !== null) {
+      shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+        .setValues(bloqueValores);
     }
   }
 

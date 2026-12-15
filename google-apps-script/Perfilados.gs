@@ -111,12 +111,12 @@ function marcarPerfiladosEnCRM_(ss) {
 
   var marcados = 0;
   var yaEstaban = 0;
-  var esPerfiladoSet = {}; // fila -> true (lookup O(1), evita indexOf O(n))
+  var esPerfiladoSet = {}; // fila -> true (lookup O(1))
   var numerosCRM = {};     // num -> fila
 
-  // Matrices para escritura en lote
-  var nuevosValores = []; // copia de datos con cambios aplicados
-  var nuevosFondos = [];  // matriz de fondos (azul para perfilados, null para otros)
+  // Matrices para escritura en lote (una sola pasada)
+  var nuevosValores = [];
+  var nuevosFondos = [];
 
   for (var i = 0; i < n; i++) {
     var f = datos[i];
@@ -134,7 +134,6 @@ function marcarPerfiladosEnCRM_(ss) {
 
       if (tipiActual.toLowerCase() === ESTADO_PERFILADO.toLowerCase()) {
         yaEstaban++;
-        // Siempre rellenar columna W con el agente de PERFILADOS (columna C)
         if (agentePerfilado) {
           filaVal[idxAgente] = agentePerfilado;
         }
@@ -148,23 +147,21 @@ function marcarPerfiladosEnCRM_(ss) {
     }
 
     // Fondo azul claro para filas perfiladas, null para las demás
-    if (esPerfiladoSet[fila]) {
-      for (var c = 0; c < ucol; c++) filaBg[c] = '#90D5FF';
-    } else {
-      for (var c = 0; c < ucol; c++) filaBg[c] = null;
+    var esPerfiladoFila = esPerfiladoSet[fila] === true;
+    for (var c = 0; c < ucol; c++) {
+      filaBg[c] = esPerfiladoFila ? '#90D5FF' : null;
     }
 
     nuevosValores.push(filaVal);
     nuevosFondos.push(filaBg);
   }
 
-  // Escribir valores modificados en lote (1 llamada API)
+  // Escribir valores y fondos en lote (2 llamadas API en lugar de 4+)
   shCRM.getRange(2, 1, n, ucol).setValues(nuevosValores);
-  // Escribir fondos en lote (1 llamada API)
   shCRM.getRange(2, 1, n, ucol).setBackgrounds(nuevosFondos);
   SpreadsheetApp.flush();
 
-  // --- REORDENAR: perfiles arriba, resto abajo (manteniendo orden relativo) ---
+  // --- REORDENAR: perfiles arriba, resto abajo (una sola escritura final) ---
   var perfiladas = [];
   var resto = [];
   for (var i = 0; i < n; i++) {
@@ -174,41 +171,24 @@ function marcarPerfiladosEnCRM_(ss) {
       resto.push(nuevosValores[i]);
     }
   }
-  var ordenFinal = perfiladas.concat(resto);
-  // Reescribir todo el CRM con el nuevo orden (setValues borra formatos/fondos)
-  shCRM.getRange(2, 1, ordenFinal.length, ucol).setValues(ordenFinal);
 
-  // Re-aplicar fondos después del reorden (los fondos se pierden con setValues)
-  var fondosOrdenados = [];
-  for (var i = 0; i < n; i++) {
-    var filaBg = new Array(ucol);
-    if (esPerfiladoSet[2 + i]) {
-      for (var c = 0; c < ucol; c++) filaBg[c] = '#90D5FF';
-    } else {
-      for (var c = 0; c < ucol; c++) filaBg[c] = null;
-    }
-    fondosOrdenados.push(filaBg);
-  }
-  shCRM.getRange(2, 1, n, ucol).setBackgrounds(fondosOrdenados);
-  SpreadsheetApp.flush();
-
-  // Números de PERFILADOS que no existen en CRM: CREAR filas nuevas
+  // Números de PERFILADOS que no existen en CRM: CREAR filas nuevas (van al final)
   var filasNuevas = [];
   var noEncontrados = [];
   var idxNombre = COL_CRM.NOMBRE - 1;   // columna B
-  var idxNumero = COL_CRM.NUMERO - 1;   // columna D
-  var idxTipo = COL_CRM.TIPIFICACION - 1; // columna F
-  var idxAgente = COL_CRM.ASESOR_ASIGNADO - 1; // columna W
+  var idxNumero2 = COL_CRM.NUMERO - 1;   // columna D
+  var idxTipo2 = COL_CRM.TIPIFICACION - 1; // columna F
+  var idxAgente2 = COL_CRM.ASESOR_ASIGNADO - 1; // columna W
 
   for (var k = 0; k < claves.length; k++) {
     if (!numerosCRM[claves[k]]) {
       var p = perfilados[claves[k]];
       var filaNueva = new Array(ucol);
       filaNueva[idxNombre] = p.cliente;   // columna B = Nombre
-      filaNueva[idxNumero] = p.telefono;  // columna D = Teléfono
-      filaNueva[idxTipo] = ESTADO_PERFILADO; // columna F = "Perfilado"
+      filaNueva[idxNumero2] = p.telefono;  // columna D = Teléfono
+      filaNueva[idxTipo2] = ESTADO_PERFILADO; // columna F = "Perfilado"
       if (p.agente) {
-        filaNueva[idxAgente] = p.agente;  // columna W = Agente de PERFILADOS
+        filaNueva[idxAgente2] = p.agente;  // columna W = Agente de PERFILADOS
       }
       filasNuevas.push(filaNueva);
       noEncontrados.push(claves[k]);
@@ -217,51 +197,25 @@ function marcarPerfiladosEnCRM_(ss) {
 
   var filasCreadas = filasNuevas.length;
 
-  // Agregar filas nuevas al final del CRM (1 llamada API)
-  if (filasCreadas > 0) {
-    var filaInicioNuevas = last + 1;
-    shCRM.getRange(filaInicioNuevas, 1, filasCreadas, ucol).setValues(filasNuevas);
-    // Pintar filas nuevas de fondo azul claro
-    var fondosNuevos = [];
-    for (var fn = 0; fn < filasCreadas; fn++) {
-      var filaBg = new Array(ucol);
-      for (var c = 0; c < ucol; c++) filaBg[c] = '#90D5FF';
-      fondosNuevos.push(filaBg);
-    }
-    shCRM.getRange(filaInicioNuevas, 1, filasCreadas, ucol).setBackgrounds(fondosNuevos);
-    SpreadsheetApp.flush();
-  }
-
-  // --- REORDENAR: perfiles arriba (incluyendo los recién creados), resto abajo ---
-  var perfiladas = [];
-  var resto = [];
-  for (var i = 0; i < n; i++) {
-    if (esPerfiladoSet[2 + i]) {
-      perfiladas.push(nuevosValores[i]);
-    } else {
-      resto.push(nuevosValores[i]);
-    }
-  }
-  // Los recién creados también son perfilados: van arriba
+  // Construir orden final: perfilados (existentes + nuevos) primero, luego el resto
   var perfiladasConNuevas = perfiladas.concat(filasNuevas);
   var ordenFinal = perfiladasConNuevas.concat(resto);
   var totalOrdenadas = ordenFinal.length;
-  // Reescribir todo el CRM con el nuevo orden (setValues borra formatos/fondos)
-  shCRM.getRange(2, 1, totalOrdenadas, ucol).setValues(ordenFinal);
 
-  // Re-aplicar fondos después del reorden (los fondos se pierden con setValues)
-  var fondosOrdenados = [];
+  // Matriz de fondos para el orden final
+  var fondosFinales = [];
   for (var i = 0; i < totalOrdenadas; i++) {
     var filaBg = new Array(ucol);
-    var esPerfilado = (i < perfiladasConNuevas.length);
-    if (esPerfilado) {
-      for (var c = 0; c < ucol; c++) filaBg[c] = '#90D5FF';
-    } else {
-      for (var c = 0; c < ucol; c++) filaBg[c] = null;
+    var esPerfiladoFinal = (i < perfiladasConNuevas.length);
+    for (var c = 0; c < ucol; c++) {
+      filaBg[c] = esPerfiladoFinal ? '#90D5FF' : null;
     }
-    fondosOrdenados.push(filaBg);
+    fondosFinales.push(filaBg);
   }
-  shCRM.getRange(2, 1, totalOrdenadas, ucol).setBackgrounds(fondosOrdenados);
+
+  // Escribir todo el CRM reordenado con fondos en una sola pasada (2 llamadas API)
+  shCRM.getRange(2, 1, totalOrdenadas, ucol).setValues(ordenFinal);
+  shCRM.getRange(2, 1, totalOrdenadas, ucol).setBackgrounds(fondosFinales);
   SpreadsheetApp.flush();
 
   // Auditoría (resumen)

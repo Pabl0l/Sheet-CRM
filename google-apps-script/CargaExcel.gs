@@ -247,17 +247,6 @@ function contarDuplicadosCRM(numeros) {
   return contarDuplicadosCRM_(numeros);
 }
 
-/**
- * Mantener función legacy por compatibilidad (no usada actualmente).
- */
-function procesarTextoClientes(texto) {
-  var ui = SpreadsheetApp.getUi();
-  ui.alert(
-    'Esta función ha sido reemplazada por la carga de archivo.\n\n' +
-    'Usa el menú "Cargar Excel de clientes" para subir un archivo .xlsx o .csv de forma segura.'
-  );
-}
-
 function indiceColumna(encabezados, nombresPosibles) {
   for (var i = 0; i < encabezados.length; i++) {
     var h = encabezados[i].toLowerCase();

@@ -13,6 +13,10 @@
 - **Integración:** MicroSIP consume una Web App de Apps Script (`doGet`/`doPost`) para leer leads y guardar tipificación/comentarios.
 - **Identificador permanente:** cada cliente se identifica por su **número de teléfono** (columna D).
 
+### Arquitectura: dos proyectos independientes
+
+Este proyecto (**Ascend Sheets CRM**) es el **backend único**. El **frontend** vive en el proyecto separado **Microsip_MOD** (`C:\Users\Usuario\Desktop\Microsip_MOD`), un cliente C++ de escritorio (MicroSIP) que consume el web app de Apps Script de este proyecto. Los dos proyectos se integran únicamente mediante el web app de Google Apps Script.
+
 ---
 
 ## 2. Stack tecnológico
@@ -179,6 +183,16 @@ La Web App está en `google-apps-script/WebAppMicroSIP.gs` y expone dos endpoint
 |--------|-----|------------|-------------|
 | `GET` | `.../exec?extension=101` | `extension` (string) | Devuelve los leads de un agente en JSON |
 | `POST` | `.../exec` | Cuerpo JSON con `extension`, `numero`, `tipificacion`, `comentarios`, etc. | Guarda tipificación y propaga al CRM |
+
+### Configuración en MicroSIP
+
+El cliente MicroSIP (`Microsip_MOD`) se conecta a este web app mediante la clave `crmWebAppUrl` en su `microsip.ini` (junto al ejecutable, UTF-16 LE con BOM):
+
+```ini
+crmWebAppUrl=https://script.google.com/macros/s/SCRIPT_ID_DE_ASCEND_CRM/exec
+```
+
+No se modifica ningún archivo C++ de Microsip_MOD para usar este web app; el contrato JSON que envía el cliente es compatible con los endpoints de `WebAppMicroSIP.gs`.
 
 ### Cómo desplegar
 

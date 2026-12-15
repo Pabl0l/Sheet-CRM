@@ -21,7 +21,7 @@ function onEditHojaAgente_(e) {
 
   var col = e.range.getColumn();
   // No sincronizar columna A (ignorada) ni columna D (Numero/clave permanente)
-  if (col === COL.A || col === COL.CELULAR) return;
+  if (col === COL_CRM.A_IGNORADA || col === COL_CRM.CELULAR) return;
 
   var valorNuevo = str_(e.value);
   var fila = e.range.getRow();
@@ -34,19 +34,20 @@ function onEditHojaAgente_(e) {
   if (!extension) return;
 
   try {
-    var clave = norm_(numero);
+    var clave = normNumero(numero);
     var shCRM = ss.getSheetByName(HOJA_CRM);
     if (!shCRM) return;
     var last = shCRM.getLastRow();
     if (last < 2) return;
-    var ucol = shCRM.getLastColumn();
-    var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+
+    // Leer SOLO la columna D (número) para localizar la fila — 1 llamada API, sin leer todas las columnas
+    var numeros = shCRM.getRange(2, COL_CRM.NUMERO, last - 1, 1).getValues();
     var target = -1;
     var estadoAnterior = '';
-    for (var i = 0; i < datos.length; i++) {
-      if (norm_(datos[i][COL.CELULAR - 1]) === clave && clave !== '') {
+    for (var i = 0; i < numeros.length; i++) {
+      if (normNumero(numeros[i][0]) === clave && clave !== '') {
         target = 2 + i;
-        estadoAnterior = str_(datos[i][COL.TIPIFICACION - 1]);
+        estadoAnterior = str_(shCRM.getRange(target, COL_CRM.TIPIFICACION).getValue());
         break;
       }
     }
@@ -57,16 +58,16 @@ function onEditHojaAgente_(e) {
       }
 
       // Registrar cambio de estado solo si se editó Tipificación
-      if (col === COL.TIPIFICACION && estadoAnterior && estadoAnterior !== valorNuevo) {
+      if (col === COL_CRM.TIPIFICACION && estadoAnterior && estadoAnterior !== valorNuevo) {
         registrarCambioEstado_(ss, numero, estadoAnterior, valorNuevo, extension);
       }
 
       SpreadsheetApp.flush();
-      registrarAuditoriaCode_('ONEDIT_SYNC_AGENTE', extension, numero,
+      registrarAuditoria_(ss, 'ONEDIT_SYNC_AGENTE', '', extension, numero,
         'Agente ' + extension + ' editó columna ' + col + ' en su hoja.');
     }
   } catch (err) {
-    registrarAuditoriaCode_('ONEDIT_SYNC_ERROR', extension, numero,
+    registrarAuditoria_(ss, 'ONEDIT_SYNC_ERROR', '', extension, numero,
       'Error al sincronizar desde onEdit: ' + String(err));
   }
 }
@@ -164,10 +165,10 @@ function sincronizarMicroSIPMenu() {
   var sinHoja = 0;
 
   for (var i = 0; i < datos.length; i++) {
-    var asesor = str_(datos[i][22]); // columna W
-    var numero = str_(datos[i][3]);  // columna D
-    var tipi = str_(datos[i][5]);    // columna F
-    var comentarios = str_(datos[i][20]); // columna U
+    var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]); // columna W
+    var numero = str_(datos[i][COL_CRM.NUMERO - 1]);  // columna D
+    var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);    // columna F
+    var comentarios = str_(datos[i][COL_CRM.COMENTARIOS - 1]); // columna U
 
     if (!asesor || !numero) continue;
 
@@ -182,15 +183,15 @@ function sincronizarMicroSIPMenu() {
     // Buscar el número en la hoja del agente y actualizar
     var lastAg = shAgente.getLastRow();
     if (lastAg < 2) continue;
-    var claves = shAgente.getRange(2, 4, lastAg - 1, 1).getValues(); // columna D
+    var claves = shAgente.getRange(2, COL_CRM.CELULAR, lastAg - 1, 1).getValues(); // columna D
     var clave = normNumero(numero);
     var target = -1;
     for (var k = 0; k < claves.length; k++) {
       if (normNumero(claves[k][0]) === clave && clave !== '') { target = 2 + k; break; }
     }
     if (target > 0) {
-      shAgente.getRange(target, 6).setValue(tipi);      // F Tipificación
-      if (comentarios) shAgente.getRange(target, 21).setValue(comentarios).setWrap(true); // U
+      shAgente.getRange(target, COL_CRM.TIPIFICACION).setValue(tipi);      // F Tipificación
+      if (comentarios) shAgente.getRange(target, COL_CRM.COMENTARIOS).setValue(comentarios).setWrap(true); // U
       sincronizados++;
     }
   }

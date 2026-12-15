@@ -6,7 +6,7 @@
  *   3. Funciones definidas pero nunca llamadas (código muerto, informativo).
  *
  * Ignora comentarios de línea y de bloque, y strings, para evitar
- * falsos positivos.
+ * falsos positivos. Detecta funciones anidadas (var/const/let nombre = function).
  *
  * Ejecución: node tests/validate-gs.js
  */
@@ -16,7 +16,26 @@ const fs = require('fs');
 const path = require('path');
 
 const GS_DIR = path.join(__dirname, '..', 'google-apps-script');
-const GS_FILES = ['Utilidades.gs', 'Code.gs', 'AscendCRM.gs'];
+const GS_FILES = [
+  'ConstantesYUtilidades.gs',
+  'Code.gs',
+  'WebAppMicroSIP.gs',
+  'HojaCRM.gs',
+  'HojasAgentes.gs',
+  'DistribucionAgentes.gs',
+  'CargaExcel.gs',
+  'Auditoria.gs',
+  'LotesAsignaciones.gs',
+  'ConfigAgentes.gs',
+  'ConfigurarInicial.gs',
+  'DuplicadosYFiltros.gs',
+  'ExportacionYEstandarizacion.gs',
+  'BusquedaYReasignacion.gs',
+  'Perfilados.gs',
+  'ForzarActualizacion.gs',
+  'PanelControlYAgentes.gs',
+  'TriggersYProteccion.gs',
+];
 
 // Funciones provistas por el entorno Apps Script / navegador / HTML (no necesitan definición en .gs)
 const EXTERNAS = new Set([
@@ -28,11 +47,20 @@ const EXTERNAS = new Set([
   'google', 'escapeHtml', 'resetearBoton', 'mostrarMensaje', 'leerArchivo', 'procesarCSV', 'importar', 'limpiar',
   'buscar', 'limpiarResaltado', 'cargarAgentes', 'reasignar', 'mostrarResumenHojas', 'mostrarPreview',
   'btoa', 'Uint8Array', 'ArrayBuffer', 'FileReader', 'document', 'console', 'setTimeout', 'setInterval',
-  'HTML_SERVICE', 'google_dot_script_dot_run'
+  'HTML_SERVICE', 'google_dot_script_dot_run',
 ]);
 
 function leerArchivo(archivo) {
   return fs.readFileSync(path.join(GS_DIR, archivo), 'utf8');
+}
+
+// Elimina strings (entre comillas simples y dobles) para evitar falsos positivos
+function eliminarStrings(contenido) {
+  return contenido
+    // Strings simples: '...'
+    .replace(/'(?:\\.|[^'\\])*'/g, ' ')
+    // Strings dobles: "..."
+    .replace(/"(?:\\.|[^"\\])*"/g, ' ');
 }
 
 // Elimina comentarios de línea // y de bloque /* */ para no capturar falsos positivos
@@ -43,12 +71,13 @@ function limpiarComentarios(contenido) {
 }
 
 // Extrae declaraciones de función: function nombre( ... )
+// También detecta funciones anidadas: var/const/let nombre = function( ... )
 function extraerFuncionesDefinidas(contenido) {
   const definiciones = new Map();
-  const regex = /function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+  const regex = /(?:function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(|(?:var|const|let)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*function\s*\()/g;
   let m;
   while ((m = regex.exec(contenido)) !== null) {
-    const nombre = m[1];
+    const nombre = m[1] || m[2];
     if (!definiciones.has(nombre)) definiciones.set(nombre, []);
     definiciones.get(nombre).push('definición');
   }
@@ -58,7 +87,8 @@ function extraerFuncionesDefinidas(contenido) {
 // Extrae llamadas: identificador seguido de (, no precedido por punto ni por otra palabra reservada
 function extraerLlamadas(contenido) {
   const llamadas = new Set();
-  const limpio = limpiarComentarios(contenido);
+  const sinStrings = eliminarStrings(contenido);
+  const limpio = limpiarComentarios(sinStrings);
   const regex = /(?:^|[^\w$.])([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
   let m;
   const palabrasReservadas = new Set([

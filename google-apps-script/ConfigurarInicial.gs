@@ -14,14 +14,8 @@
  * 6. Recarga la hoja de cálculo y aparecerá el menú "Ascend CRM".
  */
 
-/** Constantes de hojas */
-var HOJA_CRM = 'CRM';
-var HOJA_CONFIG_AGENTES = 'ConfigAgentes';
-var HOJA_LOTES = 'Lotes';
-var HOJA_AUDITORIA = 'Auditoría';
-var HOJA_ASIGNACIONES = 'Asignaciones';
-
 // Los agentes se leen dinámicamente de ConfigAgentes (hoja oculta).
+// Las constantes HOJA_* están definidas en ConstantesYUtilidades.gs.
 // No hay agentes hardcodeados: se agregan desde el menú o al detectar
 // hojas "Nombre - EXTENSION" en el spreadsheet.
 
@@ -77,11 +71,15 @@ var ENCABEZADOS_AGENTE = [
   'Comentarios'                // U
 ];
 
-/** Columnas a ocultar en CRM: G..T (7-20) y V (22) */
-var COLUMNAS_OCULTAS_CRM = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22];
+/**
+ * Columnas a ocultar en CRM: G..T (7-20) y V (22)
+ * Definidas en ConstantesYUtilidades.gs (se reusan aquí).
+ */
 
-/** Columnas a ocultar en hojas de agentes: G..T (7-20) */
-var COLUMNAS_OCULTAS_AGENTE = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+/**
+ * Columnas a ocultar en hojas de agentes: G..T (7-20)
+ * Definidas en ConstantesYUtilidades.gs (se reusan aquí).
+ */
 
 /**
  * Función principal: configura todo el sheet desde cero.

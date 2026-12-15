@@ -72,9 +72,7 @@ var ESTADO_PRIORIDAD = {
 };
 
 // Extensiones de agentes: se leen dinámicamente de ConfigAgentes.
-// Esta variable se mantiene solo como fallback para código legacy;
-// las nuevas funciones deben usar obtenerAgentesExtensiones_(ss).
-var AGENTES_EXTENSIONES = [];
+// No hay array hardcodeado; usar obtenerAgentesExtensiones_(ss) u obtenerHojasAgente_(ss).
 
 /**
  * Obtiene las extensiones de agente desde ConfigAgentes (hoja oculta).

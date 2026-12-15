@@ -68,13 +68,15 @@ Ascend Sheets CRM/
 4. Quién tiene acceso: **Cualquiera con el enlace**.
 5. Haz clic en **Desplegar**.
 6. Copia la URL de la aplicación (`.../exec`).
-7. En el archivo `microsip.ini` (en `%APPDATA%\microsip.ini`), edita la clave:
+7. En el archivo `microsip.ini` de **MicroSIP_MOD** (en la carpeta del ejecutable `microsip.exe`, sección `[Settings]`), edita la clave:
 
    ```
    crmWebAppUrl=https://script.google.com/macros/s/TU_URL_AQUI/exec
    ```
 
 8. Guarda el INI en codificación **UTF-16 LE con BOM**.
+
+> **Nota:** Este web app es el backend único para MicroSIP. Los dos proyectos son independientes y se integran únicamente mediante esta URL.
 
 ---
 
@@ -128,3 +130,4 @@ Después de ejecutar `Configurar agentes` por primera vez, se crearán automáti
 - Cada agente usa su extensión SIP (101-106, 113) para leer/escribir solo su hoja.
 - MicroSIP hace `GET ?extension=X` para ver sus leads y `POST` para guardar tipificación/comentarios.
 - El web app de Apps Script propaga los cambios del agente a la hoja CRM maestra.
+- El cliente MicroSIP (`Microsip_MOD`) se conecta mediante `crmWebAppUrl` en su `microsip.ini` (junto al ejecutable, UTF-16 LE con BOM).

@@ -31,15 +31,14 @@ function configurarAgentesMenu() {
  */
 function obtenerAgentesDesdeHojas() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sheets = ss.getSheets();
-  var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
 
   // 1. Detectar agentes desde hojas existentes (formato "Nombre - Extensión")
+  //    Reusa obtenerHojasAgente_ de HojasAgentes.gs para evitar duplicación de lógica.
+  var hojasAgente = obtenerHojasAgente_(ss);
   var mapaHojas = {};
-  for (var i = 0; i < sheets.length; i++) {
-    var nombreHoja = sheets[i].getName();
-    if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
-
+  for (var i = 0; i < hojasAgente.length; i++) {
+    var hojaInfo = hojasAgente[i];
+    var nombreHoja = hojaInfo.sheet.getName();
     var claveNorm = normalizarClaveAgente(nombreHoja);
     var parsed = parseNombreExtension(claveNorm);
     if (!parsed.nombre || !parsed.extension) continue;
@@ -53,7 +52,8 @@ function obtenerAgentesDesdeHojas() {
       nombre: nombreOriginal,
       extension: extOriginal,
       nombreExtOriginal: nombreExtOriginal,
-      tieneHoja: true
+      tieneHoja: true,
+      sheet: hojaInfo.sheet
     };
   }
 

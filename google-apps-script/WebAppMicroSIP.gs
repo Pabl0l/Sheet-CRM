@@ -5,8 +5,11 @@
  * Propaga cambios de agente a la hoja CRM maestra.
  */
 
-var SHEET_ID = '1AD1CEcZa9oYefVjlckh-o7haPo3mQK2j7Tl3Bwt_DC8';
 var DEFAULT_SHEET_NAME = 'Ascend CRM';
+
+// ID del spreadsheet del CRM (hoja maestra). Se abre por ID para asegurar
+// que siempre se acceda al sheet correcto, sin importar el contexto de ejecución.
+var SHEET_ID_CRM = '1AD1CEcZa9oYefVjlckh-o7haPo3mQK2j7Tl3Bwt_DC8';
 
 var COL = {
   A: 1,
@@ -43,15 +46,15 @@ function err_(msg) {
   return json_({ ok: false, error: String(msg) });
 }
 
+// norm_ es alias de normNumero (definida en ConstantesYUtilidades.gs).
+// Se conserva solo por compatibilidad interna de este archivo.
 function norm_(v) {
-  return str_(v).replace(/[^0-9]/g, '');
+  return normNumero(v);
 }
 
 function openSpreadsheetWeb_() {
-  var ss = SHEET_ID
-    ? SpreadsheetApp.openById(SHEET_ID)
-    : SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error('No se pudo abrir el spreadsheet (revisa SHEET_ID).');
+  var ss = SpreadsheetApp.openById(SHEET_ID_CRM);
+  if (!ss) throw new Error('No se pudo abrir el spreadsheet del CRM (revisa SHEET_ID_CRM).');
   return ss;
 }
 
@@ -144,6 +147,29 @@ function doGet(e) {
     if (e && e.parameter && e.parameter.action === 'list_sheets') {
       return json_({ ok: true, sheets: listSheets_() });
     }
+
+    // Endpoint: leer una celda específica (compatibilidad con MicroSIP_MOD)
+    if (e && e.parameter && e.parameter.action === 'cell_read') {
+      var extension = str_(e.parameter.extension);
+      var cell = str_(e.parameter.cell) || 'A1';
+      var sh;
+      if (extension) {
+        sh = findSheetByExtensionWeb_(ss, extension);
+        if (!sh) {
+          return err_('No se encontró hoja para la extensión "' + extension + '".');
+        }
+      } else {
+        sh = DEFAULT_SHEET_NAME
+          ? ss.getSheetByName(DEFAULT_SHEET_NAME)
+          : ss.getSheets()[0];
+        if (!sh) {
+          return err_('No se encontró la hoja por defecto.');
+        }
+      }
+      var valor = sh.getRange(cell).getValue();
+      return json_({ ok: true, cell: cell, value: valor, extension: extension, sheet: sh.getName() });
+    }
+
     var extension = e && e.parameter ? str_(e.parameter.extension) : '';
     var sh;
     if (extension) {
@@ -171,6 +197,99 @@ function doPost(e) {
       body = JSON.parse(e.postData.contents);
     }
     if (!body) return err_('Body JSON requerido.');
+
+    // Endpoint: escribir en una celda específica (compatibilidad con MicroSIP_MOD)
+    if (body.action === 'cell_write') {
+      var extension = str_(body.extension);
+      var cell = str_(body.cell) || 'A1';
+      var value = str_(body.value);
+      if (!value) {
+        return err_('Falta "value".');
+      }
+      var ss = openSpreadsheetWeb_();
+      var sh;
+      if (extension) {
+        sh = findSheetByExtensionWeb_(ss, extension);
+        if (!sh) {
+          return err_('No se encontró hoja para la extensión "' + extension + '".');
+        }
+      } else {
+        sh = DEFAULT_SHEET_NAME
+          ? ss.getSheetByName(DEFAULT_SHEET_NAME)
+          : ss.getSheets()[0];
+        if (!sh) {
+          return err_('No se encontró la hoja por defecto.');
+        }
+      }
+      sh.getRange(cell).setValue(value);
+      return json_({ ok: true, cell: cell, value: value, extension: extension, sheet: sh.getName() });
+    }
+
+    // Endpoint: propagar datos de la hoja del agente a la hoja CRM maestra
+    // Se invoca manualmente desde el botón "Actualizar datos al CRM" del agente
+    if (body.action === 'propagar_a_crm') {
+      var numPropagar = str_(body.numero);
+      var extPropagar = str_(body.extension);
+      if (!numPropagar) return err_('Falta "numero".');
+      if (!extPropagar) return err_('Falta "extension".');
+
+      var ssProp = openSpreadsheetWeb_();
+      var shAg = findSheetByExtensionWeb_(ssProp, extPropagar);
+      if (!shAg) {
+        return err_('No se encontró hoja para la extensión "' + extPropagar + '".');
+      }
+
+      // Leer columnas F..U de la fila del agente (número en columna D)
+      var lastAg = shAg.getLastRow();
+      if (lastAg < PRIMERA_FILA_DATOS) return err_('La hoja del agente no tiene filas de datos.');
+      var clavesAg = shAg.getRange(PRIMERA_FILA_DATOS, COL.CELULAR,
+        lastAg - PRIMERA_FILA_DATOS + 1, 1).getValues();
+      var claveAg = norm_(numPropagar);
+      var filaAg = -1;
+      for (var ia = 0; ia < clavesAg.length; ia++) {
+        if (norm_(clavesAg[ia][0]) === claveAg && claveAg !== '') {
+          filaAg = PRIMERA_FILA_DATOS + ia;
+          break;
+        }
+      }
+      if (filaAg < 0) return err_('No se encontró el número "' + numPropagar + '" en la columna D de la hoja del agente.');
+
+      var datosAg = shAg.getRange(filaAg, COL.TIPIFICACION, 1, COL.COMENTARIOS - COL.TIPIFICACION + 1).getValues()[0];
+
+      // Escribir en la hoja CRM maestra (buscar por número en columna D)
+      var shCRM = ssProp.getSheetByName('CRM');
+      if (!shCRM) return err_('No se encontró la hoja CRM.');
+      var lastCRM = shCRM.getLastRow();
+      if (lastCRM < 2) return err_('La hoja CRM no tiene filas de datos.');
+      var datosCRM = shCRM.getRange(2, 1, lastCRM - 1, shCRM.getLastColumn()).getValues();
+      var filaCRM = -1;
+      for (var ic = 0; ic < datosCRM.length; ic++) {
+        if (norm_(datosCRM[ic][3]) === claveAg && claveAg !== '') {
+          filaCRM = 2 + ic;
+          break;
+        }
+      }
+      if (filaCRM < 0) return err_('No se encontró el número "' + numPropagar + '" en la hoja CRM.');
+
+      var valoresCRM = [];
+      for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
+        valoresCRM.push(str_(datosAg[c - COL.TIPIFICACION] !== undefined ? datosAg[c - COL.TIPIFICACION] : ''));
+      }
+      shCRM.getRange(filaCRM, COL.TIPIFICACION, 1, valoresCRM.length).setValues([valoresCRM]);
+      SpreadsheetApp.flush();
+
+      registrarAuditoria_(ssProp, 'AGENTE_ACTUALIZA_CRM', '', extPropagar, numPropagar,
+        'Agente ' + extPropagar + ' propagó datos al CRM (botón Actualizar datos al CRM).');
+
+      return json_({
+        ok: true,
+        propagado: true,
+        fila: filaCRM,
+        numero: numPropagar,
+        extension: extPropagar,
+        sheet: 'CRM'
+      });
+    }
 
     var numero = str_(body.numero);
     if (!numero) return err_('Falta "numero".');
@@ -208,6 +327,7 @@ function doPost(e) {
     var lastAgente = shAgente.getLastRow();
     if (lastAgente < PRIMERA_FILA_DATOS) return err_('La hoja del agente no tiene filas de datos.');
 
+    // Leer SOLO la columna D (número) para localizar la fila — 1 llamada API
     var claves = shAgente.getRange(PRIMERA_FILA_DATOS, COL.CELULAR,
       lastAgente - PRIMERA_FILA_DATOS + 1, 1).getValues();
     var clave = norm_(numero);
@@ -220,33 +340,37 @@ function doPost(e) {
     }
     if (target < 0) return err_('No se encontró el número "' + numero + '" en la columna D.');
 
-    if (tipificacion) shAgente.getRange(target, COL.TIPIFICACION).setValue(tipificacion);
-    if (entidad) shAgente.getRange(target, COL.ENTIDAD).setValue(entidad);
-    if (edad) shAgente.getRange(target, COL.EDAD).setValue(edad);
-    if (ocupacion) shAgente.getRange(target, COL.OCUPACION).setValue(ocupacion);
-    if (monto) shAgente.getRange(target, COL.MONTO).setValue(monto);
-    if (comoLoHizo) shAgente.getRange(target, COL.COMO_LO_HIZO).setValue(comoLoHizo).setWrap(true);
-    if (haceCuanto) shAgente.getRange(target, COL.HACE_CUANTO).setValue(haceCuanto);
-    if (ultimoLlamado) shAgente.getRange(target, COL.ULTIMO_LLAMADO).setValue(ultimoLlamado);
-    if (bancos) shAgente.getRange(target, COL.BANCOS).setValue(bancos);
-    if (app) shAgente.getRange(target, COL.APP).setValue(app);
-    if (plataforma) shAgente.getRange(target, COL.PLATAFORMA).setValue(plataforma);
-    if (tarjetaCredito) shAgente.getRange(target, COL.TARJETA_CREDITO).setValue(tarjetaCredito);
-    if (walletDigital) shAgente.getRange(target, COL.WALLET_DIGITAL).setValue(walletDigital);
-    if (estadoAnimo) shAgente.getRange(target, COL.ESTADO_ANIMO).setValue(estadoAnimo);
-    if (tiempoLlamada) shAgente.getRange(target, COL.TIEMPO_LLAMADA).setValue(tiempoLlamada);
-    if (comentarios) shAgente.getRange(target, COL.COMENTARIOS).setValue(comentarios).setWrap(true);
-
-    SpreadsheetApp.flush();
-
-    try {
-      propagarACRM_(ss, numero, tipificacion, comentarios, entidad, edad, ocupacion, monto,
-        comoLoHizo, haceCuanto, ultimoLlamado, bancos, app, plataforma,
-        tarjetaCredito, walletDigital, estadoAnimo, tiempoLlamada, extension);
-    } catch (crmerr) {
-      registrarAuditoriaCode_('SYNC_CRM_ERROR', extension, numero,
-        'Error al propagar a CRM: ' + String(crmerr));
+    // Construir valores para columnas F(6) a U(21) en una sola escritura por lotes
+    var valoresFila = [];
+    var hayCambios = false;
+    for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
+      var v = '';
+      switch (c) {
+        case COL.TIPIFICACION:      v = tipificacion; break;
+        case COL.ENTIDAD:           v = entidad; break;
+        case COL.EDAD:              v = edad; break;
+        case COL.OCUPACION:         v = ocupacion; break;
+        case COL.MONTO:             v = monto; break;
+        case COL.COMO_LO_HIZO:      v = comoLoHizo; break;
+        case COL.HACE_CUANTO:       v = haceCuanto; break;
+        case COL.ULTIMO_LLAMADO:    v = ultimoLlamado; break;
+        case COL.BANCOS:            v = bancos; break;
+        case COL.APP:               v = app; break;
+        case COL.PLATAFORMA:        v = plataforma; break;
+        case COL.TARJETA_CREDITO:   v = tarjetaCredito; break;
+        case COL.WALLET_DIGITAL:    v = walletDigital; break;
+        case COL.ESTADO_ANIMO:      v = estadoAnimo; break;
+        case COL.TIEMPO_LLAMADA:    v = tiempoLlamada; break;
+        case COL.COMENTARIOS:       v = comentarios; break;
+      }
+      if (v !== '') { hayCambios = true; }
+      valoresFila.push(str_(v !== undefined ? v : ''));
     }
+
+    if (hayCambios) {
+      shAgente.getRange(target, COL.TIPIFICACION, 1, valoresFila.length).setValues([valoresFila]);
+    }
+    SpreadsheetApp.flush();
 
     return json_({
       ok: true,
@@ -303,26 +427,9 @@ function propagarACRM_(ss, numero, tipificacion, comentarios, entidad, edad, ocu
 
   if (escribir) {
     SpreadsheetApp.flush();
-    registrarAuditoriaCode_('AGENTE_ACTUALIZA_CRM', extension, numero,
+    registrarAuditoria_(ss, 'AGENTE_ACTUALIZA_CRM', '', extension, numero,
       'Agente ' + extension + ' actualizó tipificación/comentarios en CRM.');
   }
 }
 
-function registrarAuditoriaCode_(accion, extension, telefono, detalles) {
-  var ss = openSpreadsheetWeb_();
-  var sh = ss.getSheetByName('Auditoría');
-  if (!sh) {
-    sh = ss.insertSheet('Auditoría');
-    sh.hideSheet();
-    sh.getRange(1, 1, 1, 7).setValues([['Fecha', 'Usuario', 'Acción', 'LoteID', 'Agente', 'Cliente (teléfono)', 'Detalles']]);
-  }
-  var fila = sh.getLastRow() + 1;
-  sh.getRange(fila, 1).setValue(new Date().toISOString().replace('T', ' ').substring(0, 19));
-  sh.getRange(fila, 2).setValue(Session.getEffectiveUser().getEmail() || 'sistema');
-  sh.getRange(fila, 3).setValue(accion);
-  sh.getRange(fila, 4).setValue('');
-  sh.getRange(fila, 5).setValue(extension || '');
-  sh.getRange(fila, 6).setValue(telefono || '');
-  sh.getRange(fila, 7).setValue(detalles || '');
-  SpreadsheetApp.flush();
-}
+/// registrarAuditoriaCode_ eliminada: usar registrarAuditoria_ de Auditoria.gs

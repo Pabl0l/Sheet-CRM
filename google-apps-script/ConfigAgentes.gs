@@ -125,3 +125,116 @@ function obtenerConfigAgente_(extension) {
     return null;
   }
 }
+
+// ============================================================================
+// Contador pre-cargado de conectados CRM (para cargar rápido el diálogo)
+// ============================================================================
+
+/**
+ * Cuenta en el CRM cuántos clientes tienen Tipificación = "Conectado"
+ * (columna F) y guarda el total en PropertiesService para lectura rápida.
+ * Se llama en onOpen y después de operaciones que cambian el CRM.
+ */
+function actualizarTotalConectadosCRM(ss) {
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  var total = 0;
+  if (last >= 2) {
+    // Leer solo columna F (Tipificación) — rápido
+    var datos = shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).getValues();
+    for (var i = 0; i < datos.length; i++) {
+      if (str_(datos[i][0]).toLowerCase() === 'conectado') {
+        total++;
+      }
+    }
+  }
+  var scriptProps = PropertiesService.getScriptProperties();
+  scriptProps.setProperty('crm_total_conectados', String(total));
+  return total;
+}
+
+/**
+ * Obtiene el total pre-cargado de conectados CRM desde PropertiesService.
+ * Si no existe, devuelve null para que el llamador lo calcule.
+ */
+function obtenerTotalConectadosCRMPreCargado(ss) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  var val = scriptProps.getProperty('crm_total_conectados');
+  if (val === null || val === undefined) return null;
+  return parseInt(val, 10) || 0;
+}
+
+// ============================================================================
+// Caché incremental de conteos de clientes por agente en PropertiesService
+// ============================================================================
+
+/**
+ * Inicializa el caché de conteos de clientes por agente leyendo columna W del CRM.
+ * Se ejecuta una sola vez (perezoso) si no existe caché previa.
+ * Guarda crm_conteo_agente_<extension> = número de clientes asignados en CRM.
+ */
+function inicializarConteosAgentesCRM_(ss) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  var yaInicializado = scriptProps.getProperty('crm_conteos_agentes_inicializado');
+  if (yaInicializado === 'true') return;
+
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+  var conteos = {};
+  if (last >= 2) {
+    // Leer solo columna W (Asesor asignado)
+    var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
+    for (var i = 0; i < colW.length; i++) {
+      var asesor = str_(colW[i][0]);
+      if (!asesor) continue;
+      var claveNorm = normalizarClaveAgente(asesor);
+      var parsed = parseNombreExtension(claveNorm);
+      var ext = str_(parsed.extension);
+      var nombreBase = str_(parsed.nombre).toUpperCase();
+      if (ext) {
+        conteos[ext] = (conteos[ext] || 0) + 1;
+      } else if (nombreBase) {
+        // Si solo hay nombre (sin extensión), contar bajo clave de nombre base
+        conteos['nombre:' + nombreBase] = (conteos['nombre:' + nombreBase] || 0) + 1;
+      }
+    }
+  }
+
+  for (var ext in conteos) {
+    scriptProps.setProperty('crm_conteo_agente_' + ext, String(conteos[ext]));
+  }
+  scriptProps.setProperty('crm_conteos_agentes_inicializado', 'true');
+}
+
+/**
+ * Obtiene el conteo en caché de clientes asignados a un agente en CRM.
+ * Devuelve 0 si no hay caché o no se ha inicializado.
+ */
+function obtenerConteoAgenteCRM_(extension) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  var val = scriptProps.getProperty('crm_conteo_agente_' + str_(extension));
+  if (val === null || val === undefined) return 0;
+  return parseInt(val, 10) || 0;
+}
+
+/**
+ * Ajusta incrementalmente el caché de conteo de un agente en CRM.
+ * @param {string} extension - Extensión del agente
+ * @param {number} delta - +1 para asignar, -1 para desasignar
+ */
+function incrementarConteoAgenteCRM_(extension, delta) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  var key = 'crm_conteo_agente_' + str_(extension);
+  var actual = parseInt(scriptProps.getProperty(key), 10) || 0;
+  var nuevo = Math.max(0, actual + delta);
+  scriptProps.setProperty(key, String(nuevo));
+  return nuevo;
+}
+
+/**
+ * Invalida el caché de conteos de agentes (fuerza recálculo desde CRM en próxima llamada).
+ */
+function invalidarConteosAgentesCRM_() {
+  var scriptProps = PropertiesService.getScriptProperties();
+  scriptProps.setProperty('crm_conteos_agentes_inicializado', 'false');
+}

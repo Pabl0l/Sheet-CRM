@@ -339,28 +339,17 @@ function actualizarConteosAgentes(ss) {
     }
   }
 
-  // Contar clientes en CRM. Leer SOLO columna W (Asesor asignado) para ser rápido.
-  var shCRM = getHojaCRM_(ss);
-  var lastCRM = shCRM.getLastRow();
+  // Usar caché de conteos en PropertiesService (inicializado perezoso desde columna W del CRM)
+  inicializarConteosAgentesCRM_(ss);
   var conteosPorExt = {};
   var conteosPorNombreBase = {};
 
-  if (lastCRM >= 2) {
-    // Leer solo columna W (índice 23) en lugar de todo el CRM
-    var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
-    for (var i = 0; i < colW.length; i++) {
-      var asesor = str_(colW[i][0]);
-      if (!asesor) continue;
-      var claveNorm = normalizarClaveAgente(asesor);
-      var parsed = parseNombreExtension(claveNorm);
-      var ext = str_(parsed.extension);
-      var nombreBase = str_(parsed.nombre).toUpperCase();
-      if (ext) {
-        conteosPorExt[ext] = (conteosPorExt[ext] || 0) + 1;
-      }
-      if (nombreBase) {
-        conteosPorNombreBase[nombreBase] = (conteosPorNombreBase[nombreBase] || 0) + 1;
-      }
+  // Reconstruir conteos desde el caché para las extensiones en ConfigAgentes
+  for (var i = 0; i < datosCfg.length; i++) {
+    var ext = str_(datosCfg[i][1]);
+    if (ext) {
+      var c = obtenerConteoAgenteCRM_(ext);
+      if (c > 0) conteosPorExt[ext] = c;
     }
   }
 
@@ -369,15 +358,12 @@ function actualizarConteosAgentes(ss) {
   for (var i = 0; i < datosCfg.length; i++) {
     var ext = str_(datosCfg[i][1]); // columna B = Extensión
     var nombreCfg = str_(datosCfg[i][0]).toUpperCase(); // columna A = Nombre
-    // Primero buscar por extensión directa, luego por nombre base (fallback si W solo trae nombre)
+    // Primero buscar por extensión directa desde el caché
     var conteo = null;
     if (conteosPorExt[ext] !== undefined && conteosPorExt[ext] !== null) {
       conteo = conteosPorExt[ext];
-    } else if (conteosPorNombreBase[nombreCfg] !== undefined && conteosPorNombreBase[nombreCfg] !== null) {
-      conteo = conteosPorNombreBase[nombreCfg];
     }
-    // Si no se encontró al agente en columna W del CRM (ni por extensión ni por nombre base),
-    // NO sobrescribir la columna "Clientes CRM" de ConfigAgentes: se mantiene el valor existente.
+    // Si no se encontró al agente en el caché, NO sobrescribir la columna "Clientes CRM"
     if (conteo === null) {
       // Solo actualizar la columna Activo (Sí/No) según existencia de hoja
       var tieneHoja = hojasConExtension[ext] === true;
@@ -400,9 +386,13 @@ function actualizarConteosAgentes(ss) {
   }
 
   // Agregar agentes nuevos que aparecen en columna W pero no están en ConfigAgentes
-  // (solo los que tienen extensión, para poder distribuir). Reusa colW ya leído.
+  // (solo los que tienen extensión, para poder distribuir).
+  var shCRM = getHojaCRM_(ss);
+  var lastCRM = shCRM.getLastRow();
   var nombresEnW = {};
   if (lastCRM >= 2) {
+    // Leer solo columna W para detectar extensiones nuevas (una sola columna, rápido)
+    var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
     for (var i = 0; i < colW.length; i++) {
       var asesor = str_(colW[i][0]);
       if (!asesor) continue;
@@ -498,6 +488,11 @@ function actualizarConteosAgentes(ss) {
     }
     shConfig.getRange(filaResumen, 2).setValue(clientesDisponibles);
     SpreadsheetApp.flush();
+  } catch (e) {}
+
+  // Pre-cargar total de conectados CRM para carga rápida del diálogo
+  try {
+    actualizarTotalConectadosCRM(ss);
   } catch (e) {}
 }
 

@@ -138,22 +138,27 @@ function ejecutarDistribucionServidor(config, equitativo) {
     return { ok: false, error: 'La hoja CRM no tiene clientes.' };
   }
 
-  var ucol = shCRM.getLastColumn();
-  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+  // Leer solo columnas B-F (nombre, correo, numero, pais, tipi) y columna W (asesor)
+  // en lugar de todo el rango del CRM. Reduce drásticamente el volumen de datos.
+  var colStart = COL_CRM.NOMBRE;   // 2 (B)
+  var colEnd   = COL_CRM.TIPIFICACION; // 6 (F)
+  var numCols  = colEnd - colStart + 1; // 5 columnas
+  var datosBase = shCRM.getRange(2, colStart, last - 1, numCols).getValues();
+  var datosW    = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
 
   // Filtrar clientes disponibles: Tipificación = "Nuevo", columna W vacía
   // y número NO esté en la lista negra PERFILADOS.
   var clientesDisponibles = [];
-  for (var i = 0; i < datos.length; i++) {
-    var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);
-    var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
-    var numero = normNumero(str_(datos[i][COL_CRM.NUMERO - 1]));
+  for (var i = 0; i < datosBase.length; i++) {
+    var tipi = str_(datosBase[i][COL_CRM.TIPIFICACION - colStart]); // índice dentro de datosBase
+    var asesor = str_(datosW[i][0]);
+    var numero = normNumero(str_(datosBase[i][COL_CRM.NUMERO - colStart]));
     if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero)) {
       clientesDisponibles.push({
         fila: 2 + i,
-        nombre: str_(datos[i][COL_CRM.NOMBRE - 1]),
-        numero: str_(datos[i][COL_CRM.NUMERO - 1]),
-        pais: str_(datos[i][COL_CRM.PAIS - 1]),
+        nombre: str_(datosBase[i][COL_CRM.NOMBRE - colStart]),
+        numero: str_(datosBase[i][COL_CRM.NUMERO - colStart]),
+        pais: str_(datosBase[i][COL_CRM.PAIS - colStart]),
         tipi: tipi
       });
     }
@@ -205,6 +210,7 @@ function ejecutarDistribucionServidor(config, equitativo) {
     var BATCH_SIZE = 2000;
     var filasAsignaciones = [];
     var totalAsignados = 0;
+    var nuevosValoresF, nuevosValoresW; // columnas F y W para reescritura parcial del CRM
 
     for (var a = 0; a < asignaciones.length; a++) {
       var ag = asignaciones[a].agente;
@@ -213,11 +219,11 @@ function ejecutarDistribucionServidor(config, equitativo) {
       var filasAgente = [];
       for (var c = 0; c < asignaciones[a].clientes.length; c++) {
         var cl = asignaciones[a].clientes[c];
-        // Leer correo del CRM (columna C, índice 2)
+        // Leer correo del CRM (columna C) desde datosBase (solo columnas B-F leídas)
         var filaIdx = cl.fila - 2;
         var correo = '';
-        if (filaIdx >= 0 && filaIdx < datos.length) {
-          correo = str_(datos[filaIdx][COL_CRM.CORREO - 1]);
+        if (filaIdx >= 0 && filaIdx < datosBase.length) {
+          correo = str_(datosBase[filaIdx][COL_CRM.CORREO - colStart]);
         }
         filasAgente.push([
           '', cl.nombre, correo, cl.numero, cl.pais, cl.tipi,
@@ -225,10 +231,20 @@ function ejecutarDistribucionServidor(config, equitativo) {
           '' // U Comentarios
         ]);
 
-        // Actualizar CRM en memoria (columna W = índice 22) con solo el nombre del agente (Title Case, sin extensión)
-        if (filaIdx >= 0 && filaIdx < datos.length) {
-          datos[filaIdx][22] = toTitleCase(ag.nombre);
+        // Preparar arrays de columnas F y W para escritura final (solo esas 2 columnas se reescriben en CRM)
+        if (!nuevosValoresF) {
+          nuevosValoresF = [];
+          for (var ii = 0; ii < datosBase.length; ii++) {
+            nuevosValoresF.push([str_(datosBase[ii][COL_CRM.TIPIFICACION - colStart])]);
+          }
+          nuevosValoresW = [];
+          for (var ii = 0; ii < datosW.length; ii++) {
+            nuevosValoresW.push([str_(datosW[ii][0])]);
+          }
         }
+        // columna F -> Nuevo, columna W -> nombre del agente (Title Case, sin extensión)
+        nuevosValoresF[filaIdx][0] = 'Nuevo';
+        nuevosValoresW[filaIdx][0] = toTitleCase(ag.nombre);
 
         filasAsignaciones.push([
           cl.numero, ag.nombre, oficina, '', // fecha se llena abajo
@@ -247,8 +263,9 @@ function ejecutarDistribucionServidor(config, equitativo) {
       }
     }
 
-    // Escribir CRM con columna W actualizada
-    shCRM.getRange(2, 1, datos.length, ucol).setValues(datos);
+    // Escribir solo columnas F y W del CRM (las únicas que cambian en esta operación)
+    shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).setValues(nuevosValoresF);
+    shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).setValues(nuevosValoresW);
 
     // Historial de asignaciones
     if (filasAsignaciones.length > 0) {
@@ -267,6 +284,17 @@ function ejecutarDistribucionServidor(config, equitativo) {
     }
 
     SpreadsheetApp.flush();
+
+    // Actualizar caché incremental de conteos por agente (evita leer columna W de CRM)
+    try {
+      for (var a = 0; a < asignaciones.length; a++) {
+        var ag = asignaciones[a].agente;
+        var cant = asignaciones[a].clientes.length;
+        if (cant > 0) {
+          incrementarConteoAgenteCRM_(ag.extension, cant);
+        }
+      }
+    } catch (e) {}
 
     // Actualizar conteos de clientes por agente en ConfigAgentes (hoja oculta)
     try { actualizarConteosAgentes(ss); } catch (e) {}

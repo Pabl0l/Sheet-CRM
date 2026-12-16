@@ -40,16 +40,14 @@ function onEditHojaAgente_(e) {
     var last = shCRM.getLastRow();
     if (last < 2) return;
 
-    // Leer SOLO la columna D (número) para localizar la fila — 1 llamada API, sin leer todas las columnas
-    var numeros = shCRM.getRange(2, COL_CRM.NUMERO, last - 1, 1).getValues();
+    // Buscar el número en la columna D de CRM usando TextFinder (mucho más rápido que bucle lineal en CRMs grandes)
     var target = -1;
     var estadoAnterior = '';
-    for (var i = 0; i < numeros.length; i++) {
-      if (normNumero(numeros[i][0]) === clave && clave !== '') {
-        target = 2 + i;
-        estadoAnterior = str_(shCRM.getRange(target, COL_CRM.TIPIFICACION).getValue());
-        break;
-      }
+    var rangeD = shCRM.getRange(2, COL_CRM.NUMERO, last - 1, 1);
+    var encontrado = rangeD.createTextFinder(clave).matchEntireCell(false).findNext();
+    if (encontrado) {
+      target = encontrado.getRow();
+      estadoAnterior = str_(shCRM.getRange(target, COL_CRM.TIPIFICACION).getValue());
     }
     if (target > 0) {
       // Sincronizar la columna editada al CRM (misma columna, 1:1)
@@ -105,9 +103,10 @@ function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Ascend CRM')
     .addItem('Importar nueva base', 'cargarExcelMenu')
-    .addItem('Distribuir clientes', 'distribuirMenu')
+    .addSubMenu(ui.createMenu('Cargar clientes')
+      .addItem('Nuevos', 'distribuirMenu')
+      .addItem('Conectados', 'redistribuirConectadosMenu'))
     .addItem('Marcar perfilados', 'protegerPerfiladosMenu')
-    .addItem('Sincronizar con MicroSIP', 'sincronizarMicroSIPMenu')
     .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
     .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
@@ -117,10 +116,12 @@ function onOpen() {
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 
-  // Mantener ConfigAgentes sincronizada con el CRM al abrir la hoja
+  // Mantener ConfigAgentes sincronizada con el CRM al abrir la hoja.
+  // Solo se pre-carga el contador de conectados (lectura rápida de una sola columna F).
+  // actualizarConteosAgentes (que lee columna W entera) se ejecuta solo tras operaciones de distribución/carga.
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    actualizarConteosAgentes(ss);
+    actualizarTotalConectadosCRM(ss);
   } catch (e) {
     // Silencioso: no bloquear la apertura de la hoja
   }

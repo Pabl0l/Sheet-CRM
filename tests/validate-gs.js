@@ -18,6 +18,7 @@ const path = require('path');
 const GS_DIR = path.join(__dirname, '..', 'google-apps-script');
 const GS_FILES = [
   'ConstantesYUtilidades.gs',
+  'Datos.gs',
   'Code.gs',
   'WebAppMicroSIP.gs',
   'HojaCRM.gs',

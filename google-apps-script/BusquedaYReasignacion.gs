@@ -120,7 +120,12 @@ function subirYLeerExcel_(base64, nombreArchivo) {
     }
 
   } catch (err) {
-    return { ok: false, error: 'Error al procesar archivo Excel: ' + err.toString() };
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var msg = registrarErrorDetallado_(ss, 'subirYLeerExcel_', err, {
+      nombreArchivo: nombreArchivo
+    });
+    try { registrarAuditoria_(ss, 'ERROR_SUBIR_EXCEL', '', 'sistema', '', msg); } catch (e2) {}
+    return { ok: false, error: msg };
   }
 }
 

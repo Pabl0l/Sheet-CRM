@@ -104,7 +104,7 @@ function configurarAscendCRMInicial() {
   // 4. Crear hojas de agentes desde ConfigAgentes (si existe)
   var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
   if (shConfig && shConfig.getLastRow() >= 2) {
-    var datosConfig = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 5).getValues();
+    var datosConfig = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 7).getValues();
     for (var i = 0; i < datosConfig.length; i++) {
       var nombre = str_(datosConfig[i][0]);
       var extension = str_(datosConfig[i][1]);
@@ -121,9 +121,19 @@ function configurarAscendCRMInicial() {
 
   // 5. Crear hojas del sistema (ocultas)
   crearHojaSistema(ss, HOJA_CONFIG_AGENTES,
-    [['Nombre', 'Extensión', 'Oficina', 'Hoja Destino', 'Capacidad Máx', 'Activo']],
+    [ENCABEZADOS_CONFIG_AGENTES],
     generarFilasAgentes()
   );
+
+  // Agregar fórmulas en columnas G-R de ConfigAgentes (conteo por estado y país)
+  var shConfigInit = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  if (shConfigInit && shConfigInit.getLastRow() >= 2) {
+    var ultimaFilaInit = shConfigInit.getLastRow();
+    for (var r = 2; r <= ultimaFilaInit; r++) {
+      agregarFormulasFilaConfigAgentes_(shConfigInit, r);
+    }
+    SpreadsheetApp.flush();
+  }
 
   crearHojaSistema(ss, HOJA_LOTES,
     [['LoteID', 'Fecha', 'Archivo Origen', 'Registros Leídos', 'Registros Nuevos', 'Duplicados', 'Estado']],
@@ -139,6 +149,19 @@ function configurarAscendCRMInicial() {
     [['Teléfono', 'Agente', 'Oficina', 'Fecha Asignación', 'Estado', 'Motivo Reasignación', 'Historial Previo']],
     []
   );
+
+  // 8. Crear hoja ERRORES (registro de errores del sistema)
+  crearHojaSistema(ss, HOJA_ERRORES,
+    [['Fecha', 'FechaISO', 'Función', 'Agente', 'Teléfono', 'Mensaje', 'Detalles']],
+    []
+  );
+
+  // 9. Crear hoja DATOS (RESUMEN CRM con fórmulas nativas)
+  crearHojaSistema(ss, HOJA_DATOS,
+    [['Etiqueta', 'Valor']],
+    []
+  );
+  configurarResumenCRM_(ss.getSheetByName(HOJA_DATOS));
 
   // 7. Crear hoja PERFILADOS (lista negra): Cliente, Telefono, Agente
   var shPerfilados = ss.getSheetByName(HOJA_PERFILADOS);
@@ -162,7 +185,9 @@ function configurarAscendCRMInicial() {
     '- ' + HOJA_CONFIG_AGENTES + ' (configuración de agentes)\n' +
     '- ' + HOJA_LOTES + ' (registro de cargas)\n' +
     '- ' + HOJA_AUDITORIA + ' (bitácora de operaciones)\n' +
-    '- ' + HOJA_ASIGNACIONES + ' (historial de asignaciones)\n\n' +
+    '- ' + HOJA_ASIGNACIONES + ' (historial de asignaciones)\n' +
+    '- ' + HOJA_ERRORES + ' (registro de errores del sistema)\n' +
+    '- ' + HOJA_DATOS + ' (resumen CRM con fórmulas)\n\n' +
     'AHORA: Ve al menú "Ascend CRM" y comienza a usar el sistema.\n' +
     'Primero usa "Cargar Excel de clientes" para integrar tu base de datos.'
   );
@@ -213,26 +238,61 @@ function crearHojaSistema(ss, nombre, encabezados, filasIniciales) {
 
 /**
  * Genera las filas iniciales de configuración de agentes.
- * Lee de ConfigAgentes si ya existe; de lo contrario devuelve vacío.
- * Los agentes se agregan desde el menú del sistema.
+ * Crea agentes para Oficina 1 (101-106) y Oficina 2 (108-113) con oficina asignada.
  */
 function generarFilasAgentes() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
-  if (!shConfig || shConfig.getLastRow() < 2) return [];
-  var datos = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 6).getValues();
-  var filas = [];
-  for (var i = 0; i < datos.length; i++) {
-    filas.push([
-      str_(datos[i][0]), // Nombre
-      str_(datos[i][1]), // Extensión
-      str_(datos[i][2]), // Oficina
-      str_(datos[i][3]), // Hoja Destino
-      parseInt(datos[i][4], 10) || 50, // Capacidad Máx
-      str_(datos[i][5])  // Activo
+  if (shConfig && shConfig.getLastRow() >= 2) {
+    // Si ya existe ConfigAgentes con datos, leer de ahí (solo columnas A-F estáticas)
+    var datos = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 6).getValues();
+    var filas = [];
+    for (var i = 0; i < datos.length; i++) {
+      filas.push([
+        str_(datos[i][0]), // Nombre
+        str_(datos[i][1]), // Extensión
+        str_(datos[i][2]), // Oficina
+        str_(datos[i][3]), // Hoja Destino
+        str_(datos[i][5])  // Activo (columna E)
+        // Columna F (Clientes CRM) se llena con fórmula después
+        // Las columnas 7+ (G-R) son fórmulas, no se copian como valores
+      ]);
+    }
+    return filas;
+  }
+
+  // Generar agentes por defecto con oficinas Oficina 1 y Oficina 2
+  var agentes = [];
+
+  // Oficina 1: extensiones 101-106
+  var nombresOficina1 = ['Agente Oficina 1 101', 'Agente Oficina 1 102', 'Agente Oficina 1 103', 'Agente Oficina 1 104', 'Agente Oficina 1 105', 'Agente Oficina 1 106'];
+  for (var i = 0; i < EXTENSIONES_OFICINA_1.length; i++) {
+    var ext = EXTENSIONES_OFICINA_1[i];
+    agentes.push([
+      nombresOficina1[i],          // Nombre
+      ext,                         // Extensión
+      OFICINA_1,                   // Oficina
+      nombresOficina1[i] + ' - ' + ext, // Hoja Destino
+      'Sí',                        // Activo
+      ''                           // Clientes CRM (fórmula se agrega después)
     ]);
   }
-  return filas;
+
+  // Oficina 2: extensiones 108-113
+  var nombresOficina2 = ['Agente Oficina 2 108', 'Agente Oficina 2 109', 'Agente Oficina 2 110', 'Agente Oficina 2 111', 'Agente Oficina 2 112', 'Agente Oficina 2 113'];
+  for (var i = 0; i < EXTENSIONES_OFICINA_2.length; i++) {
+    var ext = EXTENSIONES_OFICINA_2[i];
+    agentes.push([
+      nombresOficina2[i],          // Nombre
+      ext,                         // Extensión
+      OFICINA_2,                   // Oficina
+      nombresOficina2[i] + ' - ' + ext, // Hoja Destino
+      'Sí',                        // Activo
+      ''                           // Clientes CRM (fórmula se agrega después)
+    ]);
+  }
+
+  return agentes;
 }
 
 /**

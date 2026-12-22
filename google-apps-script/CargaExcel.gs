@@ -15,10 +15,17 @@
  */
 function cargarExcelMenu() {
   var ui = SpreadsheetApp.getUi();
-  var html = HtmlService.createHtmlOutputFromFile('CargarExcel')
-    .setWidth(700)
-    .setHeight(650);
-  ui.showModalDialog(html, 'Cargar base de clientes desde archivo');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('CargarExcel')
+      .setWidth(700)
+      .setHeight(650);
+    ui.showModalDialog(html, 'Cargar base de clientes desde archivo');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'cargarExcelMenu', err, {
+      archivoHTML: 'CargarExcel.html'
+    }));
+  }
 }
 
 /**
@@ -131,6 +138,19 @@ function procesarDatosArchivoMultHoja_(hojas, archivoNombre) {
     }
     SpreadsheetApp.flush();
 
+    // Rellenar países vacíos automáticamente para los clientes recién importados
+    // (basado en prefijo E.164 del número de teléfono)
+    if (filasParaCRM.length > 0 && filaDesde && filaHasta) {
+      try {
+        var paisResult = rellenarPaisesVacios_(ss, filaDesde, filaHasta);
+        registrarAuditoria_(ss, 'RELLENAR_PAISES_VACIOS_IMPORTACION', loteId, 'asistente', '',
+          'Importación: ' + archivoNombre + '. Países rellenados: ' + paisResult.rellenados +
+          ', desconocidos: ' + paisResult.desconocidos + ', ya tenían país: ' + paisResult.yaTenianPais);
+      } catch (ePais) {
+        // No bloquear la importación si falla el relleno de países
+      }
+    }
+
     // Aplicar actualizaciones de estado por prioridad (duplicados que ganan)
     if (filasParaActualizar.length > 0) {
       for (var u = 0; u < filasParaActualizar.length; u++) {
@@ -192,8 +212,14 @@ function procesarDatosArchivoMultHoja_(hojas, archivoNombre) {
       conteoEstado: conteoEstado,
       detallePorHoja: detallePorHoja
     };
-  } catch (e) {
-    return { ok: false, error: 'Error al integrar a CRM (sin cambios parciales): ' + e.toString() };
+  } catch (err) {
+    var msg = registrarErrorDetallado_(ss, 'procesarDatosArchivoMultHoja_', err, {
+      archivo: archivoNombre,
+      hojas: hojas ? hojas.length : 0,
+      registrosLeidos: registrosLeidos ? registrosLeidos : 0
+    });
+    try { registrarAuditoria_(ss, 'ERROR_CARGA_ARCHIVO', loteId, 'sistema', '', msg); } catch (e2) {}
+    return { ok: false, error: msg };
   }
 }
 

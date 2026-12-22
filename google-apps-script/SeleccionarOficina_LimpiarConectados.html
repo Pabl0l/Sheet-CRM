@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 420px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .container { max-width: 640px; width: 100%; }
+
+      .header { margin-bottom: 24px; }
+
+      .header h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #202124;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+      /* Oficina selector integrado */
+      .oficina-selector {
+        margin: 16px 0;
+        padding: 14px 18px;
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: center;
+      }
+      .oficina-selector label {
+        font-size: 12px;
+        color: #5f6368;
+        font-weight: 500;
+        margin: 0;
+      }
+      .oficina-selector button.office {
+        padding: 10px 18px;
+        border-radius: 4px;
+        border: 2px solid #dadce0;
+        background: #ffffff;
+        color: #202124;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        font-family: inherit;
+        margin: 0;
+      }
+      .oficina-selector button.office:hover { border-color: #1a73e8; background: #f8f9fa; }
+      .oficina-selector button.office.selected {
+        border-color: #4CAF50;
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+
+      /* Info card */
+      .info-card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        padding: 16px 18px;
+        margin-bottom: 20px;
+      }
+      .info-card h3 {
+        font-size: 13px;
+        font-weight: 600;
+        color: #202124;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .info-card p {
+        font-size: 13px;
+        color: #5f6368;
+        line-height: 1.6;
+        margin-bottom: 0;
+      }
+      .info-card b { color: #202124; }
+
+      /* Summary cards */
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .summary-card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        padding: 16px;
+        text-align: center;
+      }
+      .summary-card .value { font-size: 26px; font-weight: 700; color: #202124; margin-bottom: 4px; }
+      .summary-card .label { font-size: 11px; color: #5f6368; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+
+      /* Actions */
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 24px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border-radius: 4px;
+        border: 1px solid #dadce0;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        background: #ffffff;
+        color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary {
+        background: #4CAF50;
+        color: #ffffff;
+        border-color: #4CAF50;
+      }
+      button.primary:hover { background: #43a047; }
+      button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+      button.secondary { background: #ffffff; color: #202124; }
+
+      /* Messages */
+      #divMensaje {
+        margin-top: 16px;
+        padding: 14px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        display: none;
+        border: 1px solid transparent;
+        animation: slideIn 0.3s ease;
+        line-height: 1.6;
+        text-align: left;
+      }
+      .exito { background: #e8f5e9; border-color: #4CAF50; color: #2e7d32; }
+      .error { background: #ffebee; border-color: #f44336; color: #c62828; }
+      .info { background: #e3f2fd; border-color: #2196f3; color: #1565c0; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .oculto { display: none !important; }
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #5f6368;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+          </svg>
+          Limpiar Conectados
+        </h1>
+        <p>Borra las filas con Tipificación <b>"Conectado"</b> de las hojas de agentes de la oficina seleccionada y actualiza el CRM.</p>
+      </div>
+
+      <div id="divMensaje"></div>
+
+      <!-- Contenido inicial -->
+      <div id="contenidoInicial">
+        <div class="oficina-selector">
+          <label>Oficina:</label>
+          <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
+          <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
+        </div>
+
+        <div class="summary-grid" id="divResumenOficina"></div>
+
+        <div class="info-card">
+          <h3>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            ¿Qué hace esta acción?
+          </h3>
+          <p>
+            • Lee las hojas de agentes de la oficina seleccionada.<br>
+            • Borra las filas con Tipificación <b>"Conectado"</b>.<br>
+            • Actualiza el CRM para los clientes que dejan de estar en las hojas de agente.<br>
+            • Respeta los clientes que ya son <b>"Perfilado"</b> en el CRM.<br>
+            • Registra una entrada en la auditoría con el resumen de operaciones.
+          </p>
+        </div>
+
+        <div class="actions">
+          <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
+          <button class="primary" id="btnEjecutar" onclick="ejecutar()">Limpiar conectados</button>
+        </div>
+      </div>
+
+      <!-- Contenido de resultado -->
+      <div id="contenidoResultado" class="oculto">
+        <div id="divResultadoMensaje" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;"></div>
+
+        <div class="actions">
+          <button class="primary" onclick="google.script.host.close()">Cerrar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      var oficinaSeleccionada = 'FTD';
+
+      function seleccionarOficina(oficina) {
+        oficinaSeleccionada = oficina;
+        var b1 = document.getElementById('btnOficinaFTD');
+        var b2 = document.getElementById('btnOficinaRETE');
+        if (oficina === 'FTD') { b1.classList.add('selected'); b2.classList.remove('selected'); }
+        else { b2.classList.add('selected'); b1.classList.remove('selected'); }
+        cargarResumenOficina(oficina);
+      }
+
+      function cargarResumenOficina(oficina) {
+        var grid = document.getElementById('divResumenOficina');
+        var oficinaInterna = oficina === 'FTD' ? 'Oficina 1' : 'Oficina 2';
+        var extensiones = oficina === 'FTD' ? '101 – 106' : '108 – 113';
+
+        google.script.run.withSuccessHandler(function(result) {
+          grid.innerHTML =
+            '<div class="summary-card">' +
+            '  <div class="value">' + (result.totalAgentes || 0) + '</div>' +
+            '  <div class="label">Agentes activos</div>' +
+            '</div>' +
+            '<div class="summary-card">' +
+            '  <div class="value">' + (result.totalConectados || 0) + '</div>' +
+            '  <div class="label">Conectados en hoja</div>' +
+            '</div>' +
+            '<div class="summary-card">' +
+            '  <div class="value">' + extensiones + '</div>' +
+            '  <div class="label">Extensiones</div>' +
+            '</div>';
+        }).withFailureHandler(function(err) {
+          grid.innerHTML =
+            '<div class="summary-card">' +
+            '  <div class="value">–</div>' +
+            '  <div class="label">Error cargando datos</div>' +
+            '</div>';
+        }).obtenerResumenOficinaConectados(oficinaInterna);
+      }
+
+      function ejecutar() {
+        var btn = document.getElementById('btnEjecutar');
+        btn.textContent = 'Procesando...';
+        btn.disabled = true;
+
+        google.script.run.withSuccessHandler(function(result) {
+          btn.textContent = 'Limpiar conectados';
+          btn.disabled = false;
+
+          var msgDiv = document.getElementById('divResultadoMensaje');
+          var inicial = document.getElementById('contenidoInicial');
+          var resultado = document.getElementById('contenidoResultado');
+
+          if (result.ok) {
+            msgDiv.textContent = result.mensaje;
+            msgDiv.style.color = '#2e7d32';
+            msgDiv.style.fontWeight = '600';
+            inicial.classList.add('oculto');
+            resultado.classList.remove('oculto');
+          } else {
+            msgDiv.textContent = 'Error: ' + result.error;
+            msgDiv.style.color = '#c62828';
+            msgDiv.style.fontWeight = '600';
+            inicial.classList.add('oculto');
+            resultado.classList.remove('oculto');
+          }
+        }).withFailureHandler(function(err) {
+          btn.textContent = 'Limpiar conectados';
+          btn.disabled = false;
+
+          var msgDiv = document.getElementById('divResultadoMensaje');
+          var inicial = document.getElementById('contenidoInicial');
+          var resultado = document.getElementById('contenidoResultado');
+
+          msgDiv.textContent = 'Error del servidor: ' + String(err);
+          msgDiv.style.color = '#c62828';
+          msgDiv.style.fontWeight = '600';
+          inicial.classList.add('oculto');
+          resultado.classList.remove('oculto');
+        }).limpiarConectadosConOficina(oficinaSeleccionada);
+      }
+
+      // Cargar al abrir
+      window.addEventListener('DOMContentLoaded', function() {
+        cargarResumenOficina('FTD');
+      });
+    </script>
+  </body>
+</html>

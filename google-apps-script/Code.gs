@@ -5,6 +5,21 @@
  * sincronización MicroSIP desde menú y wrapper de lectura de Excel.
  */
 
+// Referencias a funciones definidas en otros archivos .gs.
+// En Apps Script todas las funciones son globales y se resuelven automáticamente.
+// Estas declaraciones son solo para satisfacer al validador estático.
+var distribuirMenu;                          // Definida en DistribucionAgentes.gs
+var limpiarMalMomentoYNotInterestMenu;       // Definida en ForzarActualizacion.gs
+var limpiarConectadosMenu;                   // Definida en ForzarActualizacion.gs
+var limpiarConectadosConOficina;             // Definida en ForzarActualizacion.gs
+var revolverConectadosEntreAgentesMenu;      // Definida en RedistribucionConectados.gs
+var redistribuirConectadosMenu;              // Alias de compatibilidad (definida en RedistribucionConectados.gs)
+var limpiarHojasAgentesMenu;                 // Definida en DuplicadosYFiltros.gs
+var detectarDuplicadosEntreAgentesMenu;      // Definida en DuplicadosYFiltros.gs
+var marcarDuplicadosEntreAgentesMenu;        // Definida en DuplicadosYFiltros.gs
+var rellenarPaisesVacios_;                   // Definida en Code.gs
+var crearHojaDatosMenu;                      // Definida en Datos.gs
+
 // =========================================================================
 // onEdit: hoja de agente (sincroniza tipificación/comentarios a CRM)
 // =========================================================================
@@ -17,7 +32,7 @@ function onEditHojaAgente_(e) {
 
   if (nombreHoja === HOJA_CRM || nombreHoja === HOJA_CONFIG_AGENTES
       || nombreHoja === HOJA_LOTES || nombreHoja === HOJA_AUDITORIA
-      || nombreHoja === HOJA_ASIGNACIONES) return;
+      || nombreHoja === HOJA_ASIGNACIONES || nombreHoja === HOJA_ERRORES) return;
 
   var col = e.range.getColumn();
   // No sincronizar columna A (ignorada) ni columna D (Numero/clave permanente)
@@ -103,22 +118,23 @@ function onOpen() {
   var ui = SpreadsheetApp.getUi();
   ui.createMenu('Ascend CRM')
     .addItem('Importar nueva base', 'cargarExcelMenu')
-    .addSubMenu(ui.createMenu('Cargar clientes')
-      .addItem('Nuevos', 'distribuirMenu')
-      .addItem('Conectados', 'redistribuirConectadosMenu'))
+    .addItem('Cargar clientes', 'seleccionarOficinaYEjecutar_distribuir')
     .addItem('Marcar perfilados', 'protegerPerfiladosMenu')
-    .addItem('Actualizar datos en CRM', 'actualizarDatosEnCRMMenu')
+    .addItem('Limpiar Mal momento y Not interest', 'seleccionarOficinaYEjecutar_limpiarMalMomento')
+    .addItem('Limpiar Conectados', 'seleccionarOficinaYEjecutar_limpiarConectados')
+    .addItem('Revolver conectados entre agentes', 'seleccionarOficinaYEjecutar_revolverConectados')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
-    .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
     .addSubMenu(ui.createMenu('Verificar Agentes')
       .addItem('Verificar Agentes en Perfilados', 'estandarizarPerfiladosMenu')
       .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu'))
+    .addItem('Ver auditoría', 'verAuditoriaMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 
-  // Mantener ConfigAgentes sincronizada con el CRM al abrir la hoja.
-  // Solo se pre-carga el contador de conectados (lectura rápida de una sola columna F).
-  // actualizarConteosAgentes (que lee columna W entera) se ejecuta solo tras operaciones de distribución/carga.
+  // Sincronizar ConfigAgentes con hojas de agente existentes
+  // (Deshabilitado en onOpen para no modificar ConfigAgentes automáticamente
+  // al abrir el sheet. Se ejecuta solo cuando el usuario lo necesita
+  // explícitamente.)
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     actualizarTotalConectadosCRM(ss);
@@ -127,12 +143,223 @@ function onOpen() {
   }
 }
 
+/**
+ * Wrapper: ejecuta distribuirMenu (Cargar clientes) directamente.
+ * No requiere seleccionar oficina porque se carga por agente individualmente.
+ */
+function seleccionarOficinaYEjecutar_distribuir() {
+  distribuirMenu();
+}
+
+/**
+ * Wrapper: ejecuta limpiarMalMomentoYNotInterestMenu directamente.
+ * No requiere seleccionar oficina (se ejecuta en ambas oficinas).
+ */
+function seleccionarOficinaYEjecutar_limpiarMalMomento() {
+  limpiarMalMomentoYNotInterestMenu();
+}
+
+/**
+ * Wrapper: abre el diálogo HTML para seleccionar oficina y ejecutar limpiarConectados.
+ */
+function seleccionarOficinaYEjecutar_limpiarConectados() {
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('SeleccionarOficina_LimpiarConectados')
+      .setWidth(520)
+      .setHeight(340);
+    ui.showModalDialog(html, 'Limpiar Conectados');
+  } catch (err) {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    throw new Error(registrarErrorDetallado_(ss, 'seleccionarOficinaYEjecutar_limpiarConectados', err, {
+      archivoHTML: 'SeleccionarOficina_LimpiarConectados.html'
+    }));
+  }
+}
+
+/**
+ * Wrapper: selecciona oficina y luego ejecuta revolverConectadosEntreAgentesMenu.
+ */
+function seleccionarOficinaYEjecutar_revolverConectados() {
+  seleccionarOficinaYEjecutar('revolverConectadosEntreAgentesMenu');
+}
+
+/**
+ * Wrapper: selecciona oficina y luego ejecuta limpiarHojasAgentesMenu.
+ */
+function seleccionarOficinaYEjecutar_limpiarHojas() {
+  seleccionarOficinaYEjecutar('limpiarHojasAgentesMenu');
+}
+
+/**
+ * Menú: recrea ConfigAgentes desde 0 (borra todo y crea encabezados frescos con fórmulas).
+ */
+function recrearConfigAgentesDesdeCeroMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var confirm = ui.alert(
+    '⚠️ RECREAR CONFIGAGENTES DESDE 0',
+    'Esto borrará TODA la configuración de agentes en ConfigAgentes.\n' +
+    'Las hojas de agente (Nombre - EXTENSION) se mantendrán.\n' +
+    'Se recrearán las filas con fórmulas CONTAR.SI/CONTAR.SI.CONJUNTO.\n\n¿Estás seguro?',
+    ui.ButtonSet.YES_NO
+  );
+  if (confirm !== ui.Button.YES) return;
+  try {
+    var sh = recrearConfigAgentesDesdeCero(ss);
+    // Volver a poblar con agentes existentes desde hojas
+    actualizarConteosAgentes(ss);
+    ui.alert('✅ ConfigAgentes recreado desde 0.\n\n' +
+      'Hoja: ' + sh.getName() + '\n' +
+      'Columnas: A-R (18 columnas con fórmulas)\n' +
+      'Países: Perú, México, Chile, Otros\n' +
+      'Las fórmulas se calcularán automáticamente.');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'recrearConfigAgentesDesdeCeroMenu', err, {}));
+  }
+}
+
 function acercaMenu() {
   var ui = SpreadsheetApp.getUi();
-  var html = HtmlService.createHtmlOutputFromFile('AcercaDe')
-    .setWidth(640)
-    .setHeight(560);
-  ui.showModalDialog(html, 'Acerca de Ascend CRM');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('AcercaDe')
+      .setWidth(640)
+      .setHeight(560);
+    ui.showModalDialog(html, 'Acerca de Ascend CRM');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'acercaMenu', err, {
+      archivoHTML: 'AcercaDe.html'
+    }));
+  }
+}
+
+/**
+ * Menú: abre/enfoca la hoja oculta "Auditoría" para ver la bitácora de operaciones.
+ */
+function verAuditoriaMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var sh = ss.getSheetByName(HOJA_AUDITORIA);
+    if (!sh) {
+      ui.alert('No se encontró la hoja "Auditoría".');
+      return;
+    }
+    sh.showSheet();
+    ss.setActiveSheet(sh);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'verAuditoriaMenu', err, {
+      hoja: HOJA_AUDITORIA
+    }));
+  }
+}
+
+/**
+ * Menú: muestra diálogo para seleccionar oficina (FTD o RETE).
+ */
+function seleccionarOficinaMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('SeleccionarOficina')
+      .setWidth(450)
+      .setHeight(350);
+    ui.showModalDialog(html, 'Seleccionar Oficina');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'seleccionarOficinaMenu', err, {
+      archivoHTML: 'SeleccionarOficina.html'
+    }));
+  }
+}
+
+/**
+ * Guarda la oficina seleccionada en PropertiesService.
+ * Si hay una función pendiente (guardada previamente), la ejecuta.
+ */
+function guardarOficinaSeleccionada(oficina) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  scriptProps.setProperty('oficina_seleccionada', oficina);
+  var funcionPendiente = scriptProps.getProperty('funcion_pendiente_oficina');
+  if (funcionPendiente) {
+    scriptProps.deleteProperty('funcion_pendiente_oficina');
+    ejecutarFuncionConOficina(funcionPendiente, oficina);
+  }
+}
+
+/**
+ * Obtiene la oficina actualmente seleccionada.
+ * Devuelve 'FTD' por defecto si no hay ninguna guardada.
+ */
+function obtenerOficinaSeleccionada() {
+  var scriptProps = PropertiesService.getScriptProperties();
+  var oficina = scriptProps.getProperty('oficina_seleccionada');
+  return oficina || 'FTD';
+}
+
+/**
+ * Abre directamente el HTML de la acción correspondiente.
+ * Cada HTML ya tiene integrado el selector de oficina (FTD/RETE),
+ * por lo que hay una sola interfaz por función.
+ */
+function seleccionarOficinaYEjecutar(nombreFuncion) {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var htmlFile = '';
+  var ancho = 950;
+  var alto = 650;
+
+  switch (nombreFuncion) {
+    case 'revolverConectadosEntreAgentesMenu':
+      htmlFile = 'RedistribuirConectados';
+      break;
+    case 'limpiarHojasAgentesMenu':
+      htmlFile = 'SeleccionarOficina_LimpiarHojas';
+      break;
+    default:
+      htmlFile = 'SeleccionarOficina';
+  }
+
+  try {
+    var html = HtmlService.createHtmlOutputFromFile(htmlFile)
+      .setWidth(ancho)
+      .setHeight(alto);
+    ui.showModalDialog(html, nombreFuncion);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'seleccionarOficinaYEjecutar', err, {
+      archivoHTML: htmlFile,
+      funcion: nombreFuncion
+    }));
+  }
+}
+
+/**
+ * Guarda la oficina seleccionada en PropertiesService para que las funciones
+ * de acción la lean (oficina_seleccionada y oficina_para_accion).
+ * Se llama desde los botones de oficina integrados en cada HTML de acción.
+ */
+function guardarOficinaParaAccion(oficina) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  scriptProps.setProperty('oficina_seleccionada', oficina);
+  scriptProps.setProperty('oficina_para_accion', oficina);
+}
+
+/**
+ * Ejecuta una función del menú pasando la oficina seleccionada.
+ * La oficina se lee de PropertiesService (establecida por el diálogo).
+ * Usa llamada dinámica para evitar referencias estáticas entre archivos.
+ */
+function ejecutarFuncionConOficina(nombreFuncion, oficina) {
+  var scriptProps = PropertiesService.getScriptProperties();
+  scriptProps.setProperty('oficina_para_accion', oficina);
+
+  // Llamada dinámica: en Apps Script todas las funciones globales son accesibles
+  // a través del objeto global (this). Esto evita dependencias estáticas entre archivos.
+  var f = this[nombreFuncion];
+  if (typeof f === 'function') {
+    return f.call(this);
+  }
+  throw new Error('Función no encontrada para oficina: ' + nombreFuncion);
 }
 
 /**
@@ -152,79 +379,95 @@ function subirYLeerExcelWrapper(base64, nombreArchivo) {
 function sincronizarMicroSIPMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var last = shCRM.getLastRow();
-  if (last < 2) {
-    ui.alert('La hoja CRM no tiene datos.');
-    return;
-  }
-
-  var ucol = shCRM.getLastColumn();
-  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
-
-  var sincronizados = 0;
-  var sinHoja = 0;
-
-  for (var i = 0; i < datos.length; i++) {
-    var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]); // columna W
-    var numero = str_(datos[i][COL_CRM.NUMERO - 1]);  // columna D
-    var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);    // columna F
-    var comentarios = str_(datos[i][COL_CRM.COMENTARIOS - 1]); // columna U
-
-    if (!asesor || !numero) continue;
-
-    // Extraer extensión del asesor ("Nombre - EXTENSION")
-    var idx = asesor.lastIndexOf(' - ');
-    var extension = idx !== -1 ? str_(asesor.substring(idx + 3)) : '';
-    if (!extension) { sinHoja++; continue; }
-
-    var shAgente = findSheetByExtension_(ss, extension);
-    if (!shAgente) { sinHoja++; continue; }
-
-    // Buscar el número en la hoja del agente y actualizar
-    var lastAg = shAgente.getLastRow();
-    if (lastAg < 2) continue;
-    var claves = shAgente.getRange(2, COL_CRM.CELULAR, lastAg - 1, 1).getValues(); // columna D
-    var clave = normNumero(numero);
-    var target = -1;
-    for (var k = 0; k < claves.length; k++) {
-      if (normNumero(claves[k][0]) === clave && clave !== '') { target = 2 + k; break; }
+  try {
+    var shCRM = getHojaCRM_(ss);
+    var last = shCRM.getLastRow();
+    if (last < 2) {
+      ui.alert('La hoja CRM no tiene datos.');
+      return;
     }
-    if (target > 0) {
-      shAgente.getRange(target, COL_CRM.TIPIFICACION).setValue(tipi);      // F Tipificación
-      if (comentarios) shAgente.getRange(target, COL_CRM.COMENTARIOS).setValue(comentarios).setWrap(true); // U
-      sincronizados++;
+
+    var ucol = shCRM.getLastColumn();
+    var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+
+    var sincronizados = 0;
+    var sinHoja = 0;
+
+    for (var i = 0; i < datos.length; i++) {
+      var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]); // columna W
+      var numero = str_(datos[i][COL_CRM.NUMERO - 1]);  // columna D
+      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);    // columna F
+      var comentarios = str_(datos[i][COL_CRM.COMENTARIOS - 1]); // columna U
+
+      if (!asesor || !numero) continue;
+
+      // Extraer extensión del asesor ("Nombre - EXTENSION")
+      var idx = asesor.lastIndexOf(' - ');
+      var extension = idx !== -1 ? str_(asesor.substring(idx + 3)) : '';
+      if (!extension) { sinHoja++; continue; }
+
+      var shAgente = findSheetByExtension_(ss, extension);
+      if (!shAgente) { sinHoja++; continue; }
+
+      // Buscar el número en la hoja del agente y actualizar
+      var lastAg = shAgente.getLastRow();
+      if (lastAg < 2) continue;
+      var claves = shAgente.getRange(2, COL_CRM.CELULAR, lastAg - 1, 1).getValues(); // columna D
+      var clave = normNumero(numero);
+      var target = -1;
+      for (var k = 0; k < claves.length; k++) {
+        if (normNumero(claves[k][0]) === clave && clave !== '') { target = 2 + k; break; }
+      }
+      if (target > 0) {
+        shAgente.getRange(target, COL_CRM.TIPIFICACION).setValue(tipi);      // F Tipificación
+        if (comentarios) shAgente.getRange(target, COL_CRM.COMENTARIOS).setValue(comentarios).setWrap(true); // U
+        sincronizados++;
+      }
     }
+
+    SpreadsheetApp.flush();
+    registrarAuditoria_(ss, 'SINCRONIZAR_MICROSIP', '', 'asistente', '',
+      'Sincronizados: ' + sincronizados + ', sin hoja de agente: ' + sinHoja);
+
+    ui.alert('Sincronización completada.\n' +
+      'Clientes actualizados en hojas de agentes: ' + sincronizados + '\n' +
+      'Sin hoja de agente correspondiente: ' + sinHoja);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'sincronizarMicroSIPMenu', err, {
+      filasCRM: last ? last - 1 : 0,
+      sincronizados: sincronizados ? sincronizados : 0,
+      sinHoja: sinHoja ? sinHoja : 0
+    }));
   }
-
-  SpreadsheetApp.flush();
-  registrarAuditoria_(ss, 'SINCRONIZAR_MICROSIP', '', 'asistente', '',
-    'Sincronizados: ' + sincronizados + ', sin hoja de agente: ' + sinHoja);
-
-  ui.alert('Sincronización completada.\n' +
-    'Clientes actualizados en hojas de agentes: ' + sincronizados + '\n' +
-    'Sin hoja de agente correspondiente: ' + sinHoja);
 }
 
 /**
- * Menú: rellena la columna E (País) en el CRM para clientes que la tengan vacía.
+ * Rellena la columna E (País) en el CRM para clientes que la tengan vacía.
  * Usa detección por prefijo E.164 (código de país). Solo rellena cuando la
  * detección tiene confianza alta (prefijo reconocido). Los números sin prefijo
- * de país se dejan vacíos porque son ambiguos (no se puede saber el país con
- * certeza solo por el largo del número local).
+ * de país se dejan vacíos porque son ambiguos.
+ *
+ * @param {Object} ss - SpreadsheetApp
+ * @param {number} filaDesde - Fila inicial opcional para limitar el proceso
+ * @param {number} filaHasta - Fila final opcional para limitar el proceso
+ * @return {Object} { rellenados, desconocidos, yaTenianPais, sinNumero }
  */
-function rellenarPaisesVaciosMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+function rellenarPaisesVacios_(ss, filaDesde, filaHasta) {
   var shCRM = getHojaCRM_(ss);
   var last = shCRM.getLastRow();
   if (last < 2) {
-    ui.alert('La hoja CRM no tiene datos.');
-    return;
+    return { rellenados: 0, desconocidos: 0, yaTenianPais: 0, sinNumero: 0 };
   }
 
-  var ucol = shCRM.getLastColumn();
-  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+  // Si se especifican filas, usar ese rango; si no, todo el CRM
+  var inicioFila = filaDesde || 2;
+  var finFila = filaHasta || last;
+
+  // Leer solo columna D (Numero) y E (Pais) para optimizar lecturas
+  var numCols = COL_CRM.PAIS - COL_CRM.NUMERO + 1; // 2 columnas
+  var startRow = inicioFila;
+  var numRows = finFila - inicioFila + 1;
+  var datos = shCRM.getRange(startRow, COL_CRM.NUMERO, numRows, numCols).getValues();
 
   var cambios = []; // { fila, pais }
   var rellenados = 0;
@@ -234,15 +477,15 @@ function rellenarPaisesVaciosMenu() {
 
   for (var i = 0; i < datos.length; i++) {
     var fila = datos[i];
-    var numero = str_(fila[COL_CRM.NUMERO - 1]);  // columna D
-    var paisActual = str_(fila[COL_CRM.PAIS - 1]); // columna E
+    var numero = str_(fila[0]); // columna D (índice 0 dentro del rango)
+    var paisActual = str_(fila[1]); // columna E (índice 1 dentro del rango)
 
     if (!numero) { sinNumero++; continue; }
     if (paisActual) { yaTenianPais++; continue; }
 
     var det = detectarPaisPorTelefono_(numero);
     if (det.confianza === 'alta' && det.pais !== 'Desconocido') {
-      cambios.push({ fila: 2 + i, pais: det.pais });
+      cambios.push({ fila: startRow + i, pais: det.pais });
       rellenados++;
     } else {
       desconocidos++;
@@ -286,16 +529,39 @@ function rellenarPaisesVaciosMenu() {
       ', ya tenían país: ' + yaTenianPais + ', sin número: ' + sinNumero);
   } catch (e) {}
 
-  var msg = 'Países rellenados:\n' +
-    '- Total filas de datos: ' + (last - 1) + '\n' +
-    '- Ya tenían país: ' + yaTenianPais + '\n' +
-    '- Sin número de teléfono: ' + sinNumero + '\n' +
-    '- Rellenados automáticamente: ' + rellenados + '\n' +
-    '- No se pudo determinar (quedaron vacíos): ' + desconocidos + '\n\n' +
-    'Nota: Solo se rellenan números con prefijo de país reconocido\n' +
-    '(ej. +52 México, +57 Colombia, +54 Argentina, +1 EEUU/Canadá, etc.).\n' +
-    'Los números sin prefijo de país son ambiguos y se dejan vacíos.';
-  ui.alert(msg);
+  return {
+    rellenados: rellenados,
+    desconocidos: desconocidos,
+    yaTenianPais: yaTenianPais,
+    sinNumero: sinNumero
+  };
+}
+
+/**
+ * Menú: rellena la columna E (País) en el CRM para clientes que la tengan vacía.
+ * Se ejecuta sobre todo el CRM.
+ */
+function rellenarPaisesVaciosMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var resultado = rellenarPaisesVacios_(ss);
+    var msg = 'Países rellenados:\n' +
+      '- Ya tenían país: ' + resultado.yaTenianPais + '\n' +
+      '- Sin número de teléfono: ' + resultado.sinNumero + '\n' +
+      '- Rellenados automáticamente: ' + resultado.rellenados + '\n' +
+      '- No se pudo determinar (quedaron vacíos): ' + resultado.desconocidos + '\n\n' +
+      'Nota: Solo se rellenan números con prefijo de país reconocido\n' +
+      '(ej. +52 México, +57 Colombia, +54 Argentina, +1 EEUU/Canadá, etc.).\n' +
+      'Los números sin prefijo de país son ambiguos y se dejan vacíos.';
+    ui.alert(msg);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'rellenarPaisesVaciosMenu', err, {
+      filasCRM: 0,
+      rellenados: 0,
+      desconocidos: 0
+    }));
+  }
 }
 
 /**
@@ -305,14 +571,21 @@ function rellenarPaisesVaciosMenu() {
 function estandarizarPerfiladosMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(HOJA_PERFILADOS);
-  if (!sh || sh.getLastRow() < 2) {
-    ui.alert('La hoja PERFILADOS no existe o no tiene datos.');
-    return;
-  }
+  try {
+    var sh = ss.getSheetByName(HOJA_PERFILADOS);
+    if (!sh || sh.getLastRow() < 2) {
+      ui.alert('La hoja PERFILADOS no existe o no tiene datos.');
+      return;
+    }
 
-  var html = HtmlService.createHtmlOutputFromFile('EstandarizarPerfilados')
-    .setWidth(720)
-    .setHeight(560);
-  ui.showModalDialog(html, 'Estandarizar agentes PERFILADOS');
+    var html = HtmlService.createHtmlOutputFromFile('EstandarizarPerfilados')
+      .setWidth(720)
+      .setHeight(560);
+    ui.showModalDialog(html, 'Estandarizar agentes PERFILADOS');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'estandarizarPerfiladosMenu', err, {
+      hoja: HOJA_PERFILADOS,
+      archivoHTML: 'EstandarizarPerfilados.html'
+    }));
+  }
 }

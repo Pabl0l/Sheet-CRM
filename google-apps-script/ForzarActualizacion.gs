@@ -1,138 +1,453 @@
 /**
- * Ascend CRM — Forzar actualización de datos
+ * Ascend CRM — Limpiar Mal momento y Not interest
  * ---------------------------------------------------------------------------
- * Lee cada hoja de agente y actualiza columnas F (Tipificacion) a U (Comentarios)
- * en la hoja CRM maestra, usando el número de teléfono (columna D) como
- * identificador permanente.
- * Al finalizar, limpia automáticamente el contenido de todas las hojas de agente
- * (solo queda el encabezado en fila 1).
+ * Lee cada hoja de agente y hace dos cosas:
+ * 1) Actualiza columnas F (Tipificacion) a U (Comentarios) en la hoja CRM maestra,
+ *    usando el número de teléfono (columna D) como identificador permanente.
+ * 2) Borra de las hojas de agente las filas tipificadas como "Mal momento" o
+ *    "Not interest". Las demás tipificaciones se dejan tal como están.
  * Solo se ejecuta por acción del usuario (menú "Ascend CRM").
  */
 
-function actualizarDatosEnCRMMenu() {
+/**
+ * Ascend CRM — Limpiar Conectados
+ * ---------------------------------------------------------------------------
+ * Lee cada hoja de agente y hace dos cosas:
+ * 1) Actualiza columnas F (Tipificacion) a U (Comentarios) en la hoja CRM maestra,
+ *    usando el número de teléfono (columna D) como identificador permanente.
+ * 2) Borra de las hojas de agente las filas tipificadas como "Conectado". Las
+ *    demás tipificaciones se dejan tal como están.
+ * Solo se ejecuta por acción del usuario (menú "Ascend CRM").
+ */
+
+function limpiarConectadosMenu(oficina) {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var lastCRM = shCRM.getLastRow();
-  if (lastCRM < PRIMERA_FILA_DATOS) {
-    ui.alert('La hoja CRM no tiene datos.');
-    return;
+  var hojasAgente = null;
+  var lastCRM = 0;
+  try {
+    var shCRM = getHojaCRM_(ss);
+    lastCRM = shCRM.getLastRow();
+    if (lastCRM < PRIMERA_FILA_DATOS) {
+      ui.alert('La hoja CRM no tiene datos.');
+      return;
+    }
+
+    // Indexar CRM por número normalizado -> fila
+    var mapaCRM = leerCRMIndexado_(ss);
+
+    var totalActualizados = 0;
+    var totalNoEncontrados = 0;
+    var totalSinNumero = 0;
+    var totalPerfiladosRespetados = 0;
+    var totalBorradoConectado = 0;
+
+    // Obtener hojas de agente dinámicamente, filtrando por oficina si se especifica
+    hojasAgente = obtenerHojasAgente_(ss);
+    if (oficina) {
+      var oficinaInterna = oficinaMapaOficina(oficina);
+      hojasAgente = hojasAgente.filter(function(h) {
+        var idx = h.sheet.getName().lastIndexOf(' - ');
+        if (idx === -1) return false;
+        var ext = str_(h.sheet.getName().substring(idx + 3));
+        return obtenerOficinaPorExtension(ext) === oficinaInterna;
+      });
+    }
+
+    // Acumular cambios de CRM en memoria para escritura en lotes
+    var cambiosCRM = []; // { fila, valores: [...] }
+
+    // Filas a borrar por hoja de agente: { sheet, filas: [numeros de fila] }
+    var filasABorrarPorHoja = [];
+
+    for (var i = 0; i < hojasAgente.length; i++) {
+      var hojaInfo = hojasAgente[i];
+      var shAgente = hojaInfo.sheet;
+
+      var lastAg = shAgente.getLastRow();
+      if (lastAg < PRIMERA_FILA_DATOS) continue;
+
+      // Leer columnas D (4 = CELULAR) a U (21 = COMENTARIOS):
+      var datos = shAgente.getRange(
+        PRIMERA_FILA_DATOS,
+        COL.CELULAR,
+        lastAg - PRIMERA_FILA_DATOS + 1,
+        21 - COL.CELULAR + 1
+      ).getValues();
+
+      var filasABorrarEstaHoja = [];
+
+      for (var k = 0; k < datos.length; k++) {
+        var fila = datos[k];
+        var numero = normNumero(fila[0]); // columna D
+        if (!numero) {
+          totalSinNumero++;
+          continue;
+        }
+
+        var tipi = str_(fila[COL.TIPIFICACION - COL.CELULAR]); // índice relativo dentro del rango
+        var tipiLower = tipi.toLowerCase();
+
+        var esConectado = (tipiLower === 'conectado');
+
+        // Primero: actualizar el CRM para TODAS las filas EXCEPTO las que ya son Perfilado
+        // en el CRM (son clientes importantes que no deben cambiarse el estado)
+        var clienteCRM = mapaCRM[numero];
+        var yaEsPerfiladoEnCRM = clienteCRM && str_(clienteCRM.tipificacion).toLowerCase() === 'perfilado';
+
+        if (clienteCRM && !yaEsPerfiladoEnCRM) {
+          // Preparar valores columnas F (6) a U (21) = 16 columnas
+          var valores = [];
+          for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
+            var v = fila[c - COL.CELULAR];
+            var valor = str_(v !== undefined ? v : '');
+            if (c === COL.TIPIFICACION) {
+              valor = normalizarEstadoParaEscritura_(valor);
+            }
+            valores.push(valor);
+          }
+
+          cambiosCRM.push({ fila: clienteCRM.fila, valores: valores });
+          totalActualizados++;
+        } else if (clienteCRM && yaEsPerfiladoEnCRM) {
+          totalPerfiladosRespetados++;
+        } else {
+          totalNoEncontrados++;
+        }
+
+        // Segundo: marcar para borrar de la hoja de agente si es Conectado
+        if (esConectado) {
+          filasABorrarEstaHoja.push(PRIMERA_FILA_DATOS + k);
+          totalBorradoConectado++;
+        }
+      }
+
+      if (filasABorrarEstaHoja.length > 0) {
+        filasABorrarPorHoja.push({ sheet: shAgente, filas: filasABorrarEstaHoja });
+      }
+    }
+
+    // Escribir cambios en CRM (columnas F a U), agrupando filas contiguas
+    if (cambiosCRM.length > 0) {
+      cambiosCRM.sort(function(a, b) { return a.fila - b.fila; });
+      var bloqueInicio = null;
+      var bloqueFin = null;
+      var bloqueValores = [];
+
+      for (var c = 0; c < cambiosCRM.length; c++) {
+        var fila = cambiosCRM[c].fila;
+        if (bloqueInicio === null) {
+          bloqueInicio = fila;
+          bloqueFin = fila;
+          bloqueValores = [cambiosCRM[c].valores];
+        } else if (fila === bloqueFin + 1) {
+          bloqueFin = fila;
+          bloqueValores.push(cambiosCRM[c].valores);
+        } else {
+          shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+            .setValues(bloqueValores);
+          bloqueInicio = fila;
+          bloqueFin = fila;
+          bloqueValores = [cambiosCRM[c].valores];
+        }
+      }
+      if (bloqueInicio !== null) {
+        shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+          .setValues(bloqueValores);
+      }
+    }
+
+    SpreadsheetApp.flush();
+
+    // Borrar filas de hojas de agente (de abajo hacia arriba para no desplazar índices)
+    var totalFilasBorradas = 0;
+    var hojasConBorrado = 0;
+    for (var h = 0; h < filasABorrarPorHoja.length; h++) {
+      var entry = filasABorrarPorHoja[h];
+      var sh = entry.sheet;
+      var filas = entry.filas.slice().sort(function(a, b) { return b - a; }); // descendente
+      for (var f = 0; f < filas.length; f++) {
+        sh.deleteRows(filas[f], 1);
+        totalFilasBorradas++;
+      }
+      hojasConBorrado++;
+    }
+    SpreadsheetApp.flush();
+
+    // Auditoría (resumen)
+    try {
+      registrarAuditoria_(ss, 'LIMPIAR_CONECTADOS', '', 'asistente', '',
+        'Actualizados en CRM: ' + totalActualizados + ', no encontrados en CRM: ' + totalNoEncontrados +
+        ', filas sin número: ' + totalSinNumero +
+        ', perfilados respetados (no actualizados): ' + totalPerfiladosRespetados +
+        ', borrado Conectado: ' + totalBorradoConectado +
+        ', hojas de agente procesadas: ' + hojasAgente.length +
+        ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).');
+    } catch (e) {}
+
+    ui.alert('Limpiar Conectados completado.\n\n' +
+      'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
+      'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
+      'Filas sin número de teléfono: ' + totalSinNumero + '\n' +
+      'Perfilados respetados (no actualizados): ' + totalPerfiladosRespetados + '\n\n' +
+      'Filas borradas de hojas de agente:\n' +
+      '- Conectado: ' + totalBorradoConectado + '\n' +
+      '- Total borradas: ' + totalFilasBorradas + '\n' +
+      'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
+      'Hojas de agente con filas borradas: ' + hojasConBorrado);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'limpiarConectadosMenu', err, {
+      hojasAgente: hojasAgente ? hojasAgente.length : 0,
+      filasCRM: lastCRM ? lastCRM - 1 : 0
+    }));
   }
+}
 
-  // Indexar CRM por número normalizado -> fila
-  var mapaCRM = leerCRMIndexado_(ss);
+function limpiarMalMomentoYNotInterestMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var hojasAgente = null;
+  var lastCRM = 0;
+  try {
+    var shCRM = getHojaCRM_(ss);
+    lastCRM = shCRM.getLastRow();
+    if (lastCRM < PRIMERA_FILA_DATOS) {
+      ui.alert('La hoja CRM no tiene datos.');
+      return;
+    }
 
-  var totalActualizados = 0;
-  var totalNoEncontrados = 0;
-  var totalSinNumero = 0;
+    // Indexar CRM por número normalizado -> fila
+    var mapaCRM = leerCRMIndexado_(ss);
 
-  // Obtener hojas de agente dinámicamente (no hardcodeado a AGENTES_EXTENSIONES).
-  // Así, al agregar una hoja nueva "Nombre - EXTENSION" se procesa automáticamente.
+    var totalActualizados = 0;
+    var totalNoEncontrados = 0;
+    var totalSinNumero = 0;
+    var totalPerfiladosRespetados = 0;
+    var totalBorradoMalMomento = 0;
+    var totalBorradoNotInterest = 0;
+
+    // Obtener hojas de agente dinámicamente (no hardcodeado a AGENTES_EXTENSIONES).
+    // Así, al agregar una hoja nueva "Nombre - EXTENSION" se procesa automáticamente.
+    hojasAgente = obtenerHojasAgente_(ss);
+
+    // Acumular cambios de CRM en memoria para escritura en lotes
+    var cambiosCRM = []; // { fila, valores: [...] }
+
+    // Filas a borrar por hoja de agente: { sheet, filas: [numeros de fila] }
+    var filasABorrarPorHoja = [];
+
+    for (var i = 0; i < hojasAgente.length; i++) {
+      var hojaInfo = hojasAgente[i];
+      var shAgente = hojaInfo.sheet;
+
+      var lastAg = shAgente.getLastRow();
+      if (lastAg < PRIMERA_FILA_DATOS) continue;
+
+      // Leer columnas D (4 = CELULAR) a U (21 = COMENTARIOS):
+      // índice 0 = D (numero), índice 2 = F (Tipificacion), ..., índice 17 = U
+      var datos = shAgente.getRange(
+        PRIMERA_FILA_DATOS,
+        COL.CELULAR,
+        lastAg - PRIMERA_FILA_DATOS + 1,
+        21 - COL.CELULAR + 1
+      ).getValues();
+
+      var filasABorrarEstaHoja = [];
+
+      for (var k = 0; k < datos.length; k++) {
+        var fila = datos[k];
+        var numero = normNumero(fila[0]); // columna D
+        if (!numero) {
+          totalSinNumero++;
+          continue;
+        }
+
+        var tipi = str_(fila[COL.TIPIFICACION - COL.CELULAR]); // índice relativo dentro del rango
+        var tipiLower = tipi.toLowerCase();
+
+        var esMalMomento = (tipiLower === 'mal momento');
+        var esNotInterest = (tipiLower === 'not interest');
+
+        // Primero: actualizar el CRM para TODAS las filas EXCEPTO las que ya son Perfilado
+        // en el CRM (son clientes importantes que no deben cambiarse el estado)
+        var clienteCRM = mapaCRM[numero];
+        var yaEsPerfiladoEnCRM = clienteCRM && str_(clienteCRM.tipificacion).toLowerCase() === 'perfilado';
+
+        if (clienteCRM && !yaEsPerfiladoEnCRM) {
+          // Preparar valores columnas F (6) a U (21) = 16 columnas
+          var valores = [];
+          for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
+            var v = fila[c - COL.CELULAR];
+            var valor = str_(v !== undefined ? v : '');
+            // La columna F (Tipificacion) tiene validacion de datos (dropdown),
+            // normalizamos el valor para que coincida exactamente con un valor
+            // permitido y evitar error "Haz clic e introduce un valor de la lista".
+            if (c === COL.TIPIFICACION) {
+              valor = normalizarEstadoParaEscritura_(valor);
+            }
+            valores.push(valor);
+          }
+
+          cambiosCRM.push({ fila: clienteCRM.fila, valores: valores });
+          totalActualizados++;
+        } else if (clienteCRM && yaEsPerfiladoEnCRM) {
+          // Cliente ya es Perfilado en CRM: no se actualiza, se respeta su estado
+          totalPerfiladosRespetados++;
+        } else {
+          totalNoEncontrados++;
+        }
+
+        // Segundo: marcar para borrar de la hoja de agente si es Mal momento o Not interest
+        if (esMalMomento || esNotInterest) {
+          filasABorrarEstaHoja.push(PRIMERA_FILA_DATOS + k);
+          if (esMalMomento) {
+            totalBorradoMalMomento++;
+          } else {
+            totalBorradoNotInterest++;
+          }
+        }
+      }
+
+      if (filasABorrarEstaHoja.length > 0) {
+        filasABorrarPorHoja.push({ sheet: shAgente, filas: filasABorrarEstaHoja });
+      }
+    }
+
+    // Escribir cambios en CRM (columnas F a U), agrupando filas contiguas
+    if (cambiosCRM.length > 0) {
+      cambiosCRM.sort(function(a, b) { return a.fila - b.fila; });
+      var bloqueInicio = null;
+      var bloqueFin = null;
+      var bloqueValores = [];
+
+      for (var c = 0; c < cambiosCRM.length; c++) {
+        var fila = cambiosCRM[c].fila;
+        if (bloqueInicio === null) {
+          bloqueInicio = fila;
+          bloqueFin = fila;
+          bloqueValores = [cambiosCRM[c].valores];
+        } else if (fila === bloqueFin + 1) {
+          bloqueFin = fila;
+          bloqueValores.push(cambiosCRM[c].valores);
+        } else {
+          shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+            .setValues(bloqueValores);
+          bloqueInicio = fila;
+          bloqueFin = fila;
+          bloqueValores = [cambiosCRM[c].valores];
+        }
+      }
+      // Escribir último bloque
+      if (bloqueInicio !== null) {
+        shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
+          .setValues(bloqueValores);
+      }
+    }
+
+    SpreadsheetApp.flush();
+
+    // Borrar filas de hojas de agente (de abajo hacia arriba para no desplazar índices)
+    var totalFilasBorradas = 0;
+    var hojasConBorrado = 0;
+    for (var h = 0; h < filasABorrarPorHoja.length; h++) {
+      var entry = filasABorrarPorHoja[h];
+      var sh = entry.sheet;
+      var filas = entry.filas.slice().sort(function(a, b) { return b - a; }); // descendente
+      for (var f = 0; f < filas.length; f++) {
+        sh.deleteRows(filas[f], 1);
+        totalFilasBorradas++;
+      }
+      hojasConBorrado++;
+    }
+    SpreadsheetApp.flush();
+
+    // Auditoría (resumen)
+    try {
+      registrarAuditoria_(ss, 'LIMPIAR_MAL_MOMENTO_NOT_INTEREST', '', 'asistente', '',
+        'Actualizados en CRM: ' + totalActualizados + ', no encontrados en CRM: ' + totalNoEncontrados +
+        ', filas sin número: ' + totalSinNumero +
+        ', perfilados respetados (no actualizados): ' + totalPerfiladosRespetados +
+        ', borrado Mal momento: ' + totalBorradoMalMomento +
+        ', borrado Not interest: ' + totalBorradoNotInterest +
+        ', hojas de agente procesadas: ' + hojasAgente.length +
+        ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).');
+    } catch (e) {}
+
+    ui.alert('Limpiar Mal momento y Not interest completado.\n\n' +
+      'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
+      'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
+      'Filas sin número de teléfono: ' + totalSinNumero + '\n' +
+      'Perfilados respetados (no actualizados): ' + totalPerfiladosRespetados + '\n\n' +
+      'Filas borradas de hojas de agente:\n' +
+      '- Mal momento: ' + totalBorradoMalMomento + '\n' +
+      '- Not interest: ' + totalBorradoNotInterest + '\n' +
+      '- Total borradas: ' + totalFilasBorradas + '\n' +
+      'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
+      'Hojas de agente con filas borradas: ' + hojasConBorrado);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'limpiarMalMomentoYNotInterestMenu', err, {
+      hojasAgente: hojasAgente ? hojasAgente.length : 0,
+      filasCRM: lastCRM ? lastCRM - 1 : 0
+    }));
+  }
+}
+
+/**
+ * Mapea nombres de oficina del UI (FTD/RETE) a nombres internos (Oficina 1/Oficina 2).
+ */
+function oficinaMapaOficina(oficinaUI) {
+  var mapa = { 'FTD': 'Oficina 1', 'RETE': 'Oficina 2' };
+  return mapa[oficinaUI] || oficinaUI;
+}
+
+/**
+ * Wrapper: ejecuta limpiarConectadosMenu con una oficina específica.
+ * Llamado desde el HTML de SeleccionarOficina_LimpiarConectados.
+ */
+function limpiarConectadosConOficina(oficina) {
+  return limpiarConectadosMenu(oficina);
+}
+
+/**
+ * Obtiene resumen de una oficina para mostrar en el HTML de Limpiar Conectados.
+ * @param {string} oficinaInterna 'Oficina 1' o 'Oficina 2'
+ * @return {Object} { totalAgentes, totalConectados }
+ */
+function obtenerResumenOficinaConectados(oficinaInterna) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   var hojasAgente = obtenerHojasAgente_(ss);
-
-  // Acumular todos los cambios de CRM en memoria para escritura en lotes
-  var cambiosCRM = []; // { fila, valores: [...] }
+  var totalAgentes = 0;
+  var totalConectados = 0;
 
   for (var i = 0; i < hojasAgente.length; i++) {
     var hojaInfo = hojasAgente[i];
     var shAgente = hojaInfo.sheet;
+    var nombreHoja = shAgente.getName();
+    var idx = nombreHoja.lastIndexOf(' - ');
+    if (idx === -1) continue;
+    var ext = str_(nombreHoja.substring(idx + 3));
+    if (obtenerOficinaPorExtension(ext) !== oficinaInterna) continue;
+
+    totalAgentes++;
 
     var lastAg = shAgente.getLastRow();
     if (lastAg < PRIMERA_FILA_DATOS) continue;
 
-    // Leer columnas D (4 = CELULAR) a U (21 = COMENTARIOS):
-    // índice 0 = D (numero), índice 2 = F (Tipificacion), ..., índice 17 = U
     var datos = shAgente.getRange(
       PRIMERA_FILA_DATOS,
-      COL.CELULAR,
+      COL.TIPIFICACION,
       lastAg - PRIMERA_FILA_DATOS + 1,
-      21 - COL.CELULAR + 1
+      1
     ).getValues();
 
     for (var k = 0; k < datos.length; k++) {
-      var fila = datos[k];
-      var numero = normNumero(fila[0]); // columna D
-      if (!numero) {
-        totalSinNumero++;
-        continue;
-      }
-
-      var clienteCRM = mapaCRM[numero];
-      if (!clienteCRM) {
-        totalNoEncontrados++;
-        continue;
-      }
-
-      // Preparar valores columnas F (6) a U (21) = 16 columnas
-      var valores = [];
-      for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
-        var v = fila[c - COL.CELULAR];
-        valores.push(str_(v !== undefined ? v : ''));
-      }
-
-      cambiosCRM.push({ fila: clienteCRM.fila, valores: valores });
-      totalActualizados++;
+      var tipi = str_(datos[k][0]).toLowerCase();
+      if (tipi === 'conectado') totalConectados++;
     }
   }
 
-  // Escribir cambios en lotes, agrupando filas contiguas para minimizar llamadas API
-  if (cambiosCRM.length > 0) {
-    cambiosCRM.sort(function(a, b) { return a.fila - b.fila; });
-    var bloqueInicio = null;
-    var bloqueFin = null;
-    var bloqueValores = [];
-
-    for (var c = 0; c < cambiosCRM.length; c++) {
-      var fila = cambiosCRM[c].fila;
-      if (bloqueInicio === null) {
-        bloqueInicio = fila;
-        bloqueFin = fila;
-        bloqueValores = [cambiosCRM[c].valores];
-      } else if (fila === bloqueFin + 1) {
-        bloqueFin = fila;
-        bloqueValores.push(cambiosCRM[c].valores);
-      } else {
-        shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
-          .setValues(bloqueValores);
-        bloqueInicio = fila;
-        bloqueFin = fila;
-        bloqueValores = [cambiosCRM[c].valores];
-      }
-    }
-    // Escribir último bloque
-    if (bloqueInicio !== null) {
-      shCRM.getRange(bloqueInicio, COL.TIPIFICACION, bloqueFin - bloqueInicio + 1, bloqueValores[0].length)
-        .setValues(bloqueValores);
-    }
-  }
-
-  SpreadsheetApp.flush();
-
-  // Limpiar hojas de agentes: solo queda el encabezado en fila 1
-  var hojasVaciadas = 0;
-  var totalFilasBorradas = 0;
-  for (var a = 0; a < hojasAgente.length; a++) {
-    var shAgente = hojasAgente[a].sheet;
-    if (shAgente.getLastRow() > 1) {
-      var filas = shAgente.getLastRow() - 1;
-      shAgente.getRange(2, 1, filas, shAgente.getLastColumn()).clearContent();
-      totalFilasBorradas += filas;
-      hojasVaciadas++;
-    }
-  }
-  SpreadsheetApp.flush();
-
-  registrarAuditoria_(ss, 'FORZAR_ACTUALIZACION_DATOS', '', '', '',
-    'Actualizados en CRM: ' + totalActualizados + ', no encontrados en CRM: ' + totalNoEncontrados +
-    ', filas sin número: ' + totalSinNumero +
-    ', hojas de agente procesadas: ' + hojasAgente.length +
-    ', hojas limpiadas: ' + hojasVaciadas + ' (' + totalFilasBorradas + ' filas).');
-
-  ui.alert('Forzado actualización de datos completado.\n\n' +
-    'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
-    'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
-    'Filas sin número de teléfono: ' + totalSinNumero + '\n\n' +
-    'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
-    'Hojas de agentes limpiadas (solo encabezado): ' + hojasVaciadas + '\n' +
-    'Filas de datos borradas en hojas de agente: ' + totalFilasBorradas);
+  return {
+    totalAgentes: totalAgentes,
+    totalConectados: totalConectados
+  };
 }

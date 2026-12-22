@@ -44,7 +44,7 @@ Este proyecto es el **backend único** para MicroSIP. El cliente C++ de escritor
 
 La URL del web app desplegado se configura en `microsip.ini` de MicroSIP_MOD:
 ```ini
-crmWebAppUrl=https://script.google.com/macros/s/SCRIPT_ID_DE_ASCEND_CRM/exec
+crmWebAppUrl=https://script.google.com/macros/s/AKfycbzAdZhC97LbwyBql9i-0SrGW79YpADe8740Y_JyZhZvWAYg42y4iMzHXmmYEwIf8piV/exec
 ```
 
 Los dos proyectos son independientes; cualquier cambio en la lógica de Sheets se hace aquí y se despliega con `npm run push` / `npm run deploy`.

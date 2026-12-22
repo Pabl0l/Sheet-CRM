@@ -15,10 +15,23 @@
  */
 function distribuirMenu() {
   var ui = SpreadsheetApp.getUi();
-  var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
-    .setWidth(900)
-    .setHeight(600);
-  ui.showModalDialog(html, 'Distribuir a Agentes');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    // Limpiar oficina_residual de PropertiesService para no filtrar por oficina
+    // (Cargar clientes se ejecuta en ambas oficinas, no requiere selección)
+    var scriptProps = PropertiesService.getScriptProperties();
+    scriptProps.deleteProperty('oficina_para_accion');
+    scriptProps.deleteProperty('oficina_seleccionada');
+
+    var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
+      .setWidth(900)
+      .setHeight(600);
+    ui.showModalDialog(html, 'Distribuir a Agentes');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'distribuirMenu', err, {
+      archivoHTML: 'DistribuirAgentes.html'
+    }));
+  }
 }
 
 /**
@@ -88,20 +101,10 @@ function obtenerDatosDistribucionRapido_() {
   var last = shCRM.getLastRow();
   var clientesDisponibles = 0;
 
-  // Leer clientes disponibles desde ConfigAgentes (contador precalculado)
-  // en lugar de escanear todo el CRM.
+  // Leer clientes disponibles desde la hoja Datos (sección RESUMEN CRM)
+  // (fórmula nativa: COUNTIFS(CRM!F:F;"Nuevo";CRM!W:W;""))
   try {
-    var shConfig = getHojaConfigAgentes_(ss);
-    var lastCfg = shConfig.getLastRow();
-    if (lastCfg >= 2) {
-      var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 2).getValues();
-      for (var i = 0; i < datosCfg.length; i++) {
-        if (str_(datosCfg[i][0]) === 'TOTAL DISPONIBLE') {
-          clientesDisponibles = parseInt(str_(datosCfg[i][1]), 10) || 0;
-          break;
-        }
-      }
-    }
+    clientesDisponibles = leerResumenCRM_(ss, 'Clientes disponibles (Nuevo + sin asignar)');
   } catch (e) {
     // Si no se puede leer, queda en 0
   }
@@ -125,10 +128,20 @@ function ejecutarDistribucionServidor(config, equitativo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var ui = SpreadsheetApp.getUi();
 
+  // Leer oficina seleccionada (FTD o RETE) para filtrar agentes.
+  // Si no hay oficina seleccionada (ej. Cargar clientes), procesar todos los agentes de ambas oficinas.
+  var scriptProps = PropertiesService.getScriptProperties();
+  var oficinaSeleccionada = scriptProps.getProperty('oficina_para_accion');
+
   var agentes = obtenerAgentesDesdeHojas();
-  var agentesActivos = agentes.filter(function(a) { return a.tieneHoja; });
+  var agentesActivos = agentes.filter(function(a) {
+    if (!a.tieneHoja) return false;
+    if (!oficinaSeleccionada) return true; // Sin filtro de oficina: todos los agentes
+    var oficinaAgente = obtenerOficinaPorExtension(a.extension);
+    return oficinaAgente === oficinaSeleccionada;
+  });
   if (agentesActivos.length === 0) {
-    return { ok: false, error: 'No hay agentes activos para distribuir.' };
+    return { ok: false, error: 'No hay agentes activos de la oficina "' + oficinaSeleccionada + '" para distribuir.' };
   }
 
   var shCRM = getHojaCRM_(ss);
@@ -206,7 +219,6 @@ function ejecutarDistribucionServidor(config, equitativo) {
   // Ejecutar distribución (atómica y por lotes)
   try {
     var loteId = generarLoteID();
-    var oficina = 'Oficina 1';
     var BATCH_SIZE = 2000;
     var filasAsignaciones = [];
     var totalAsignados = 0;
@@ -214,6 +226,7 @@ function ejecutarDistribucionServidor(config, equitativo) {
 
     for (var a = 0; a < asignaciones.length; a++) {
       var ag = asignaciones[a].agente;
+      var oficina = obtenerOficinaPorExtension(ag.extension); // oficina de cada agente
       var shAgente = asegurarHojaAgente_(ss, ag.nombre, ag.extension);
 
       var filasAgente = [];
@@ -285,30 +298,24 @@ function ejecutarDistribucionServidor(config, equitativo) {
 
     SpreadsheetApp.flush();
 
-    // Actualizar caché incremental de conteos por agente (evita leer columna W de CRM)
-    try {
-      for (var a = 0; a < asignaciones.length; a++) {
-        var ag = asignaciones[a].agente;
-        var cant = asignaciones[a].clientes.length;
-        if (cant > 0) {
-          incrementarConteoAgenteCRM_(ag.extension, cant);
-        }
-      }
-    } catch (e) {}
+    var oficinaTexto = oficinaSeleccionada ? oficinaSeleccionada : 'todas las oficinas';
 
-    // Actualizar conteos de clientes por agente en ConfigAgentes (hoja oculta)
-    try { actualizarConteosAgentes(ss); } catch (e) {}
-
-    registrarLote_(ss, loteId, 'Distribución a agentes', total, totalAsignados, 0, 'Distribuido');
+    registrarLote_(ss, loteId, 'Distribución a agentes (' + oficinaTexto + ')', total, totalAsignados, 0, 'Distribuido');
     registrarAuditoria_(ss, 'DISTRIBUCION', loteId, 'asistente', '',
-      'Distribuidos ' + totalAsignados + ' clientes entre ' + agentesActivos.length + ' agentes.');
+      'Distribuidos ' + totalAsignados + ' clientes entre ' + agentesActivos.length + ' agente(s) de oficina ' + oficinaTexto + '.');
 
     return {
       ok: true,
-      mensaje: totalAsignados + ' cliente(s) asignado(s) entre ' + agentesActivos.length + ' agente(s).'
+      mensaje: totalAsignados + ' cliente(s) asignado(s) entre ' + agentesActivos.length + ' agente(s) de oficina ' + oficinaSeleccionada + '.'
     };
-  } catch (e) {
-    return { ok: false, error: 'Error en la distribución (sin cambios parciales): ' + e.toString() };
+  } catch (err) {
+    var msg = registrarErrorDetallado_(ss, 'ejecutarDistribucionServidor', err, {
+      totalClientesDisponibles: total,
+      agentesActivos: agentesActivos.length,
+      equitativo: equitativo
+    });
+    try { registrarAuditoria_(ss, 'ERROR_DISTRIBUCION', '', 'sistema', '', msg); } catch (e2) {}
+    return { ok: false, error: msg };
   }
 }
 
@@ -321,89 +328,95 @@ function ejecutarDistribucionServidor(config, equitativo) {
  */
 function deshacerDistribucionServidor() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var lastCRM = shCRM.getLastRow();
-  if (lastCRM < 2) {
-    return { ok: false, error: 'La hoja CRM no tiene clientes.' };
-  }
+  try {
+    var shCRM = getHojaCRM_(ss);
+    var lastCRM = shCRM.getLastRow();
+    if (lastCRM < 2) {
+      return { ok: false, error: 'La hoja CRM no tiene clientes.' };
+    }
 
-  var ucol = shCRM.getLastColumn();
-  var datosCRM = shCRM.getRange(2, 1, lastCRM - 1, ucol).getValues();
+    var ucol = shCRM.getLastColumn();
+    var datosCRM = shCRM.getRange(2, 1, lastCRM - 1, ucol).getValues();
 
-  // Mapa: numero normalizado -> fila en CRM
-  var mapaNumeroFila = {};
-  for (var i = 0; i < datosCRM.length; i++) {
-    var num = str_(datosCRM[i][COL_CRM.NUMERO - 1]);
-    if (num) mapaNumeroFila[num] = 2 + i;
-  }
+    // Mapa: numero normalizado -> fila en CRM
+    var mapaNumeroFila = {};
+    for (var i = 0; i < datosCRM.length; i++) {
+      var num = str_(datosCRM[i][COL_CRM.NUMERO - 1]);
+      if (num) mapaNumeroFila[num] = 2 + i;
+    }
 
-  var sheets = ss.getSheets();
-  var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+    var sheets = ss.getSheets();
+    var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
 
-  var totalDesvinculados = 0;
-  var filasWABorrar = []; // { fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO }
+    var totalDesvinculados = 0;
+    var filasWABorrar = []; // { fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO }
 
-  for (var s = 0; s < sheets.length; s++) {
-    var nombreHoja = sheets[s].getName();
-    if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+    for (var s = 0; s < sheets.length; s++) {
+      var nombreHoja = sheets[s].getName();
+      if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
 
-    var sh = sheets[s];
-    var last = sh.getLastRow();
-    if (last < 2) continue;
+      var sh = sheets[s];
+      var last = sh.getLastRow();
+      if (last < 2) continue;
 
-    var ucolAg = sh.getLastColumn();
-    var datos = sh.getRange(2, 1, last - 1, ucolAg).getValues();
+      var ucolAg = sh.getLastColumn();
+      var datos = sh.getRange(2, 1, last - 1, ucolAg).getValues();
 
-    var filasParaEliminar = [];
-    for (var i = 0; i < datos.length; i++) {
-      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]); // columna F
-      if (tipi.toLowerCase() === 'nuevo') {
-        var numero = str_(datos[i][COL_CRM.NUMERO - 1]); // columna D
-        if (numero) {
-          var filaCRM = mapaNumeroFila[numero];
-          if (filaCRM) {
-            filasWABorrar.push({ fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO });
+      var filasParaEliminar = [];
+      for (var i = 0; i < datos.length; i++) {
+        var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]); // columna F
+        if (tipi.toLowerCase() === 'nuevo') {
+          var numero = str_(datos[i][COL_CRM.NUMERO - 1]); // columna D
+          if (numero) {
+            var filaCRM = mapaNumeroFila[numero];
+            if (filaCRM) {
+              filasWABorrar.push({ fila: filaCRM, col: COL_CRM.ASESOR_ASIGNADO });
+            }
+          }
+          filasParaEliminar.push(i + 2); // fila real en la hoja del agente
+        }
+      }
+
+      // Eliminar filas de la hoja del agente reconstruyendo en memoria (1 escritura en lugar de N deleteRow)
+      if (filasParaEliminar.length > 0) {
+        var filasAEliminarSet = {};
+        for (var f = 0; f < filasParaEliminar.length; f++) {
+          filasAEliminarSet[filasParaEliminar[f]] = true;
+        }
+        var filasValidas = [];
+        for (var i = 0; i < datos.length; i++) {
+          var filaReal = i + 2;
+          if (!filasAEliminarSet[filaReal]) {
+            filasValidas.push(datos[i]);
           }
         }
-        filasParaEliminar.push(i + 2); // fila real en la hoja del agente
-      }
-    }
-
-    // Eliminar filas de la hoja del agente reconstruyendo en memoria (1 escritura en lugar de N deleteRow)
-    if (filasParaEliminar.length > 0) {
-      var filasAEliminarSet = {};
-      for (var f = 0; f < filasParaEliminar.length; f++) {
-        filasAEliminarSet[filasParaEliminar[f]] = true;
-      }
-      var filasValidas = [];
-      for (var i = 0; i < datos.length; i++) {
-        var filaReal = i + 2;
-        if (!filasAEliminarSet[filaReal]) {
-          filasValidas.push(datos[i]);
+        // Escribir filas válidas de una vez (encabezado se mantiene en fila 1)
+        sh.getRange(2, 1, sh.getLastRow() - 1, ucolAg).clearContent();
+        if (filasValidas.length > 0) {
+          sh.getRange(2, 1, filasValidas.length, filasValidas[0].length).setValues(filasValidas);
         }
+        totalDesvinculados += filasParaEliminar.length;
       }
-      // Escribir filas válidas de una vez (encabezado se mantiene en fila 1)
-      sh.getRange(2, 1, sh.getLastRow() - 1, ucolAg).clearContent();
-      if (filasValidas.length > 0) {
-        sh.getRange(2, 1, filasValidas.length, filasValidas[0].length).setValues(filasValidas);
+    }
+
+    // Borrar columna W en CRM para los clientes desvinculados
+    if (filasWABorrar.length > 0) {
+      for (var w = 0; w < filasWABorrar.length; w++) {
+        shCRM.getRange(filasWABorrar[w].fila, filasWABorrar[w].col).setValue('');
       }
-      totalDesvinculados += filasParaEliminar.length;
+      SpreadsheetApp.flush();
     }
+
+    return {
+      ok: true,
+      mensaje: totalDesvinculados + ' cliente(s) desvinculado(s) de las hojas de agentes.'
+    };
+  } catch (err) {
+    var msg = registrarErrorDetallado_(ss, 'deshacerDistribucionServidor', err, {
+      filasCRM: lastCRM ? lastCRM - 1 : 0,
+      totalDesvinculados: totalDesvinculados ? totalDesvinculados : 0
+    });
+    try { registrarAuditoria_(ss, 'ERROR_DESHACER_DISTRIBUCION', '', 'sistema', '', msg); } catch (e2) {}
+    return { ok: false, error: msg };
   }
-
-  // Borrar columna W en CRM para los clientes desvinculados
-  if (filasWABorrar.length > 0) {
-    for (var w = 0; w < filasWABorrar.length; w++) {
-      shCRM.getRange(filasWABorrar[w].fila, filasWABorrar[w].col).setValue('');
-    }
-    SpreadsheetApp.flush();
-  }
-
-  // Actualizar conteos de ConfigAgentes tras deshacer
-  try { actualizarConteosAgentes(ss); } catch (e) {}
-
-  return {
-    ok: true,
-    mensaje: totalDesvinculados + ' cliente(s) desvinculado(s) de las hojas de agentes.'
-  };
 }

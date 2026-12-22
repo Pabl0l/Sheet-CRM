@@ -71,7 +71,7 @@ Ascend Sheets CRM/
 7. En el archivo `microsip.ini` de **MicroSIP_MOD** (en la carpeta del ejecutable `microsip.exe`, sección `[Settings]`), edita la clave:
 
    ```
-   crmWebAppUrl=https://script.google.com/macros/s/TU_URL_AQUI/exec
+   crmWebAppUrl=https://script.google.com/macros/s/AKfycbzAdZhC97LbwyBql9i-0SrGW79YpADe8740Y_JyZhZvWAYg42y4iMzHXmmYEwIf8piV/exec
    ```
 
 8. Guarda el INI en codificación **UTF-16 LE con BOM**.

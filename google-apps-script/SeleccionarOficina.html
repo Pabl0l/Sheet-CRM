@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #ffffff;
+        color: #202124;
+        padding: 20px;
+        min-height: 220px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .container { max-width: 420px; width: 100%; }
+
+      h2 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #202124;
+        margin-bottom: 8px;
+      }
+
+      p {
+        font-size: 13px;
+        color: #5f6368;
+        margin-bottom: 20px;
+      }
+
+      .office-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        margin-bottom: 24px;
+      }
+
+      button.office {
+        flex: 1;
+        padding: 14px 16px;
+        border-radius: 6px;
+        border: 2px solid #dadce0;
+        background: #ffffff;
+        color: #202124;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+        font-family: inherit;
+      }
+      button.office:hover { border-color: #1a73e8; background: #f8f9fa; }
+      button.office.selected {
+        border-color: #4CAF50;
+        background: #e8f5e9;
+        color: #2e7d32;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      button {
+        padding: 10px 20px;
+        border-radius: 4px;
+        border: 1px solid #dadce0;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        background: #ffffff;
+        color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary {
+        background: #4CAF50;
+        color: #ffffff;
+        border-color: #4CAF50;
+      }
+      button.primary:hover { background: #43a047; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h2>Seleccionar Oficina</h2>
+      <p>¿Sobre qué oficina deseas aplicar esta acción?</p>
+
+      <div class="office-buttons">
+        <button class="office selected" id="btnFTD" onclick="seleccionarOficina('FTD')">FTD<br><span style="font-size:12px;font-weight:400;color:#5f6368">101 – 106</span></button>
+        <button class="office" id="btnRETE" onclick="seleccionarOficina('RETE')">RETE<br><span style="font-size:12px;font-weight:400;color:#5f6368">108 – 113</span></button>
+      </div>
+
+      <div class="actions">
+        <button onclick="google.script.host.close()">Cancelar</button>
+        <button class="primary" onclick="confirmarOficina()">Continuar</button>
+      </div>
+    </div>
+
+    <script>
+      var oficinaSeleccionada = 'FTD';
+
+      function seleccionarOficina(oficina) {
+        oficinaSeleccionada = oficina;
+        var btnFTD = document.getElementById('btnFTD');
+        var btnRETE = document.getElementById('btnRETE');
+        if (oficina === 'FTD') {
+          btnFTD.classList.add('selected');
+          btnRETE.classList.remove('selected');
+        } else {
+          btnRETE.classList.add('selected');
+          btnFTD.classList.remove('selected');
+        }
+      }
+
+      function confirmarOficina() {
+        google.script.run.withSuccessHandler(function() {
+          google.script.host.close();
+        }).guardarOficinaSeleccionada(oficinaSeleccionada);
+      }
+    </script>
+  </body>
+</html>

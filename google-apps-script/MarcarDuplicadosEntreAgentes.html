@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 500px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .container { max-width: 900px; width: 100%; }
+
+      .header { margin-bottom: 24px; }
+
+      .header h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #202124;
+        margin-bottom: 6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+      /* Summary cards */
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+      }
+      .summary-card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        padding: 16px;
+        text-align: center;
+      }
+      .summary-card .value { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+      .summary-card .label { font-size: 11px; color: #5f6368; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+      .summary-card.primary { border-top: 2px solid #4CAF50; }
+      .summary-card.value-green { color: #2e7d32; }
+      .summary-card.value-red { color: #c62828; }
+
+      /* Table */
+      .table-wrap {
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        background: #ffffff;
+        overflow: hidden;
+        margin-bottom: 24px;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th {
+        background: #f8f9fa;
+        color: #5f6368;
+        font-weight: 600;
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid #dadce0;
+        white-space: nowrap;
+      }
+      td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
+      tr:last-child td { border-bottom: none; }
+      tr:hover td { background: #e8f0fe; }
+
+      .badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        text-transform: uppercase;
+      }
+      .badge-verde { background: #e8f5e9; color: #2e7d32; }
+      .badge-rojo { background: #ffebee; color: #c62828; }
+
+      /* Empty state */
+      .empty-state {
+        text-align: center;
+        padding: 40px;
+        color: #5f6368;
+      }
+      .empty-state b { color: #4CAF50; }
+
+      /* Actions */
+      .actions {
+        display: flex;
+        gap: 10px;
+        justify-content: flex-start;
+        margin-top: 8px;
+      }
+
+      button {
+        padding: 10px 20px;
+        border-radius: 4px;
+        border: 1px solid #dadce0;
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        font-family: inherit;
+        background: #ffffff;
+        color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary {
+        background: #4CAF50;
+        color: #ffffff;
+        border-color: #4CAF50;
+      }
+      button.primary:hover { background: #43a047; }
+      button.secondary { background: #ffffff; color: #202124; }
+
+      /* Messages */
+      #divMensaje {
+        margin-top: 16px;
+        padding: 14px 18px;
+        border-radius: 6px;
+        font-size: 13px;
+        display: none;
+        border: 1px solid transparent;
+        animation: slideIn 0.3s ease;
+      }
+      .exito { background: #e8f5e9; border-color: #4CAF50; color: #2e7d32; }
+      .error { background: #ffebee; border-color: #f44336; color: #c62828; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .oculto { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          Marcar duplicados entre agentes
+        </h1>
+        <p>Marca duplicados de teléfono entre hojas de agentes. El más importante se pone <b style="color:#2e7d32">verde</b>, los demás <b style="color:#c62828">rojo</b> y se mueven al final de su hoja.</p>
+      </div>
+
+      <div id="divMensaje"></div>
+
+      <div id="divResultado" class="oculto">
+        <div class="summary-grid">
+          <div class="summary-card primary">
+            <div class="value" id="valHojas">0</div>
+            <div class="label">Hojas de agente</div>
+          </div>
+          <div class="summary-card">
+            <div class="value" id="valTelefonos">0</div>
+            <div class="label">Teléfonos leídos</div>
+          </div>
+          <div class="summary-card">
+            <div class="value" id="valGrupos">0</div>
+            <div class="label">Grupos de duplicados</div>
+          </div>
+          <div class="summary-card value-green">
+            <div class="value" id="valVerde">0</div>
+            <div class="label">Marcados verde (importante)</div>
+          </div>
+          <div class="summary-card value-red">
+            <div class="value" id="valRojo">0</div>
+            <div class="label">Marcados rojo (menos importante)</div>
+          </div>
+          <div class="summary-card">
+            <div class="value" id="valMovidos">0</div>
+            <div class="label">Filas movidas al final</div>
+          </div>
+        </div>
+
+        <div id="divTabla">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 160px;">Teléfono</th>
+                  <th style="width: 100px;">Grupos</th>
+                  <th>Detalle de hojas</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyDuplicados"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="divEmpty" class="empty-state">
+          <p><b>✅ No hay duplicados.</b><br>Ningún teléfono se repite entre hojas de agentes.</p>
+        </div>
+
+        <div class="actions">
+          <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+        </div>
+      </div>
+
+      <div id="divCargando">
+        <div style="text-align: center; padding: 40px; color: #5f6368;">
+          <div style="width: 32px; height: 32px; border: 4px solid #e0e0e0; border-top: 4px solid #4CAF50; border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 12px auto;"></div>
+          <div>Procesando duplicados...</div>
+        </div>
+      </div>
+
+      <style>
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      </style>
+    </div>
+
+    <script>
+      function init() {
+        google.script.run.withSuccessHandler(function(json) {
+          if (json) {
+            var r = JSON.parse(json);
+            renderizar(r);
+          } else {
+            document.getElementById('divCargando').innerHTML = '<p style="text-align:center;color:#5f6368;padding:40px;">No se pudieron cargar los resultados.</p>';
+          }
+        }).obtenerMarcarDuplicadosJSON();
+      }
+
+      function renderizar(r) {
+        document.getElementById('divCargando').style.display = 'none';
+        document.getElementById('divResultado').classList.remove('oculto');
+
+        document.getElementById('valHojas').textContent = r.totalHojas;
+        document.getElementById('valTelefonos').textContent = r.totalTelefonos;
+        document.getElementById('valGrupos').textContent = r.totalGrupos;
+        document.getElementById('valVerde').textContent = r.totalMarcadosVerde;
+        document.getElementById('valRojo').textContent = r.totalMarcadosRojo;
+        document.getElementById('valMovidos').textContent = r.totalMovidos;
+
+        var tbody = document.getElementById('tbodyDuplicados');
+        var divEmpty = document.getElementById('divEmpty');
+        var divTabla = document.getElementById('divTabla');
+
+        tbody.innerHTML = '';
+
+        if (!r.grupos || r.grupos.length === 0) {
+          divTabla.classList.add('oculto');
+          divEmpty.classList.remove('oculto');
+          return;
+        }
+
+        divTabla.classList.remove('oculto');
+        divEmpty.classList.add('oculto');
+
+        r.grupos.forEach(function(g) {
+          var tr = document.createElement('tr');
+          var hojasTexto = g.hojas.map(function(h) {
+            return h.hoja + ' (' + h.extension + ')';
+          }).join(', ');
+
+          // Primera hoja = verde, resto = rojo
+          var primera = g.hojas[0];
+          var resto = g.hojas.slice(1);
+
+          var detalle = '<b style="color:#2e7d32">▶ ' + escapeHtml(primera.hoja) + ' (' + primera.extension + '): VERDE (más importante)</b>';
+          if (resto.length > 0) {
+            detalle += ' | <b style="color:#c62828">▼ ' + resto.map(function(h) {
+              return h.hoja + ' (' + h.extension + ')';
+            }).join(', ') + ': ROJO (mover al final)</b>';
+          }
+
+          tr.innerHTML =
+            '<td>' + escapeHtml(g.numero) + '</td>' +
+            '<td><span class="badge badge-rojo">' + g.count + ' hojas</span></td>' +
+            '<td>' + escapeHtml(detalle) + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    </script>
+  </body>
+</html>

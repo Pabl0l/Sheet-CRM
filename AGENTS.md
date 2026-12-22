@@ -189,8 +189,10 @@ La Web App está en `google-apps-script/WebAppMicroSIP.gs` y expone dos endpoint
 El cliente MicroSIP (`Microsip_MOD`) se conecta a este web app mediante la clave `crmWebAppUrl` en su `microsip.ini` (junto al ejecutable, UTF-16 LE con BOM):
 
 ```ini
-crmWebAppUrl=https://script.google.com/macros/s/SCRIPT_ID_DE_ASCEND_CRM/exec
+crmWebAppUrl=https://script.google.com/macros/s/AKfycbzAdZhC97LbwyBql9i-0SrGW79YpADe8740Y_JyZhZvWAYg42y4iMzHXmmYEwIf8piV/exec
 ```
+
+**Implementación vigente:** `AKfycbzAdZhC97LbwyBql9i-0SrGW79YpADe8740Y_JyZhZvWAYg42y4iMzHXmmYEwIf8piV` (versión `@16`), con acceso **"Cualquier usuario"**. Si algún día se crea una implementación nueva, hay que volver a ponerla en acceso público o MicroSIP recibirá la página de login de Google y fallará con `Invalid response from CRM server`.
 
 No se modifica ningún archivo C++ de Microsip_MOD para usar este web app; el contrato JSON que envía el cliente es compatible con los endpoints de `WebAppMicroSIP.gs`.
 
@@ -203,17 +205,24 @@ npm run push
 # 2. Desplegar como Web App
 npm run deploy
 
-# 3. Copiar la URL /exec resultante y pegarla en %APPDATA%\microsip.ini
-#    clave: crmWebAppUrl=https://script.google.com/macros/s/SCRIPT_ID/exec
-#    Codificación: UTF-16 LE con BOM
+# 3. Verificar que la implementación quedó en acceso "Cualquier usuario"
+#    (Implementar -> Administrar implementaciones -> lapiz -> Quien tiene acceso)
+#    Si NO se cambia la URL, no hace falta tocar microsip.ini.
+#    Si se genera una URL nueva, pegarla en los microsip.ini (UTF-16 LE con BOM).
 ```
 
 ### Configuración en MicroSIP
 
-Archivo: `%APPDATA%\microsip.ini`
+Archivos (ambos deben tener la misma URL; codificación UTF-16 LE con BOM):
+- `C:\Users\Usuario\Desktop\Microsip_MOD\microsip.ini`
+- `C:\Users\Usuario\Desktop\Microsip_MOD\MicroSIP-3.22.16-src\Release\microsip.ini` (el que lee el ejecutable)
+
 ```ini
-crmWebAppUrl=https://script.google.com/macros/s/1S10KCI87CcrCzy9tMxH4HcWGbCpwG_ERNgzcq7KzfVdcMV1M4xU8Ip1w/exec
+crmWebAppUrl=https://script.google.com/macros/s/AKfycbzAdZhC97LbwyBql9i-0SrGW79YpADe8740Y_JyZhZvWAYg42y4iMzHXmmYEwIf8piV/exec
 ```
+
+> Nota: `%APPDATA%\microsip.ini` **no existe** en esta máquina; la configuración real está junto al ejecutable.
+> Además, `settings.h` define `CRM_WEB_APP_URL_FORZADO` con esta misma URL, que tiene prioridad sobre el INI.
 
 ---
 

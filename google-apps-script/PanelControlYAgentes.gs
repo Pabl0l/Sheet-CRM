@@ -17,10 +17,17 @@
 
 function configurarAgentesMenu() {
   var ui = SpreadsheetApp.getUi();
-  var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
-    .setWidth(750)
-    .setHeight(520);
-  ui.showModalDialog(html, 'Configurar Agentes');
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
+      .setWidth(750)
+      .setHeight(520);
+    ui.showModalDialog(html, 'Configurar Agentes');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'configurarAgentesMenu', err, {
+      archivoHTML: 'DistribuirAgentes.html'
+    }));
+  }
 }
 
 /**
@@ -31,9 +38,35 @@ function configurarAgentesMenu() {
  */
 function obtenerAgentesDesdeHojas() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shConfig = getHojaConfigAgentes_(ss);
+  var lastCfg = shConfig.getLastRow();
 
-  // 1. Detectar agentes desde hojas existentes (formato "Nombre - Extensión")
-  //    Reusa obtenerHojasAgente_ de HojasAgentes.gs para evitar duplicación de lógica.
+  // Si ConfigAgentes tiene datos, leer de ahí (fórmulas CONTAR.SI pre-cargadas)
+  // Esto evita leer columna W del CRM (44k filas) en cada llamada
+  if (lastCfg >= 2) {
+    var agentesCfg = obtenerAgentesDesdeConfigAgentes_();
+    // Agregar objeto sheet para compatibilidad con código existente
+    var hojasConExtension = {};
+    var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+    var sheets = ss.getSheets();
+    for (var s = 0; s < sheets.length; s++) {
+      var nombreHoja = sheets[s].getName();
+      if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+      var idx = nombreHoja.lastIndexOf(' - ');
+      if (idx !== -1) {
+        var ext = str_(nombreHoja.substring(idx + 3));
+        if (ext) hojasConExtension[ext] = sheets[s];
+      }
+    }
+    for (var a = 0; a < agentesCfg.length; a++) {
+      var ext = agentesCfg[a].extension;
+      agentesCfg[a].sheet = hojasConExtension[ext] || null;
+    }
+    return agentesCfg;
+  }
+
+  // FALLBACK: ConfigAgentes está vacía, leer de hojas + columna W del CRM
+  // (solo se usa la primera vez para poblar ConfigAgentes)
   var hojasAgente = obtenerHojasAgente_(ss);
   var mapaHojas = {};
   for (var i = 0; i < hojasAgente.length; i++) {
@@ -57,132 +90,41 @@ function obtenerAgentesDesdeHojas() {
     };
   }
 
-  // 2. Leer conteos desde columna W de CRM (una sola columna, rápido)
-  //    Contamos tanto por extensión como por nombre base, ya que en W puede
-  //    venir "Jhon Miller - 103" o solo "Jhon Miller".
+  // Leer conteos desde columna W de CRM
   var conteosPorExt = {};
-  var conteosPorNombreBase = {};
   var shCRM = getHojaCRM_(ss);
   var lastCRM = shCRM.getLastRow();
-  var colW = [];
   if (lastCRM >= 2) {
-    colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
+    var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
     for (var i = 0; i < colW.length; i++) {
       var asesor = str_(colW[i][0]);
       if (!asesor) continue;
       var claveNorm = normalizarClaveAgente(asesor);
       var parsed = parseNombreExtension(claveNorm);
       var ext = str_(parsed.extension);
-      var nombreBase = str_(parsed.nombre).toUpperCase();
       if (ext) {
         conteosPorExt[ext] = (conteosPorExt[ext] || 0) + 1;
       }
-      if (nombreBase) {
-        conteosPorNombreBase[nombreBase] = (conteosPorNombreBase[nombreBase] || 0) + 1;
-      }
     }
   }
 
-  // 3. Guardar conteos en ConfigAgentes (hoja oculta) para referencia futura
-  try {
-    var shConfig = getHojaConfigAgentes_(ss);
-    var lastCfg = shConfig.getLastRow();
-    if (lastCfg >= 2) {
-      var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 6).getValues();
-      var updates = [];
-      for (var i = 0; i < datosCfg.length; i++) {
-        var ext = str_(datosCfg[i][1]); // columna B = Extensión
-        // Primero buscar por extensión directa
-        var conteo = conteosPorExt[ext];
-        // Si no hay, buscar por nombre base del agente en ConfigAgentes
-        if (conteo === undefined || conteo === null) {
-          var nombreCfg = str_(datosCfg[i][0]).toUpperCase();
-          conteo = conteosPorNombreBase[nombreCfg] || 0;
-        } else {
-          conteo = conteo || 0;
-        }
-        // Columna F (índice 5) = Clientes CRM
-        if (str_(datosCfg[i][5]) !== String(conteo)) {
-          updates.push({ fila: 2 + i, valor: conteo });
-        }
-      }
-      for (var u = 0; u < updates.length; u++) {
-        shConfig.getRange(updates[u].fila, 6).setValue(updates[u].valor);
-      }
-      if (updates.length > 0) SpreadsheetApp.flush();
-    }
-  } catch (e) {}
-
-  // 4. Detectar agentes que están en columna W de CRM pero no tienen hoja propia
-  var nombresEnCRM = {};
-  if (lastCRM >= 2) {
-    for (var i = 0; i < colW.length; i++) {
-      var asesor = str_(colW[i][0]);
-      if (asesor) {
-        var claveNorm = normalizarClaveAgente(asesor);
-        if (!nombresEnCRM[claveNorm]) {
-          nombresEnCRM[claveNorm] = asesor;
-        }
-      }
-    }
-  }
-
-  // Índice de nombres de hoja por nombre base (sin extensión, normalizado)
-  var nombresBaseHojas = {};
-  for (var claveNorm in mapaHojas) {
-    var parsed = parseNombreExtension(claveNorm);
-    if (parsed.nombre) {
-      nombresBaseHojas[str_(parsed.nombre).toUpperCase()] = true;
-    }
-  }
-
-  // Agregar agentes que están en CRM pero no tienen hoja propia
-  for (var claveNorm in nombresEnCRM) {
-    var valorCRM = nombresEnCRM[claveNorm];
-    var parsedCRM = parseNombreExtension(claveNorm);
-    var nombreBaseCRM = str_(parsedCRM.nombre).toUpperCase();
-
-    if (nombresBaseHojas[nombreBaseCRM]) {
-      continue;
-    }
-
-    var idx = valorCRM.lastIndexOf(' - ');
-    var nombreOriginal = idx !== -1 ? str_(valorCRM.substring(0, idx)) : valorCRM;
-    var extOriginal = idx !== -1 ? str_(valorCRM.substring(idx + 3)) : '';
-
-    mapaHojas[claveNorm] = {
-      nombre: nombreOriginal,
-      extension: extOriginal,
-      nombreExtOriginal: valorCRM,
-      tieneHoja: false
-    };
-  }
-
-  // 5. Construir lista final
+  // Construir lista final
   var agentes = [];
   for (var claveNorm in mapaHojas) {
     var a = mapaHojas[claveNorm];
-    var config = obtenerConfigAgente_(a.extension);
-    var capacidad = config && config.capacidad !== undefined ? config.capacidad : 50;
-    var activo = a.tieneHoja === true;
-
-    // Buscar conteo: primero por extensión directa, luego por nombre base
-    var clientesContados = conteosPorExt[a.extension];
-    if (clientesContados === undefined || clientesContados === null) {
-      var nombreBaseAgente = str_(a.nombre).toUpperCase();
-      clientesContados = conteosPorNombreBase[nombreBaseAgente] || 0;
-    } else {
-      clientesContados = clientesContados || 0;
-    }
+    var clientesContados = conteosPorExt[a.extension] || 0;
 
     agentes.push({
       nombre: toTitleCase(a.nombre),
       extension: a.extension,
       nombreExt: a.nombreExtOriginal,
+      oficina: obtenerOficinaPorExtension(a.extension),
+      hojaDestino: a.nombreExtOriginal,
       clientesCRM: clientesContados,
       tieneHoja: a.tieneHoja,
-      capacidad: parseInt(capacidad, 10) || 50,
-      activo: activo === true || activo === 'true' || activo === '1'
+      sheet: a.sheet,
+      capacidad: 50,
+      activo: a.tieneHoja === true
     });
   }
 
@@ -214,17 +156,33 @@ function obtenerAgentesDesdeConfigAgentes_() {
     }
   }
 
-  var datos = shConfig.getRange(2, 1, last - 1, 7).getValues();
+  var datos = shConfig.getRange(2, 1, last - 1, 17).getValues();
   var agentes = [];
 
   for (var i = 0; i < datos.length; i++) {
     var nombre = str_(datos[i][0]);   // columna A = Nombre
     var extension = str_(datos[i][1]); // columna B = Extensión
-    var activoStr = str_(datos[i][4]); // columna E = Activo ('Sí'/'No')
-    var clientesCRM = parseInt(str_(datos[i][5]), 10) || 0; // columna F = Clientes CRM
+    var oficina = str_(datos[i][2]);   // columna C = Oficina
+    var hojaDestino = str_(datos[i][3]); // columna D = Hoja Destino
+    var capacidad = parseInt(str_(datos[i][4]), 10) || 50; // columna E = Capacidad Máx
+    var activoStr = str_(datos[i][5]); // columna F = Activo ('Sí'/'No')
+    var clientesCRM = parseInt(str_(datos[i][6]), 10) || 0; // columna G = Clientes CRM (fórmula)
+    // Estados: columnas G-M (índices 6-12) = fórmulas de conteo por estado (7 estados, SIN Followup)
+    var estados = {};
+    var estadosNombres = ['Nuevo', 'Conectado', 'En curso', 'Abierto', 'Mal momento', 'Not interest', 'Perfilado'];
+    for (var s = 0; s < estadosNombres.length; s++) {
+      estados[estadosNombres[s]] = parseInt(str_(datos[i][6 + s]), 10) || 0;
+    }
+    // Países: columnas N-Q (índices 13-16) = fórmulas de conteo por país
+    var paises = {};
+    var paisesNombres = ['Perú', 'México', 'Chile', 'Otros'];
+    for (var p = 0; p < paisesNombres.length; p++) {
+      paises[paisesNombres[p]] = parseInt(str_(datos[i][13 + p]), 10) || 0;
+    }
 
     if (!nombre && !extension) continue;
     if (nombre === 'TOTAL DISPONIBLE') continue;
+    if (nombre === 'TOTAL') continue;
 
     // tieneHoja se determina por existencia real de la hoja "Nombre - Extensión",
     // no por la columna E de ConfigAgentes (que puede estar desactualizada).
@@ -234,10 +192,13 @@ function obtenerAgentesDesdeConfigAgentes_() {
       nombre: toTitleCase(nombre),
       extension: extension,
       nombreExt: nombre + ' - ' + extension,
+      oficina: oficina,
+      hojaDestino: hojaDestino,
       clientesCRM: clientesCRM,
+      paises: paises,
       tieneHoja: tieneHoja,
       activo: tieneHoja,
-      capacidad: 50
+      capacidad: capacidad
     });
   }
 
@@ -257,26 +218,47 @@ function contarClientesCRMporAgente(nombreExtension) {
 }
 
 function contarClientesCRMporAgente_(ss, nombreExtension) {
+  // Primero intentar leer de ConfigAgentes (fórmula CONTAR.SI pre-cargada)
+  var shConfig = getHojaConfigAgentes_(ss);
+  var lastCfg = shConfig.getLastRow();
+  if (lastCfg >= 2) {
+    var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 2).getValues(); // A=Nombre, B=Extensión
+    var parsed = parseNombreExtension(nombreExtension);
+    var extBuscar = str_(parsed.extension);
+    var nombreBuscar = str_(parsed.nombre).toUpperCase();
+    
+    for (var i = 0; i < datosCfg.length; i++) {
+      var extCfg = str_(datosCfg[i][1]);
+      var nombreCfg = str_(datosCfg[i][0]).toUpperCase();
+      // Buscar por extensión directa o por nombre base
+      if (extCfg === extBuscar || nombreCfg === nombreBuscar) {
+        var conteo = parseInt(str_(datosCfg[i][5]), 10) || 0; // columna F = Clientes CRM (fórmula)
+        if (conteo > 0) return conteo;
+      }
+    }
+  }
+  
+  // Fallback: leer columna W del CRM (método lento, solo si ConfigAgentes no tiene el dato)
   var shCRM = getHojaCRM_(ss);
   var last = shCRM.getLastRow();
   if (last < 2) return 0;
-
-  var ucol = shCRM.getLastColumn();
-  var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+  var claveNorm = normalizarClaveAgente(nombreExtension);
   var conteo = 0;
-
-  for (var i = 0; i < datos.length; i++) {
-    var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
-    if (normalizarClaveAgente(asesor) === normalizarClaveAgente(nombreExtension)) conteo++;
+  var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
+  for (var i = 0; i < colW.length; i++) {
+    var asesor = str_(colW[i][0]);
+    if (!asesor) continue;
+    if (normalizarClaveAgente(asesor) === claveNorm) conteo++;
   }
   return conteo;
 }
 
 /**
- * Actualiza ConfigAgentes sincronizándola con la columna W del CRM.
- * - Si ConfigAgentes está vacía, la pueble UNA VEZ usando obtenerAgentesDesdeHojas()
+ * Actualiza ConfigAgentes sincronizándola con la columna W del CRM y conteos por país.
+ * - Si ConfigAgentes está vacía, la puebla UNA VEZ usando obtenerAgentesDesdeHojas()
  *   (detecta agentes tanto de hojas "Nombre - Extensión" como de columna W del CRM).
- * - Si ConfigAgentes ya tiene datos, actualiza columna G (Clientes CRM) y F (Activo).
+ * - Si ConfigAgentes ya tiene datos, actualiza columnas A-F (datos estáticos).
+ *   Las columnas G-R son fórmulas CONTAR.SI/CONTAR.SI.CONJUNTO y NO se sobrescriben.
  * Se llama después de importar, distribuir, en onOpen y al abrir Distribuir a agentes.
  */
 function actualizarConteosAgentes(ss) {
@@ -285,9 +267,11 @@ function actualizarConteosAgentes(ss) {
 
   // Asegurar encabezados si la hoja está completamente vacía
   if (lastCfg < 1 || shConfig.getRange(1, 1, 1, 7).getValues()[0].every(function(h) { return str_(h) === ''; })) {
-    shConfig.getRange(1, 1, 1, 7).setValues([[
-      'Nombre', 'Extensión', 'Oficina', 'Hoja Destino', 'Capacidad Máx', 'Activo', 'Clientes CRM'
-    ]]);
+    shConfig.getRange(1, 1, 1, ENCABEZADOS_CONFIG_AGENTES.length).setValues([ENCABEZADOS_CONFIG_AGENTES]);
+    shConfig.getRange(1, 1, 1, ENCABEZADOS_CONFIG_AGENTES.length)
+      .setFontWeight('bold')
+      .setBackground('#f1f3f4')
+      .setHorizontalAlignment('center');
     lastCfg = 1;
   }
 
@@ -298,24 +282,44 @@ function actualizarConteosAgentes(ss) {
     for (var a = 0; a < agentesDesdeHojas.length; a++) {
       var ag = agentesDesdeHojas[a];
       var ext = str_(ag.extension);
+      var oficina = ag.oficina || obtenerOficinaPorExtension(ext);
       filasNuevas.push([
         ag.nombre,                          // A Nombre (Title Case)
-        ext,                                // B Extensión (puede estar vacía para agentes virtuales)
-        'Oficina 1',                        // C Oficina
+        ext,                                // B Extensión
+        oficina,                            // C Oficina
         ext ? (ag.nombre + ' - ' + ext) : ag.nombre, // D Hoja Destino
-        50,                                 // E Capacidad Máx
-        ag.tieneHoja ? 'Sí' : 'No',         // F Activo
-        ag.clientesCRM || 0                 // G Clientes CRM
+        ag.tieneHoja ? 'Sí' : 'No',         // E Activo
+        '',                                 // F Clientes CRM (fórmula se agrega abajo)
+        '', '', '', '', '', '', '', '', '', '', '' // G-Q fórmulas (11 columnas: 7 estados + 4 países)
       ]);
     }
     if (filasNuevas.length > 0) {
-      shConfig.getRange(2, 1, filasNuevas.length, 7).setValues(filasNuevas);
+      shConfig.getRange(2, 1, filasNuevas.length, ENCABEZADOS_CONFIG_AGENTES.length).setValues(filasNuevas);
+      // Ahora agregar fórmulas en G-R para las nuevas filas
+      var ultimaFila = shConfig.getLastRow();
+      for (var r = 2; r <= ultimaFila; r++) {
+        // Saltar fila de TOTAL si existe
+        var etiqueta = str_(shConfig.getRange(r, 1).getValue());
+        if (etiqueta === 'TOTAL') continue;
+        agregarFormulasFilaConfigAgentes_(shConfig, r);
+      }
+      // Agregar fila de TOTAL al final si no existe
+      var tieneTotal = false;
+      for (var r = 2; r <= ultimaFila; r++) {
+        if (str_(shConfig.getRange(r, 1).getValue()) === 'TOTAL') { tieneTotal = true; break; }
+      }
+      if (!tieneTotal) {
+        var filaTotal = agregarFilaTotalConfigAgentes_(shConfig, ultimaFila);
+      }
+      // Asegurar que existe la hoja Datos con RESUMEN CRM
+      getHojaDatos_(shConfig.getParent());
       SpreadsheetApp.flush();
     }
     return; // Ya poblada, salir
   }
 
-  // CASO CON DATOS: actualizar conteos y activo de filas existentes
+  // CASO CON DATOS: actualizar SOLO columnas A-F (datos estáticos).
+  // Columnas G-W son fórmulas y NO se tocan.
   var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 6).getValues();
 
   // Índice de extensiones ya en ConfigAgentes
@@ -339,59 +343,37 @@ function actualizarConteosAgentes(ss) {
     }
   }
 
-  // Usar caché de conteos en PropertiesService (inicializado perezoso desde columna W del CRM)
-  inicializarConteosAgentesCRM_(ss);
-  var conteosPorExt = {};
-  var conteosPorNombreBase = {};
-
-  // Reconstruir conteos desde el caché para las extensiones en ConfigAgentes
-  for (var i = 0; i < datosCfg.length; i++) {
-    var ext = str_(datosCfg[i][1]);
-    if (ext) {
-      var c = obtenerConteoAgenteCRM_(ext);
-      if (c > 0) conteosPorExt[ext] = c;
-    }
-  }
-
-  // Actualizar filas existentes de ConfigAgentes (conteos y activo)
+  // Actualizar filas existentes de ConfigAgentes (solo A-F)
   var cambios = [];
   for (var i = 0; i < datosCfg.length; i++) {
     var ext = str_(datosCfg[i][1]); // columna B = Extensión
     var nombreCfg = str_(datosCfg[i][0]).toUpperCase(); // columna A = Nombre
-    // Primero buscar por extensión directa desde el caché
-    var conteo = null;
-    if (conteosPorExt[ext] !== undefined && conteosPorExt[ext] !== null) {
-      conteo = conteosPorExt[ext];
+    var oficinaCfg = str_(datosCfg[i][2]); // columna C = Oficina
+
+    // Determinar oficina correcta si no está definida
+    if (!oficinaCfg) {
+      oficinaCfg = obtenerOficinaPorExtension(ext);
     }
-    // Si no se encontró al agente en el caché, NO sobrescribir la columna "Clientes CRM"
-    if (conteo === null) {
-      // Solo actualizar la columna Activo (Sí/No) según existencia de hoja
-      var tieneHoja = hojasConExtension[ext] === true;
-      var activoValor = tieneHoja ? 'Sí' : 'No';
-      if (str_(datosCfg[i][4]) !== activoValor) {
-        cambios.push({ fila: 2 + i, col: 5, valor: activoValor });
-      }
-      continue;
-    }
-    conteo = conteo || 0;
+
     var tieneHoja = hojasConExtension[ext] === true;
     var activoValor = tieneHoja ? 'Sí' : 'No';
 
-    if (str_(datosCfg[i][5]) !== String(conteo)) {
-      cambios.push({ fila: 2 + i, col: 6, valor: conteo });
+    // Columna C (índice 3) = Oficina
+    if (str_(datosCfg[i][2]) !== oficinaCfg) {
+      cambios.push({ fila: 2 + i, col: 3, valor: oficinaCfg });
     }
-    if (str_(datosCfg[i][4]) !== activoValor) {
-      cambios.push({ fila: 2 + i, col: 5, valor: activoValor });
+
+    // Columna F (índice 6, 0-based = columna 6) = Activo
+    if (str_(datosCfg[i][5]) !== activoValor) {
+      cambios.push({ fila: 2 + i, col: 6, valor: activoValor });
     }
   }
 
   // Agregar agentes nuevos que aparecen en columna W pero no están en ConfigAgentes
-  // (solo los que tienen extensión, para poder distribuir).
   var shCRM = getHojaCRM_(ss);
   var lastCRM = shCRM.getLastRow();
   var nombresEnW = {};
   if (lastCRM >= 2) {
-    // Leer solo columna W para detectar extensiones nuevas (una sola columna, rápido)
     var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
     for (var i = 0; i < colW.length; i++) {
       var asesor = str_(colW[i][0]);
@@ -410,19 +392,20 @@ function actualizarConteosAgentes(ss) {
   var filasNuevas2 = [];
   for (var ext in nombresEnW) {
     var info = nombresEnW[ext];
+    var oficina = obtenerOficinaPorExtension(ext);
     filasNuevas2.push([
       toTitleCase(info.nombre),
       ext,
-      'Oficina 1',
+      oficina,
       info.nombre + ' - ' + ext,
+      50,
       hojasConExtension[ext] ? 'Sí' : 'No',
-      conteosPorExt[ext] || 0
+      '', '', '', '', '', '', '', '', '', '', '' // G-Q fórmulas (11 columnas)
     ]);
   }
 
   // Escribir cambios de celdas existentes en lote (setValues, no setValue individual)
   if (cambios.length > 0) {
-    // Agrupar cambios por fila para escribir en lote
     var cambiosPorFila = {};
     for (var c = 0; c < cambios.length; c++) {
       var fila = cambios[c].fila;
@@ -437,60 +420,39 @@ function actualizarConteosAgentes(ss) {
       var colInicio = cols[0];
       var colFin = cols[cols.length - 1];
       var nCols = colFin - colInicio + 1;
-      var valores = [];
-      for (var r = 0; r < 1; r++) {
-        var filaVal = [];
-        for (var cc = colInicio; cc <= colFin; cc++) {
-          filaVal.push(celdas[cc] !== undefined ? celdas[cc] : '');
-        }
-        valores.push(filaVal);
+      var filaVal = [];
+      for (var cc = colInicio; cc <= colFin; cc++) {
+        filaVal.push(celdas[cc] !== undefined ? celdas[cc] : '');
       }
-      shConfig.getRange(fila, colInicio, 1, nCols).setValues(valores);
+      shConfig.getRange(fila, colInicio, 1, nCols).setValues([filaVal]);
     }
     SpreadsheetApp.flush();
   }
 
-  // Insertar filas nuevas al final de ConfigAgentes
+  // Insertar filas nuevas al final de ConfigAgentes (con fórmulas en G-W)
   if (filasNuevas2.length > 0) {
     var filaInicio = shConfig.getLastRow() + 1;
-    shConfig.getRange(filaInicio, 1, filasNuevas2.length, 6).setValues(filasNuevas2);
+    shConfig.getRange(filaInicio, 1, filasNuevas2.length, ENCABEZADOS_CONFIG_AGENTES.length).setValues(filasNuevas2);
+    var ultimaFila = shConfig.getLastRow();
+    for (var r = filaInicio; r <= ultimaFila; r++) {
+      agregarFormulasFilaConfigAgentes_(shConfig, r);
+    }
     SpreadsheetApp.flush();
   }
 
-  // --- Contador precalculado de clientes disponibles (Nuevo + W vacía) ---
-  // Se guarda en una fila de resumen de ConfigAgentes para que
-  // obtenerDatosDistribucionRapido_() no tenga que escanear el CRM.
-  try {
-    var clientesDisponibles = 0;
-    if (lastCRM >= 2) {
-      var colF = shCRM.getRange(2, COL_CRM.TIPIFICACION, lastCRM - 1, 1).getValues();
-      var colW = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, lastCRM - 1, 1).getValues();
-      for (var i = 0; i < colF.length; i++) {
-        var tipi = str_(colF[i][0]).toLowerCase();
-        var asesor = str_(colW[i][0]);
-        if (tipi === 'nuevo' && !asesor) {
-          clientesDisponibles++;
-        }
-      }
-    }
-    // Buscar o crear fila de resumen "TOTAL DISPONIBLE"
-    var filaResumen = -1;
-    var datosCfgCheck = shConfig.getRange(2, 1, shConfig.getLastRow() - 1, 2).getValues();
-    for (var i = 0; i < datosCfgCheck.length; i++) {
-      if (str_(datosCfgCheck[i][0]) === 'TOTAL DISPONIBLE') {
-        filaResumen = 2 + i;
-        break;
-      }
-    }
-    if (filaResumen === -1) {
-      filaResumen = shConfig.getLastRow() + 1;
-      shConfig.getRange(filaResumen, 1).setValue('TOTAL DISPONIBLE');
-    }
-    shConfig.getRange(filaResumen, 2).setValue(clientesDisponibles);
-    SpreadsheetApp.flush();
-  } catch (e) {}
+  // Agregar fila de TOTAL al final si no existe
+  var ultimaFilaCfg = shConfig.getLastRow();
+  var tieneTotal = false;
+  for (var r = 2; r <= ultimaFilaCfg; r++) {
+    if (str_(shConfig.getRange(r, 1).getValue()) === 'TOTAL') { tieneTotal = true; break; }
+  }
+  if (!tieneTotal && ultimaFilaCfg >= 2) {
+    var filaTotal = agregarFilaTotalConfigAgentes_(shConfig, ultimaFilaCfg);
+  }
+  // Asegurar que existe la hoja Datos con RESUMEN CRM
+  getHojaDatos_(shConfig.getParent());
 
-  // Pre-cargar total de conectados CRM para carga rápida del diálogo
+  // Pre-cargar total de conectados CRM
   try {
     actualizarTotalConectadosCRM(ss);
   } catch (e) {}
@@ -578,6 +540,23 @@ function crearAgente(nombre, extension) {
     asegurarHojaAgente_(ss, nombre, extension);
     registrarAuditoria_(ss, 'CREAR_AGENTE', '', 'asistente', extension,
       'Nuevo agente creado: ' + nombreHoja);
+
+    // Crear fila automáticamente en ConfigAgentes con fórmulas
+    var shConfig = getHojaConfigAgentes_(ss);
+    var oficina = obtenerOficinaPorExtension(ext);
+    var ultimaFila = shConfig.getLastRow() + 1;
+    shConfig.getRange(ultimaFila, 1, 1, ENCABEZADOS_CONFIG_AGENTES.length).setValues([[
+      toTitleCase(nombre),
+      str_(extension),
+      oficina || '',
+      nombreHoja,
+      'Sí',
+      '', // F Clientes CRM (fórmula se agrega abajo)
+      '', '', '', '', '', '', '', '', '', '', '' // G-Q fórmulas (11 columnas)
+    ]]);
+    agregarFormulasFilaConfigAgentes_(shConfig, ultimaFila);
+    SpreadsheetApp.flush();
+
     return { ok: true, nombreHoja: nombreHoja };
   } catch (e) {
     return { ok: false, error: e.toString() };
@@ -585,8 +564,145 @@ function crearAgente(nombre, extension) {
 }
 
 /**
- * Elimina una hoja de agente o solo su configuración si no tiene hoja.
+ * Sincroniza ConfigAgentes con las hojas de agente existentes.
+ * - Detecta hojas "Nombre - EXTENSION" y las agrega a ConfigAgentes si no están.
+ * - Actualiza oficina, hoja destino y activo según corresponda.
+ * - Marca como inactivos los agentes de ConfigAgentes que ya no tienen hoja.
+ * Se llama desde onOpen y después de operaciones que añaden/quitan hojas de agente.
  */
+function sincronizarConfigAgentesConHojas(ss) {
+  var shConfig = getHojaConfigAgentes_(ss);
+  var lastCfg = shConfig.getLastRow();
+  if (lastCfg < 2) return;
+
+  // Detectar hojas de agente existentes
+  var hojasConExtension = {};
+  var hojasNombres = {};
+  var sheets = ss.getSheets();
+  var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+  for (var s = 0; s < sheets.length; s++) {
+    var nombreHoja = sheets[s].getName();
+    if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+    var idx = nombreHoja.lastIndexOf(' - ');
+    if (idx !== -1) {
+      var ext = str_(nombreHoja.substring(idx + 3));
+      var nombre = str_(nombreHoja.substring(0, idx));
+      if (ext) {
+        hojasConExtension[ext] = true;
+        hojasNombres[ext] = nombre;
+      }
+    }
+  }
+
+  // Leer ConfigAgentes existente
+  var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 6).getValues();
+  var cambios = [];
+  var extensionesVistas = {};
+
+  for (var i = 0; i < datosCfg.length; i++) {
+    var ext = str_(datosCfg[i][1]);
+    if (!ext) continue;
+    extensionesVistas[ext] = true;
+
+    var nombreCfg = str_(datosCfg[i][0]);
+    var oficinaCfg = str_(datosCfg[i][2]);
+    var hojaDestinoCfg = str_(datosCfg[i][3]);
+    var activoCfg = str_(datosCfg[i][5]);
+
+    // Si la hoja ya no existe, marcar como inactivo
+    if (!hojasConExtension[ext]) {
+      if (activoCfg === 'Sí') {
+        cambios.push({ fila: 2 + i, col: 6, valor: 'No' });
+      }
+      continue;
+    }
+
+    // Si existe, verificar si cambió el nombre u oficina
+    var nombreActual = hojasNombres[ext] || nombreCfg;
+    var oficinaActual = oficinaCfg || obtenerOficinaPorExtension(ext);
+    var hojaDestinoActual = nombreActual + ' - ' + ext;
+
+    if (str_(datosCfg[i][0]) !== toTitleCase(nombreActual)) {
+      cambios.push({ fila: 2 + i, col: 1, valor: toTitleCase(nombreActual) });
+    }
+    if (str_(datosCfg[i][2]) !== oficinaActual) {
+      cambios.push({ fila: 2 + i, col: 3, valor: oficinaActual });
+    }
+    if (str_(datosCfg[i][3]) !== hojaDestinoActual) {
+      cambios.push({ fila: 2 + i, col: 4, valor: hojaDestinoActual });
+    }
+    if (activoCfg !== 'Sí') {
+      cambios.push({ fila: 2 + i, col: 6, valor: 'Sí' });
+    }
+  }
+
+  // Agregar hojas de agente que no están en ConfigAgentes
+  var filasNuevas = [];
+  for (var ext in hojasConExtension) {
+    if (!extensionesVistas[ext]) {
+      var nombre = hojasNombres[ext] || 'Agente ' + ext;
+      var oficina = obtenerOficinaPorExtension(ext);
+      filasNuevas.push([
+        toTitleCase(nombre),
+        ext,
+        oficina,
+        nombre + ' - ' + ext,
+        'Sí',
+        '', // G-R fórmulas (12 columnas: 8 estados + 4 países)
+        '', '', '', '', '', '', '', '', '', '', ''
+      ]);
+    }
+  }
+
+  // Escribir cambios
+  if (cambios.length > 0) {
+    var cambiosPorFila = {};
+    for (var c = 0; c < cambios.length; c++) {
+      var fila = cambios[c].fila;
+      if (!cambiosPorFila[fila]) cambiosPorFila[fila] = {};
+      cambiosPorFila[fila][cambios[c].col] = cambios[c].valor;
+    }
+    var filasCambiadas = Object.keys(cambiosPorFila).map(Number).sort(function(a,b){return a-b;});
+    for (var f = 0; f < filasCambiadas.length; f++) {
+      var fila = filasCambiadas[f];
+      var celdas = cambiosPorFila[fila];
+      var cols = Object.keys(celdas).map(Number).sort(function(a,b){return a-b;});
+      var colInicio = cols[0];
+      var colFin = cols[cols.length - 1];
+      var nCols = colFin - colInicio + 1;
+      var filaVal = [];
+      for (var cc = colInicio; cc <= colFin; cc++) {
+        filaVal.push(celdas[cc] !== undefined ? celdas[cc] : '');
+      }
+      shConfig.getRange(fila, colInicio, 1, nCols).setValues([filaVal]);
+    }
+    SpreadsheetApp.flush();
+  }
+
+  // Insertar filas nuevas al final de ConfigAgentes (con fórmulas en G-W)
+  if (filasNuevas.length > 0) {
+    var filaInicio = shConfig.getLastRow() + 1;
+    shConfig.getRange(filaInicio, 1, filasNuevas.length, ENCABEZADOS_CONFIG_AGENTES.length).setValues(filasNuevas);
+    var ultimaFila = shConfig.getLastRow();
+    for (var r = filaInicio; r <= ultimaFila; r++) {
+      agregarFormulasFilaConfigAgentes_(shConfig, r);
+    }
+    SpreadsheetApp.flush();
+  }
+
+  // Agregar fila de TOTAL al final si no existe
+  var ultimaFilaCfg = shConfig.getLastRow();
+  var tieneTotal = false;
+  for (var r = 2; r <= ultimaFilaCfg; r++) {
+    if (str_(shConfig.getRange(r, 1).getValue()) === 'TOTAL') { tieneTotal = true; break; }
+  }
+  if (!tieneTotal && ultimaFilaCfg >= 2) {
+    var filaTotal = agregarFilaTotalConfigAgentes_(shConfig, ultimaFilaCfg);
+  }
+  // Asegurar que existe la hoja Datos con RESUMEN CRM
+  getHojaDatos_(shConfig.getParent());
+}
+
 function eliminarAgente(nombreExtension) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheets = ss.getSheets();
@@ -620,20 +736,4 @@ function eliminarAgente(nombreExtension) {
     return { ok: false, error: e.toString() };
   }
 }
-
-/**
- * Versión pública de verAuditoriaMenu se mantiene en este archivo.
- */
-function verAuditoriaMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = getHojaAuditoria_(ss);
-  sh.showSheet();
-  ss.setActiveSheet(sh);
-  ui.alert('Hoja "Auditoría" mostrada.\n\n' +
-    'Aquí está el registro de todas las operaciones:\n' +
-    '- Fecha, Usuario, Acción, LoteID, Agente, Cliente (teléfono), Detalles.\n\n' +
-    'Puedes filtrar y exportar desde Google Sheets.');
-}
-
 

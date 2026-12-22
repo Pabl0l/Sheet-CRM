@@ -16,10 +16,31 @@ var HOJA_LOTES = 'Lotes';
 var HOJA_AUDITORIA = 'Auditoría';
 var HOJA_ASIGNACIONES = 'Asignaciones';
 var HOJA_PERFILADOS = 'PERFILADOS';
+var HOJA_ERRORES = 'Errores';
+var HOJA_DATOS = 'Datos';
 
 // Estados válidos de cliente
-var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Follow up', 'Abierto', 'Mal momento', 'Not Interest'];
+var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Followup', 'Abierto', 'Mal momento', 'Not interest'];
 var ESTADO_PERFILADO = 'Perfilado';
+
+// Oficinas y rangos de extensión
+var OFICINA_1 = 'Oficina 1';
+var OFICINA_2 = 'Oficina 2';
+var EXTENSIONES_OFICINA_1 = ['101', '102', '103', '104', '105', '106'];
+var EXTENSIONES_OFICINA_2 = ['108', '109', '110', '111', '112', '113'];
+
+/**
+ * Devuelve la oficina de una extensión según los rangos definidos.
+ * Extensiones 101-106 -> Oficina 1
+ * Extensiones 108-113 -> Oficina 2
+ * Cualquier otra -> cadena vacía (inactivo/sin oficina)
+ */
+function obtenerOficinaPorExtension(extension) {
+  var ext = str_(extension);
+  if (EXTENSIONES_OFICINA_1.indexOf(ext) !== -1) return OFICINA_1;
+  if (EXTENSIONES_OFICINA_2.indexOf(ext) !== -1) return OFICINA_2;
+  return '';
+}
 
 // Columnas de la hoja CRM (A se ignora, datos desde B)
 // B=Cliente, C=Correo, D=Numero, E=Pais, F=Tipificacion,
@@ -51,10 +72,14 @@ var COL_CRM = {
   ASESOR_ASIGNADO: 23  // W
 };
 
+// Columnas ocultas para configuración inicial
+var COLUMNAS_OCULTAS_CRM = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22]; // G..T y V
+var COLUMNAS_OCULTAS_AGENTE = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; // G..T
+
 var PRIMERA_FILA_DATOS = 2;
 
 // Estados válidos de cliente
-var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Follow up', 'Abierto', 'Mal momento', 'Not Interest'];
+var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Followup', 'Abierto', 'Mal momento', 'Not interest'];
 
 // Prioridad de estados: menor número = mayor prioridad.
 // perfilado es el más importante, nuevo el menos importante.
@@ -102,27 +127,8 @@ function obtenerAgentesExtensiones_(ss) {
  */
 var PAISES_E164 = {
   '52': 'México',
-  '57': 'Colombia',
-  '54': 'Argentina',
   '56': 'Chile',
-  '51': 'Perú',
-  '55': 'Brasil',
-  '58': 'Venezuela',
-  '506': 'Costa Rica',
-  '503': 'El Salvador',
-  '502': 'Guatemala',
-  '505': 'Nicaragua',
-  '507': 'Panamá',
-  '593': 'Ecuador',
-  '591': 'Bolivia',
-  '595': 'Paraguay',
-  '598': 'Uruguay',
-  '1': 'Estados Unidos / Canadá',
-  '44': 'Reino Unido',
-  '34': 'España',
-  '39': 'Italia',
-  '33': 'Francia',
-  '49': 'Alemania'
+  '51': 'Perú'
 };
 
 /**
@@ -168,22 +174,21 @@ function detectarPaisPorTelefono_(numero) {
     }
   }
 
-  // Fallback: sin prefijo E.164 reconocido. Heurística débil por longitud.
-  // Esto NO es determinístico: un número de 10 dígitos sin prefijo puede ser
-  // México, Colombia, Argentina, EEUU, Brasil, etc. Se marca como Desconocido.
+  // Fallback: sin prefijo E.164 reconocido o país no en la lista permitida.
+  // Solo se permiten Perú, México y Chile. Cualquier otro va a "Otros".
   var largo = num.length;
   if (largo >= 4 && largo <= 15) {
     return {
-      pais: 'Desconocido',
+      pais: 'Otros',
       confianza: 'baja',
-      metodo: 'longitud ' + largo + ' (sin prefijo de país)'
+      metodo: 'longitud ' + largo + ' (país no permitido, va a Otros)'
     };
   }
 
   return {
-    pais: 'Desconocido',
+    pais: 'Otros',
     confianza: 'baja',
-    metodo: 'longitud ' + largo + ' (inválido o demasiado corto)'
+    metodo: 'longitud ' + largo + ' (inválido o demasiado corto, va a Otros)'
   };
 }
 
@@ -211,6 +216,97 @@ function normNumero(v) {
 function obtenerPrioridadEstado(estado) {
   var key = str_(estado || '').toLowerCase();
   return ESTADO_PRIORIDAD[key] !== undefined ? ESTADO_PRIORIDAD[key] : 999;
+}
+
+/**
+ * Normaliza un estado de tipificación para evitar valores nulos/undefined
+ * que rompan la validación de datos de la columna F del CRM.
+ * Respeta los valores tal como están en la hoja (no fuerza mayúsculas
+ * ni cambios de ortografía que podrían no coincidir con el desplegable).
+ */
+function normalizarEstado_(estado) {
+  var e = str_(estado || '');
+  return e === '' ? '' : e;
+}
+
+/**
+ * Normaliza un estado de tipificación para escritura en la columna F del CRM,
+ * asegurando que el valor coincida exactamente con uno de los valores válidos
+ * de la validación de datos (dropdown):
+ *   Perfilado, Nuevo, Abierto, En curso, Followup, Conectado, Mal momento, Not interest
+ *
+ * Cualquier variación (mayúsculas/minúsculas, espacios, sinónimos) se mapea
+ * a la forma canónica exacta. Si no coincide con ningún valor válido, se devuelve
+ * el valor tal como llegó (sin cambios).
+ */
+function normalizarEstadoParaEscritura_(estado) {
+  var e = str_(estado || '').toLowerCase();
+  if (e === 'perfilado') return 'Perfilado';
+  if (e === 'nuevo') return 'Nuevo';
+  if (e === 'abierto') return 'Abierto';
+  if (e === 'en curso') return 'En curso';
+  if (e === 'followup' || e === 'follow up') return 'Followup';
+  if (e === 'conectado') return 'Conectado';
+  if (e === 'mal momento') return 'Mal momento';
+  if (e === 'not interest' || e === 'not interes') return 'Not interest';
+  return str_(estado || '');
+}
+
+/**
+ * Formatea un error con contexto revelador para facilitar la depuración.
+ * Incluye nombre de función, mensaje original y detalles adicionales.
+ *
+ * @param {string} nombreFuncion - Nombre de la función donde falló
+ * @param {Error|string} err - El error capturado o mensaje de error
+ * @param {object} contexto - Objeto opcional con datos relevantes (agente, numero, fila, etc.)
+ * @returns {string} Mensaje de error formateado y revelador
+ */
+function formatearError_(nombreFuncion, err, contexto) {
+  var msg = 'Error en "' + nombreFuncion + '": ';
+  if (err instanceof Error) {
+    msg += err.message;
+  } else {
+    msg += String(err);
+  }
+  if (contexto) {
+    var partes = [];
+    for (var k in contexto) {
+      if (contexto.hasOwnProperty(k)) {
+        partes.push(k + '=' + String(contexto[k]));
+      }
+    }
+    if (partes.length > 0) {
+      msg += ' | Contexto: ' + partes.join(', ');
+    }
+  }
+  return msg;
+}
+
+/**
+ * Registra un error detallado en la hoja de Auditoría y lo relanza
+ * con contexto revelador para que el usuario vea qué falló.
+ *
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {string} nombreFuncion
+ * @param {Error|string} err
+ * @param {object} contexto
+ * @returns {string} El mensaje de error formateado
+ */
+function registrarErrorDetallado_(ss, nombreFuncion, err, contexto) {
+  var msg = formatearError_(nombreFuncion, err, contexto);
+  try {
+    registrarAuditoria_(ss, 'ERROR_' + nombreFuncion, '', 'sistema', '', msg);
+  } catch (e2) {
+    // Si falla escribir auditoría, ignorar para no bloquear el error principal
+  }
+  try {
+    var telefono = contexto && contexto.telefono ? contexto.telefono : '';
+    var detalles = contexto ? JSON.stringify(contexto) : '';
+    registrarError_(ss, nombreFuncion, telefono, msg, detalles);
+  } catch (e3) {
+    // Si falla escribir en hoja de Errores, ignorar
+  }
+  throw new Error(msg);
 }
 
 // =========================================================================
@@ -246,6 +342,48 @@ function openSpreadsheet_() {
 }
 
 // =========================================================================
+// Helper para fórmulas según el locale del spreadsheet
+// =========================================================================
+
+/**
+ * Devuelve el nombre de función de Google Sheets en el idioma del spreadsheet.
+ * Ej: 'COUNTIF' -> 'CONTAR.SI' si el locale es español.
+ */
+function getFuncName_(nombreIngles) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var locale = ss.getSpreadsheetLocale ? ss.getSpreadsheetLocale() : '';
+    if (locale.startsWith('es')) {
+      var map = {
+        'COUNTIF': 'CONTAR.SI',
+        'COUNTIFS': 'CONTAR.SI.CONJUNTO',
+        'SUM': 'SUMA',
+        'AVERAGE': 'PROMEDIO'
+      };
+      return map[nombreIngles] || nombreIngles;
+    }
+  } catch (e) {
+    // Si no se puede detectar el locale, usar inglés por defecto
+  }
+  return nombreIngles;
+}
+
+/**
+ * Devuelve el separador de argumentos para fórmulas según el locale.
+ * Ej: ';' para español, ',' para inglés.
+ */
+function getFormulaSep_() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var locale = ss.getSpreadsheetLocale ? ss.getSpreadsheetLocale() : '';
+    if (locale.startsWith('es')) return ';';
+  } catch (e) {
+    // Si no se puede detectar el locale, usar ',' por defecto
+  }
+  return ',';
+}
+
+// =========================================================================
 // Detección de columnas y estado por hoja
 // =========================================================================
 
@@ -274,8 +412,8 @@ function detectarEstadoPorHoja(nombreHoja) {
     'general': 'DesdeColumna',
     'conectados': 'Conectado',
     'mal momento': 'Mal momento',
-    'not interest': 'Not Interest',
-    'not interes': 'Not Interest'
+    'not interest': 'Not interest',
+    'not interes': 'Not interest'
   };
   var key = String(nombreHoja || '').trim().toLowerCase();
   if (ESTADO_POR_HOJA[key] !== undefined) return ESTADO_POR_HOJA[key];

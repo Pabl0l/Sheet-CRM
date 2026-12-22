@@ -215,17 +215,24 @@ function aplicarEstandarizacionManual(mapeos) {
 function estandarizarNombresAsesoresMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var last = shCRM.getLastRow();
-  if (last < 2) {
-    ui.alert('La hoja CRM no tiene datos para estandarizar.');
-    return;
-  }
+  try {
+    var shCRM = getHojaCRM_(ss);
+    var last = shCRM.getLastRow();
+    if (last < 2) {
+      ui.alert('La hoja CRM no tiene datos para estandarizar.');
+      return;
+    }
 
-  var html = HtmlService.createHtmlOutputFromFile('EstandarizarAsesores')
-    .setWidth(700)
-    .setHeight(500);
-  ui.showModalDialog(html, 'Estandarizar nombres de asesores');
+    var html = HtmlService.createHtmlOutputFromFile('EstandarizarAsesores')
+      .setWidth(700)
+      .setHeight(500);
+    ui.showModalDialog(html, 'Estandarizar nombres de asesores');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'estandarizarNombresAsesoresMenu', err, {
+      filasCRM: last ? last - 1 : 0,
+      archivoHTML: 'EstandarizarAsesores.html'
+    }));
+  }
 }
 
 /**
@@ -235,24 +242,24 @@ function estandarizarNombresAsesoresMenu() {
 function configurarDesplegableAsesoresMenu() {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var last = shCRM.getLastRow();
-  if (last < 2) {
-    ui.alert('La hoja CRM no tiene datos.');
-    return;
-  }
-
-  var nombresEstandar = obtenerNombresEstandarConfigAgentes();
-
-  var confirm = ui.alert(
-    'Configurar desplegable de asesores',
-    'Se aplicará una lista desplegable a la columna W (Asesor asignado) desde la fila 2 hasta la fila ' + last + '.\n\n' +
-    'Valores permitidos:\n• ' + nombresEstandar.join('\n• ') + '\n\n¿Deseas continuar?',
-    ui.ButtonSet.OK_CANCEL);
-
-  if (confirm !== ui.Button.OK) return;
-
   try {
+    var shCRM = getHojaCRM_(ss);
+    var last = shCRM.getLastRow();
+    if (last < 2) {
+      ui.alert('La hoja CRM no tiene datos.');
+      return;
+    }
+
+    var nombresEstandar = obtenerNombresEstandarConfigAgentes();
+
+    var confirm = ui.alert(
+      'Configurar desplegable de asesores',
+      'Se aplicará una lista desplegable a la columna W (Asesor asignado) desde la fila 2 hasta la fila ' + last + '.\n\n' +
+      'Valores permitidos:\n• ' + nombresEstandar.join('\n• ') + '\n\n¿Deseas continuar?',
+      ui.ButtonSet.OK_CANCEL);
+
+    if (confirm !== ui.Button.OK) return;
+
     var regla = SpreadsheetApp.newDataValidation()
       .requireValueInList(nombresEstandar, true)
       .setAllowInvalid(false)
@@ -264,8 +271,11 @@ function configurarDesplegableAsesoresMenu() {
     SpreadsheetApp.flush();
 
     ui.alert('Desplegable configurado correctamente en la columna W (' + n + ' filas).');
-  } catch (e) {
-    ui.alert('Error al configurar desplegable:\n' + e.toString());
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'configurarDesplegableAsesoresMenu', err, {
+      filasCRM: last ? last - 1 : 0,
+      nombresEstandar: nombresEstandar ? nombresEstandar.length : 0
+    }));
   }
 }
 

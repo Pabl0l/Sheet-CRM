@@ -51,3 +51,47 @@ function registrarCambioEstado_(ss, telefono, estadoAnterior, estadoNuevo, agent
   );
   // Sin flush individual: el llamador es responsable de hacer flush al final de la operación
 }
+
+// =========================================================================
+// Registro de Errores (hoja aparte)
+// =========================================================================
+
+/**
+ * Obtiene (o crea) la hoja "Errores" para registrar errores del sistema.
+ * Columnas: Fecha, FechaISO, Función, Agente, Teléfono, Mensaje, Detalles
+ */
+function getHojaErrores_(ss) {
+  var sh = ss.getSheetByName(HOJA_ERRORES);
+  if (!sh) {
+    sh = ss.insertSheet(HOJA_ERRORES);
+    sh.hideSheet();
+    sh.getRange(1, 1, 1, 7).setValues([[
+
+      'Fecha', 'FechaISO', 'Función', 'Agente', 'Teléfono', 'Mensaje', 'Detalles'
+    ]]);
+  }
+  return sh;
+}
+
+/**
+ * Registra un error en la hoja "Errores" (hoja aparte de la Auditoría).
+ * @param {GoogleAppsScript.Spreadsheet.Spreadsheet} ss
+ * @param {string} nombreFuncion - Nombre de la función donde falló
+ * @param {string} telefono - Teléfono del cliente (opcional)
+ * @param {string} mensaje - Mensaje de error
+ * @param {string} detalles - Detalles adicionales (opcional)
+ */
+function registrarError_(ss, nombreFuncion, telefono, mensaje, detalles) {
+  var sh = getHojaErrores_(ss);
+  var usuario = Session.getEffectiveUser().getEmail() || 'desconocido';
+  var ahora = new Date();
+  var fila = sh.getLastRow() + 1;
+  sh.getRange(fila, 1).setValue(ahora);
+  sh.getRange(fila, 2).setValue(fechaISO());
+  sh.getRange(fila, 3).setValue(nombreFuncion || '');
+  sh.getRange(fila, 4).setValue(usuario);
+  sh.getRange(fila, 5).setValue(telefono || '');
+  sh.getRange(fila, 6).setValue(mensaje || '');
+  sh.getRange(fila, 7).setValue(detalles || '');
+  // Sin flush individual: el llamador es responsable de hacer flush al final
+}

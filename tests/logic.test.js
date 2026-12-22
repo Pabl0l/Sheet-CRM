@@ -19,15 +19,15 @@ function normNumero(v) {
   return str_(v).replace(/[^0-9]/g, '');
 }
 
-const ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Follow up', 'Abierto', 'Mal momento', 'Not Interest'];
+const ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Followup', 'Abierto', 'Mal momento', 'Not interest'];
 
 function detectarEstadoPorHoja(nombreHoja) {
   const ESTADO_POR_HOJA = {
     'general': 'DesdeColumna',
     'conectados': 'Conectado',
     'mal momento': 'Mal momento',
-    'not interest': 'Not Interest',
-    'not interes': 'Not Interest'
+    'not interest': 'Not interest',
+    'not interes': 'Not interest'
   };
   const key = String(nombreHoja || '').trim().toLowerCase();
   if (ESTADO_POR_HOJA[key] !== undefined) return ESTADO_POR_HOJA[key];
@@ -98,10 +98,10 @@ test('ESTADOS_VALIDOS contiene los 7 estados requeridos', () => {
   eq(ESTADOS_VALIDOS.includes('Nuevo'), true);
   eq(ESTADOS_VALIDOS.includes('Conectado'), true);
   eq(ESTADOS_VALIDOS.includes('En curso'), true);
-  eq(ESTADOS_VALIDOS.includes('Follow up'), true);
+  eq(ESTADOS_VALIDOS.includes('Followup'), true);
   eq(ESTADOS_VALIDOS.includes('Abierto'), true);
   eq(ESTADOS_VALIDOS.includes('Mal momento'), true);
-  eq(ESTADOS_VALIDOS.includes('Not Interest'), true);
+  eq(ESTADOS_VALIDOS.includes('Not interest'), true);
 });
 
 // 3. Detección de estado por hoja
@@ -109,7 +109,7 @@ test('detectarEstadoPorHoja mapea nombres de hoja a estados', () => {
   eq(detectarEstadoPorHoja('Conectados'), 'Conectado');
   eq(detectarEstadoPorHoja('CONECTADOS'), 'Conectado');
   eq(detectarEstadoPorHoja('Mal momento'), 'Mal momento');
-  eq(detectarEstadoPorHoja('Not interest'), 'Not Interest');
+  eq(detectarEstadoPorHoja('Not interest'), 'Not interest');
   eq(detectarEstadoPorHoja('General'), 'DesdeColumna');
   eq(detectarEstadoPorHoja('Hoja desconocida'), 'Nuevo');
   eq(detectarEstadoPorHoja(''), 'Nuevo');

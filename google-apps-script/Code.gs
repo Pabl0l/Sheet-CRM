@@ -124,9 +124,11 @@ function onOpen() {
     .addItem('Limpiar Conectados', 'seleccionarOficinaYEjecutar_limpiarConectados')
     .addItem('Revolver conectados entre agentes', 'seleccionarOficinaYEjecutar_revolverConectados')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
+    .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
     .addSubMenu(ui.createMenu('Verificar Agentes')
       .addItem('Verificar Agentes en Perfilados', 'estandarizarPerfiladosMenu')
-      .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu'))
+      .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu')
+      .addItem('Configurar Agentes', 'configurarAgentesMenu'))
     .addItem('Ver auditoría', 'verAuditoriaMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();

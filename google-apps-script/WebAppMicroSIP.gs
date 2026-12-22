@@ -11,29 +11,7 @@ var DEFAULT_SHEET_NAME = 'Ascend CRM';
 // que siempre se acceda al sheet correcto, sin importar el contexto de ejecución.
 var SHEET_ID_CRM = '1AD1CEcZa9oYefVjlckh-o7haPo3mQK2j7Tl3Bwt_DC8';
 
-var COL = {
-  A: 1,
-  NOMBRE: 2,        // B
-  EMAIL: 3,         // C
-  CELULAR: 4,       // D (clave)
-  PAIS: 5,          // E
-  TIPIFICACION: 6,  // F
-  ENTIDAD: 7,       // G (oculta)
-  EDAD: 8,          // H (oculta)
-  OCUPACION: 9,     // I (oculta)
-  MONTO: 10,        // J (oculta)
-  COMO_LO_HIZO: 11, // K (oculta)
-  HACE_CUANTO: 12,  // L (oculta)
-  ULTIMO_LLAMADO: 13, // M (oculta)
-  BANCOS: 14,       // N (oculta)
-  APP: 15,          // O (oculta)
-  PLATAFORMA: 16,   // P (oculta)
-  TARJETA_CREDITO: 17, // Q (oculta)
-  WALLET_DIGITAL: 18,  // R (oculta)
-  ESTADO_ANIMO: 19,    // S (oculta)
-  TIEMPO_LLAMADA: 20,  // T (oculta)
-  COMENTARIOS: 21      // U
-};
+var COL = COL_CRM; // Alias a COL_CRM definido en ConstantesYUtilidades.gs (mismas claves A=1..U=21)
 
 var PRIMERA_FILA_DATOS = 2;
 

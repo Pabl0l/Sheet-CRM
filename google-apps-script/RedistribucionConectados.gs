@@ -404,18 +404,46 @@ function ejecutarRevolverConectadosServidor(oficina) {
       SpreadsheetApp.flush();
     }
 
-    // Eliminar filas movidas de las hojas de origen (de abajo hacia arriba para no desplazar índices)
+    // Eliminar filas movidas de las hojas de origen (reconstrucción en memoria,
+    // una sola escritura por hoja en lugar de N deleteRows individuales)
     pasoActual = 'paso4_eliminar_origen';
     var hojasParaLimpiar = Object.keys(filasPorHojaOrigen);
     for (var h = 0; h < hojasParaLimpiar.length; h++) {
       var nombreHojaOrigen = hojasParaLimpiar[h];
-      var filas = filasPorHojaOrigen[nombreHojaOrigen];
+      var filasAMover = filasPorHojaOrigen[nombreHojaOrigen];
       var shOrigen = ss.getSheetByName(nombreHojaOrigen);
       if (!shOrigen) continue;
-      // Ordenar filas descendente para borrar de abajo hacia arriba
-      filas.sort(function(a, b) { return b - a; });
-      for (var f = 0; f < filas.length; f++) {
-        shOrigen.deleteRows(filas[f], 1);
+
+      var lastAg = shOrigen.getLastRow();
+      if (lastAg < 2) continue;
+
+      var numCols = shOrigen.getLastColumn();
+      var datos = shOrigen.getRange(2, 1, lastAg - 1, numCols).getValues();
+
+      var setFilasAMover = {};
+      for (var fm = 0; fm < filasAMover.length; fm++) {
+        setFilasAMover[filasAMover[fm]] = true;
+      }
+
+      var filasMantener = [];
+      for (var i = 0; i < datos.length; i++) {
+        var filaReal = 2 + i;
+        if (!setFilasAMover[filaReal]) {
+          filasMantener.push(datos[i]);
+        }
+      }
+
+      // Escribir filas válidas desde la fila 2
+      shOrigen.getRange(2, 1, shOrigen.getLastRow() - 1, numCols).clearContent();
+      if (filasMantener.length > 0) {
+        shOrigen.getRange(2, 1, filasMantener.length, filasMantener[0].length).setValues(filasMantener);
+      }
+
+      // Limpiar filas sobrantes si la hoja se quedó más corta
+      var filasTotalesNuevas = filasMantener.length;
+      if (filasTotalesNuevas < lastAg - 1) {
+        var filasVacias = lastAg - 1 - filasTotalesNuevas;
+        shOrigen.getRange(filasTotalesNuevas + 2, 1, filasVacias, numCols).clearContent();
       }
       SpreadsheetApp.flush();
     }

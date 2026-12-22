@@ -296,12 +296,9 @@ function onEditColumnaW(e) {
   var valorNuevo = str_(e.value);
   if (!valorNuevo) return;
 
-  // Sincronizar ConfigAgentes con el CRM (agrega agentes faltantes, actualiza conteos)
-  try {
-    actualizarConteosAgentes(ss);
-  } catch (err) {
-    // Silencioso: no interrumpir al usuario por una edición de celda
-  }
+  // Nota: no se llama a actualizarConteosAgentes() aquí para evitar lecturas
+  // costosas del CRM en cada edición de celda. El conteo se actualiza desde
+  // otros puntos (importar, distribuir, revolver conectados, etc.).
 }
 
 /**

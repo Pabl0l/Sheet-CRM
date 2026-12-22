@@ -131,16 +131,10 @@ function onOpen() {
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
 
-  // Sincronizar ConfigAgentes con hojas de agente existentes
-  // (Deshabilitado en onOpen para no modificar ConfigAgentes automáticamente
-  // al abrir el sheet. Se ejecuta solo cuando el usuario lo necesita
-  // explícitamente.)
-  try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
-    actualizarTotalConectadosCRM(ss);
-  } catch (e) {
-    // Silencioso: no bloquear la apertura de la hoja
-  }
+  // Nota: onOpen NO llama a actualizarTotalConectadosCRM ni a
+  // sincronizarConfigAgentesConHojas para evitar lecturas costosas del CRM
+  // (44k+ filas) en cada apertura de la hoja. Estas operaciones se ejecutan
+  // solo cuando el usuario las invoca explícitamente desde el menú.
 }
 
 /**

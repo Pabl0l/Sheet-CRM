@@ -188,6 +188,9 @@ function obtenerAgentesDesdeConfigAgentes_() {
     // no por la columna E de ConfigAgentes (que puede estar desactualizada).
     var tieneHoja = hojasConExtension[extension] === true;
 
+    var esActivo = (activoStr.toLowerCase() === 'sí' || activoStr.toLowerCase() === 'si' ||
+      activoStr.toLowerCase() === 'yes' || activoStr === '1' || activoStr.toLowerCase() === 'true');
+
     agentes.push({
       nombre: toTitleCase(nombre),
       extension: extension,
@@ -197,7 +200,7 @@ function obtenerAgentesDesdeConfigAgentes_() {
       clientesCRM: clientesCRM,
       paises: paises,
       tieneHoja: tieneHoja,
-      activo: tieneHoja,
+      activo: esActivo,
       capacidad: capacidad
     });
   }

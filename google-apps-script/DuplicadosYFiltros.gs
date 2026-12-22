@@ -113,6 +113,7 @@ function limpiarHojasAgentesMenu() {
 
     var hojasVaciadas = 0;
     var totalFilasBorradas = 0;
+    var numerosHojaAVaciar = []; // números de teléfono de hojas que se vaciarán
 
     // 1. Vaciar cada hoja de agente (mantener encabezados en fila 1)
     // Se procesan todas las hojas con formato "Nombre - EXTENSION",
@@ -130,6 +131,12 @@ function limpiarHojasAgentesMenu() {
         if (ext) {
           // Es una hoja de agente
           if (sh.getLastRow() > 1) {
+            // Recolectar números antes de vaciar, para limpiar W en CRM después
+            var datosHoja = sh.getRange(2, COL_CRM.NUMERO, sh.getLastRow() - 1, 1).getValues();
+            for (var dh = 0; dh < datosHoja.length; dh++) {
+              var numHoja = normNumero(str_(datosHoja[dh][0]));
+              if (numHoja) numerosHojaAVaciar.push(numHoja);
+            }
             var filas = sh.getLastRow() - 1;
             sh.getRange(2, 1, filas, sh.getLastColumn()).clearContent();
             totalFilasBorradas += filas;
@@ -139,23 +146,61 @@ function limpiarHojasAgentesMenu() {
       }
     }
 
-    // 2. NO tocar la columna W (Asesor asignado) en CRM: es un registro histórico
-    //    de quién atendió a cada cliente y no debe borrarse al limpiar hojas.
-    //    Los clientes con Tipificación != "Nuevo" ya no aparecen en futuras
-    //    distribuciones porque el filtro requiere tipi === "nuevo".
+    // 2. Limpiar columna W (Asesor asignado) en CRM para clientes que estaban
+    //    en hojas de agente vaciadas. Evita huérfanos: asesor asignado en W
+    //    pero sin hoja de agente activa (rompería la regla de una sola asignación).
+    if (numerosHojaAVaciar.length > 0) {
+      var lastCRM = shCRM.getLastRow();
+      if (lastCRM >= 2) {
+        var datosCRM = shCRM.getRange(2, COL_CRM.NUMERO, lastCRM - 1, COL_CRM.ASESOR_ASIGNADO - COL_CRM.NUMERO + 1).getValues();
+        var cambiosW = []; // { fila, valor: '' }
+        for (var i = 0; i < datosCRM.length; i++) {
+          var numCRM = normNumero(str_(datosCRM[i][0]));
+          var asesorActual = str_(datosCRM[i][COL_CRM.ASESOR_ASIGNADO - COL_CRM.NUMERO]);
+          if (numCRM && asesorActual && numerosHojaAVaciar.indexOf(numCRM) !== -1) {
+            cambiosW.push({ fila: 2 + i, valor: '' });
+          }
+        }
+        if (cambiosW.length > 0) {
+          cambiosW.sort(function(a, b) { return a.fila - b.fila; });
+          var bloqueInicio = null;
+          var bloqueFin = null;
+          var bloqueValores = [];
+          for (var c = 0; c < cambiosW.length; c++) {
+            var fila = cambiosW[c].fila;
+            if (bloqueInicio === null) {
+              bloqueInicio = fila;
+              bloqueFin = fila;
+              bloqueValores = [['']];
+            } else if (fila === bloqueFin + 1) {
+              bloqueFin = fila;
+              bloqueValores.push(['']);
+            } else {
+              shCRM.getRange(bloqueInicio, COL_CRM.ASESOR_ASIGNADO, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+              bloqueInicio = fila;
+              bloqueFin = fila;
+              bloqueValores = [['']];
+            }
+          }
+          if (bloqueInicio !== null) {
+            shCRM.getRange(bloqueInicio, COL_CRM.ASESOR_ASIGNADO, bloqueFin - bloqueInicio + 1, 1).setValues(bloqueValores);
+          }
+        }
+      }
+    }
 
     SpreadsheetApp.flush();
 
     // 3. Registrar auditoría
     registrarAuditoria_(ss, 'LIMPIAR_HOJAS_AGENTES', '', 'asistente', '',
       'Se vaciaron ' + hojasVaciadas + ' hoja(s) de agente (' + totalFilasBorradas + ' fila(s) de datos). ' +
-      'La columna W del CRM se mantuvo intacta (registro histórico de asesores).');
+      'Columna W de CRM limpiada para ' + numerosHojaAVaciar.length + ' número(s) de teléfono (huérfanos).');
 
     ui.alert(
       '✅ Hojas de agentes limpiadas.\n\n' +
       'Hojas vaciadas: ' + hojasVaciadas + '\n' +
       'Filas de datos borradas: ' + totalFilasBorradas + '\n\n' +
-      'La columna W (Asesor asignado) en CRM se mantuvo intacta.\n' +
+      'Columna W (Asesor asignado) en CRM limpiada para clientes huérfanos.\n' +
       'Los clientes con Tipificación != "Nuevo" ya no aparecen en futuras distribuciones.\n' +
     'Ya puedes volver a usar "Distribuir a agentes" para los clientes que sigan como "Nuevo".'
   );

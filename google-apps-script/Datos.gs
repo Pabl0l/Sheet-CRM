@@ -37,6 +37,14 @@ function configurarResumenCRM_(sh) {
   var fCounta = getFuncName_('COUNTA');
   var sep = getFormulaSep_();
 
+  // Obtener la última fila de agente de ConfigAgentes (no de la hoja Datos)
+  var ss = sh.getParent();
+  var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  var ultimaFilaAgente = 1;
+  if (shConfig) {
+    ultimaFilaAgente = obtenerUltimaFilaAgente(shConfig);
+  }
+
   var resumenItems = [
     // [etiqueta, fórmula]
     ['Total clientes CRM', '=' + fCounta + '(CRM!D:D)'],
@@ -47,7 +55,7 @@ function configurarResumenCRM_(sh) {
     ['Total Abierto', '=' + fCountif + '(CRM!F:F' + sep + '"Abierto"' + ')'],
     ['Total Mal momento', '=' + fCountif + '(CRM!F:F' + sep + '"Mal momento"' + ')'],
     ['Total Not interest', '=' + fCountif + '(CRM!F:F' + sep + '"Not interest"' + ')'],
-    ['Total agentes', '=' + fCountifs + '(ConfigAgentes!B2:B' + (obtenerUltimaFilaAgente(sh) + 1) + sep + 'ConfigAgentes!E2:E' + (obtenerUltimaFilaAgente(sh) + 1) + sep + '"Sí"' + ')'],
+    ['Total agentes', '=' + fCountifs + '(ConfigAgentes!B2:B' + (ultimaFilaAgente + 1) + sep + 'ConfigAgentes!E2:E' + (ultimaFilaAgente + 1) + sep + '"Sí"' + ')'],
   ];
 
   var fila = 2;

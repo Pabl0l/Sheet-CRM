@@ -72,6 +72,9 @@ var COL_CRM = {
   ASESOR_ASIGNADO: 23  // W
 };
 
+// Alias COL para compatibilidad con código que usa COL.CELULAR, COL.TIPIFICACION, etc.
+var COL = COL_CRM;
+
 // Columnas ocultas para configuración inicial
 var COLUMNAS_OCULTAS_CRM = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22]; // G..T y V
 var COLUMNAS_OCULTAS_AGENTE = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]; // G..T

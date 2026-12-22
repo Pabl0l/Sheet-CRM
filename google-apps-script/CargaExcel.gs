@@ -138,19 +138,6 @@ function procesarDatosArchivoMultHoja_(hojas, archivoNombre) {
     }
     SpreadsheetApp.flush();
 
-    // Rellenar países vacíos automáticamente para los clientes recién importados
-    // (basado en prefijo E.164 del número de teléfono)
-    if (filasParaCRM.length > 0 && filaDesde && filaHasta) {
-      try {
-        var paisResult = rellenarPaisesVacios_(ss, filaDesde, filaHasta);
-        registrarAuditoria_(ss, 'RELLENAR_PAISES_VACIOS_IMPORTACION', loteId, 'asistente', '',
-          'Importación: ' + archivoNombre + '. Países rellenados: ' + paisResult.rellenados +
-          ', desconocidos: ' + paisResult.desconocidos + ', ya tenían país: ' + paisResult.yaTenianPais);
-      } catch (ePais) {
-        // No bloquear la importación si falla el relleno de países
-      }
-    }
-
     // Aplicar actualizaciones de estado por prioridad (duplicados que ganan)
     if (filasParaActualizar.length > 0) {
       for (var u = 0; u < filasParaActualizar.length; u++) {
@@ -172,6 +159,19 @@ function procesarDatosArchivoMultHoja_(hojas, archivoNombre) {
     if (filasParaCRM.length > 0) {
       filaDesde = inicio;
       filaHasta = inicio + filasParaCRM.length - 1;
+    }
+
+    // Rellenar países vacíos automáticamente para los clientes recién importados
+    // (basado en prefijo E.164 del número de teléfono)
+    if (filasParaCRM.length > 0 && filaDesde && filaHasta) {
+      try {
+        var paisResult = rellenarPaisesVacios_(ss, filaDesde, filaHasta);
+        registrarAuditoria_(ss, 'RELLENAR_PAISES_VACIOS_IMPORTACION', loteId, 'asistente', '',
+          'Importación: ' + archivoNombre + '. Países rellenados: ' + paisResult.rellenados +
+          ', desconocidos: ' + paisResult.desconocidos + ', ya tenían país: ' + paisResult.yaTenianPais);
+      } catch (ePais) {
+        // No bloquear la importación si falla el relleno de países
+      }
     }
 
     // Conteo por estado actualizado en CRM (para mostrar al usuario)

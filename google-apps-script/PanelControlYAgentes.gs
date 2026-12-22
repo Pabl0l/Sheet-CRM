@@ -164,9 +164,9 @@ function obtenerAgentesDesdeConfigAgentes_() {
     var extension = str_(datos[i][1]); // columna B = Extensión
     var oficina = str_(datos[i][2]);   // columna C = Oficina
     var hojaDestino = str_(datos[i][3]); // columna D = Hoja Destino
-    var capacidad = parseInt(str_(datos[i][4]), 10) || 50; // columna E = Capacidad Máx
-    var activoStr = str_(datos[i][5]); // columna F = Activo ('Sí'/'No')
-    var clientesCRM = parseInt(str_(datos[i][6]), 10) || 0; // columna G = Clientes CRM (fórmula)
+    var capacidad = 50; // No hay columna "Capacidad" en ConfigAgentes (columnas A-Q); valor por defecto
+    var activoStr = str_(datos[i][4]); // columna E = Activo ('Sí'/'No')
+    var clientesCRM = parseInt(str_(datos[i][5]), 10) || 0; // columna F = Clientes CRM (fórmula)
     // Estados: columnas G-M (índices 6-12) = fórmulas de conteo por estado (7 estados, SIN Followup)
     var estados = {};
     var estadosNombres = ['Nuevo', 'Conectado', 'En curso', 'Abierto', 'Mal momento', 'Not interest', 'Perfilado'];
@@ -222,7 +222,7 @@ function contarClientesCRMporAgente_(ss, nombreExtension) {
   var shConfig = getHojaConfigAgentes_(ss);
   var lastCfg = shConfig.getLastRow();
   if (lastCfg >= 2) {
-    var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 2).getValues(); // A=Nombre, B=Extensión
+    var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 6).getValues(); // A=Nombre, B=Extensión, C=Oficina, D=HojaDestino, E=Activo, F=ClientesCRM
     var parsed = parseNombreExtension(nombreExtension);
     var extBuscar = str_(parsed.extension);
     var nombreBuscar = str_(parsed.nombre).toUpperCase();
@@ -363,8 +363,8 @@ function actualizarConteosAgentes(ss) {
       cambios.push({ fila: 2 + i, col: 3, valor: oficinaCfg });
     }
 
-    // Columna F (índice 6, 0-based = columna 6) = Activo
-    if (str_(datosCfg[i][5]) !== activoValor) {
+    // Columna E (índice 5, 0-based = columna 5) = Activo
+    if (str_(datosCfg[i][4]) !== activoValor) {
       cambios.push({ fila: 2 + i, col: 6, valor: activoValor });
     }
   }

@@ -387,6 +387,7 @@ La hoja `Errores` registra errores del sistema con las siguientes columnas:
 | 7 | `activo` usaba `tieneHoja` en lugar de columna E real | `PanelControlYAgentes.gs` | `activo: esActivo` desde `activoStr` |
 | 8 | `limpiarHojasAgentesMenu` dejaba huérfanos en CRM columna W | `DuplicadosYFiltros.gs` | Limpia W en CRM para números de hojas vaciadas |
 | 9 | `onOpen` leía 44k+ filas en cada apertura | `Code.gs` | Quitada llamada a `actualizarTotalConectadosCRM` |
+| 10 | `COL.CELULAR` no definido en `COL_CRM`, causando `getRange(number, null, number, number)` en `limpiarMalMomentoYNotInterestMenu` y `limpiarConectadosMenu` | `ConstantesYUtilidades.gs` | Agregado `CELULAR: 4` como alias de `NUMERO` (columna D) |
 
 ### Correcciones de rendimiento y menú (commit `5e3698f`)
 

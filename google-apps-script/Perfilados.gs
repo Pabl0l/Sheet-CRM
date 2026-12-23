@@ -71,15 +71,13 @@ function obtenerNumerosPerfilados_(ss) {
 /**
  * Marca en CRM como "Perfilado" los clientes que aparecen en la hoja PERFILADOS.
  * - Solo procesa números que YA EXISTEN en CRM (no crea filas nuevas).
- * - Escribe columna F (Tipificacion) = "Perfilado".
- * - Escribe columna W (Asesor asignado) con el agente de PERFILADOS (columna C).
- * - Pinta filas con fondo azul claro.
- * - Al final, ordena el CRM para que los perfilados queden ARRIBA (primero).
+ * - Escribe columna F (Tipificacion) = "Perfilado" solo donde cambia el valor.
  * - Los ya perfilados no se vuelven a tocar.
+ * - No aplica fondo azul ni reordena filas (el fondo azul se maneja con
+ *   formato condicional en la hoja de cálculo).
  *
- * OPTIMIZADO: usa escritura en lote (setValues + setBackgrounds de una sola vez)
- * en lugar de loops fila por fila. Con 40k filas pasa de miles de llamadas API
- * a ~5 llamadas totales.
+ * OPTIMIZADO: lectura única del CRM + escritura en bloques contiguos de
+ * columna F. Pasa de N llamadas API a ~1-3 llamadas totales.
  * Devuelve { ok, totalPerfilados, marcados, yaEstaban, noEncontrados }.
  */
 function marcarPerfiladosEnCRM_(ss) {
@@ -104,14 +102,12 @@ function marcarPerfiladosEnCRM_(ss) {
   try {
     var ucol = shCRM.getLastColumn();
 
-    // Leer todas las columnas una sola vez (necesario para reordenar)
+    // Leer toda la hoja CRM una sola vez
     var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
     var n = datos.length;
 
     var marcados = 0;
     var yaEstaban = 0;
-    var filasPerfiladas = []; // índices 0-based de filas que son perfiladas (después de marcar)
-    var filasParaFondo = []; // filas que necesitan fondo azul
 
     // PASO 1: Identificar perfilados y marcar en columna F donde cambia
     var cambiosF = []; // {fila, valor}
@@ -123,10 +119,8 @@ function marcarPerfiladosEnCRM_(ss) {
       if (perfilados.hasOwnProperty(num)) {
         if (tipiActual.toLowerCase() === ESTADO_PERFILADO.toLowerCase()) {
           yaEstaban++;
-          filasParaFondo.push(fila);
         } else {
           cambiosF.push({ fila: fila, valor: ESTADO_PERFILADO });
-          filasParaFondo.push(fila);
           marcados++;
         }
       }
@@ -161,79 +155,12 @@ function marcarPerfiladosEnCRM_(ss) {
     }
     SpreadsheetApp.flush();
 
-    // PASO 3: Reordenar - perfiles primero, resto abajo
-    // Separar índices en dos grupos
-    var idxPerfiladas = [];
-    var idxResto = [];
-    var esPerfilada = {}; // fila -> true
-    for (var i = 0; i < n; i++) {
-      var fila = 2 + i;
-      if (filasParaFondo.indexOf(fila) !== -1) {
-        idxPerfiladas.push(i);
-        esPerfilada[fila] = true;
-      } else {
-        idxResto.push(i);
-      }
-    }
-
-    // Construir nuevo orden: perfiladas primero, luego el resto
-    var nuevoOrden = idxPerfiladas.concat(idxResto);
-
-    // PASO 4: Escribir A-E y G-W en lotes (SIN columna F), en el nuevo orden
-    var valoresAE = []; // columnas A-E
-    var valoresGW = []; // columnas G-W
-    for (var i = 0; i < nuevoOrden.length; i++) {
-      var idx = nuevoOrden[i];
-      valoresAE.push(datos[idx].slice(0, 5));   // A-E
-      valoresGW.push(datos[idx].slice(6));      // G-W
-    }
-
-    shCRM.getRange(2, 1, n, 5).setValues(valoresAE);
-    shCRM.getRange(2, 7, n, ucol - 6).setValues(valoresGW);
-    SpreadsheetApp.flush();
-
-    // PASO 5: Escribir columna F en el nuevo orden (bloques contiguos, una sola columna)
-    var valoresFReordenar = [];
-    for (var i = 0; i < nuevoOrden.length; i++) {
-      var idx = nuevoOrden[i];
-      valoresFReordenar.push([datos[idx][COL_CRM.TIPIFICACION - 1]]);
-    }
-
-    // Escribir toda la columna F de una vez (una sola columna, sin validación de otras columnas)
-    if (valoresFReordenar.length > 0) {
-      shCRM.getRange(2, COL_CRM.TIPIFICACION, n, 1).setValues(valoresFReordenar);
-    }
-    SpreadsheetApp.flush();
-
-    // PASO 6: Aplicar fondo azul solo a filas perfiladas (bloques contiguos, sin columna F)
-    // Las filas perfiladas están al principio (índices 0 a idxPerfiladas.length-1 en nuevoOrden)
-    // Sus filas reales son: 2, 3, 4, ..., 2 + idxPerfiladas.length - 1
-    var fondoInicio = 2;
-    var fondoFin = 2 + idxPerfiladas.length - 1;
-
-    if (idxPerfiladas.length > 0) {
-      // Fondo azul en A-E
-      shCRM.getRange(fondoInicio, 1, idxPerfiladas.length, 5).setBackground('#90D5FF');
-      // Fondo azul en G-W
-      shCRM.getRange(fondoInicio, 7, idxPerfiladas.length, ucol - 6).setBackground('#90D5FF');
-    }
-
-    // Limpiar fondo de filas que ya NO son perfiladas (desde fondoFin + 1 hasta n)
-    var filasSinFondo = n - idxPerfiladas.length;
-    if (filasSinFondo > 0) {
-      var limpiarInicio = fondoFin + 1;
-      shCRM.getRange(limpiarInicio, 1, filasSinFondo, 5).setBackground(null);
-      shCRM.getRange(limpiarInicio, 7, filasSinFondo, ucol - 6).setBackground(null);
-    }
-    SpreadsheetApp.flush();
-
     // Auditoría (resumen)
     try {
       registrarAuditoria_(ss, 'PERFILADOS_PROCESAR', '', 'asistente', '',
         'Perfilados procesados: ' + claves.length +
         ', marcados en CRM: ' + marcados +
         ', ya estaban: ' + yaEstaban +
-        ', reordenados arriba: ' + idxPerfiladas.length +
         ', no encontrados en CRM: ' + (claves.length - marcados - yaEstaban));
     } catch (e) {}
 
@@ -258,7 +185,8 @@ function marcarPerfiladosEnCRM_(ss) {
 
 /**
  * Menú: protege los clientes listados en PERFILADOS.
- * Marca en CRM columna F como "Perfilado" y pinta las filas con fondo azul claro.
+ * Marca en CRM columna F como "Perfilado" (el fondo azul se maneja con
+ * formato condicional en la hoja de cálculo).
  */
 function protegerPerfiladosMenu() {
   var ui = SpreadsheetApp.getUi();
@@ -274,9 +202,6 @@ function protegerPerfiladosMenu() {
     var msg = 'Perfilados protegidos:\n' +
       '- Total en hoja PERFILADOS: ' + resultado.totalPerfilados + '\n' +
       '- Marcados como "Perfilado" en CRM (columna F): ' + resultado.marcados + '\n' +
-      '- Agente asignado en CRM (columna W) desde PERFILADOS: ' + resultado.marcados + '\n' +
-      '- Filas pintadas (fondo azul claro) y movidas arriba: ' + (resultado.marcados + resultado.yaEstaban) + '\n' +
-      '- Filas creadas en CRM (no estaban): ' + resultado.filasCreadas + '\n' +
       '- Ya estaban perfilados en CRM: ' + resultado.yaEstaban + '\n' +
       '- No encontrados en CRM: ' + resultado.noEncontrados.length;
     if (resultado.sinNormalizar > 0) {
@@ -293,8 +218,7 @@ function protegerPerfiladosMenu() {
     try {
       registrarAuditoria_(ss, 'PERFILADOS_PROTEGER', '', 'asistente', '',
         'Usuario protegió PERFILADOS: ' + resultado.marcados + ' marcados, ' +
-        resultado.yaEstaban + ' ya estaban, ' + resultado.filasCreadas + ' filas creadas, ' +
-        resultado.noEncontrados.length + ' no encontrados.');
+        resultado.yaEstaban + ' ya estaban, ' + resultado.noEncontrados.length + ' no encontrados.');
     } catch (e) {}
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'protegerPerfiladosMenu', err, {

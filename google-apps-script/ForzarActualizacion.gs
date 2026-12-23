@@ -57,8 +57,8 @@ function limpiarConectadosMenu(oficina) {
     // Acumular cambios de CRM en memoria para escritura en lotes
     var cambiosCRM = []; // { fila, valores: [...] }
 
-    // Filas a borrar por hoja de agente: { sheet, filas: [numeros de fila] }
-    var filasABorrarPorHoja = [];
+    var totalFilasBorradas = 0;
+    var hojasConBorrado = 0;
 
     for (var i = 0; i < hojasAgente.length; i++) {
       var hojaInfo = hojasAgente[i];
@@ -67,25 +67,31 @@ function limpiarConectadosMenu(oficina) {
       var lastAg = shAgente.getLastRow();
       if (lastAg < PRIMERA_FILA_DATOS) continue;
 
-      // Leer columnas D (4 = CELULAR) a U (21 = COMENTARIOS):
-      var datos = shAgente.getRange(
+      // Leer TODO el rango de la hoja de agente (A a última columna) para
+      // poder reconstruirla en memoria sin usar deleteRows (que es lento en bucle)
+      var numCols = shAgente.getLastColumn();
+      var datosCompletos = shAgente.getRange(
         PRIMERA_FILA_DATOS,
-        COL.CELULAR,
+        1,
         lastAg - PRIMERA_FILA_DATOS + 1,
-        21 - COL.CELULAR + 1
+        numCols
       ).getValues();
 
-      var filasABorrarEstaHoja = [];
+      var filasMantener = [];
+      var filasBorradasEstaHoja = 0;
 
-      for (var k = 0; k < datos.length; k++) {
-        var fila = datos[k];
-        var numero = normNumero(fila[0]); // columna D
+      for (var k = 0; k < datosCompletos.length; k++) {
+        var filaCompleta = datosCompletos[k];
+
+        var numero = normNumero(str_(filaCompleta[COL_CRM.NUMERO - 1])); // columna D (índice 3)
         if (!numero) {
+          // Sin número: mantener la fila, no se borra
+          filasMantener.push(filaCompleta);
           totalSinNumero++;
           continue;
         }
 
-        var tipi = str_(fila[COL.TIPIFICACION - COL.CELULAR]); // índice relativo dentro del rango
+        var tipi = str_(filaCompleta[COL_CRM.TIPIFICACION - 1]); // columna F (índice 5)
         var tipiLower = tipi.toLowerCase();
 
         var esConectado = (tipiLower === 'conectado');
@@ -99,7 +105,7 @@ function limpiarConectadosMenu(oficina) {
           // Preparar valores columnas F (6) a U (21) = 16 columnas
           var valores = [];
           for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
-            var v = fila[c - COL.CELULAR];
+            var v = filaCompleta[c - 1]; // índice 0-based dentro de datosCompletos
             var valor = str_(v !== undefined ? v : '');
             if (c === COL.TIPIFICACION) {
               valor = normalizarEstadoParaEscritura_(valor);
@@ -115,15 +121,25 @@ function limpiarConectadosMenu(oficina) {
           totalNoEncontrados++;
         }
 
-        // Segundo: marcar para borrar de la hoja de agente si es Conectado
+        // Segundo: mantener en la hoja de agente solo si NO es Conectado
         if (esConectado) {
-          filasABorrarEstaHoja.push(PRIMERA_FILA_DATOS + k);
           totalBorradoConectado++;
+          filasBorradasEstaHoja++;
+          // No se agrega a filasMantener -> se borra efectivamente
+        } else {
+          filasMantener.push(filaCompleta);
         }
       }
 
-      if (filasABorrarEstaHoja.length > 0) {
-        filasABorrarPorHoja.push({ sheet: shAgente, filas: filasABorrarEstaHoja });
+      totalFilasBorradas += filasBorradasEstaHoja;
+      if (filasBorradasEstaHoja > 0) {
+        hojasConBorrado++;
+        // Reconstruir hoja en memoria: limpiar rango de datos y escribir solo filas mantenidas
+        shAgente.getRange(PRIMERA_FILA_DATOS, 1, shAgente.getLastRow() - 1, numCols).clearContent();
+        if (filasMantener.length > 0) {
+          shAgente.getRange(PRIMERA_FILA_DATOS, 1, filasMantener.length, filasMantener[0].length)
+            .setValues(filasMantener);
+        }
       }
     }
 
@@ -157,21 +173,6 @@ function limpiarConectadosMenu(oficina) {
       }
     }
 
-    SpreadsheetApp.flush();
-
-    // Borrar filas de hojas de agente (de abajo hacia arriba para no desplazar índices)
-    var totalFilasBorradas = 0;
-    var hojasConBorrado = 0;
-    for (var h = 0; h < filasABorrarPorHoja.length; h++) {
-      var entry = filasABorrarPorHoja[h];
-      var sh = entry.sheet;
-      var filas = entry.filas.slice().sort(function(a, b) { return b - a; }); // descendente
-      for (var f = 0; f < filas.length; f++) {
-        sh.deleteRows(filas[f], 1);
-        totalFilasBorradas++;
-      }
-      hojasConBorrado++;
-    }
     SpreadsheetApp.flush();
 
     // Auditoría (resumen)
@@ -233,8 +234,8 @@ function limpiarMalMomentoYNotInterestMenu() {
     // Acumular cambios de CRM en memoria para escritura en lotes
     var cambiosCRM = []; // { fila, valores: [...] }
 
-    // Filas a borrar por hoja de agente: { sheet, filas: [numeros de fila] }
-    var filasABorrarPorHoja = [];
+    var totalFilasBorradas = 0;
+    var hojasConBorrado = 0;
 
     for (var i = 0; i < hojasAgente.length; i++) {
       var hojaInfo = hojasAgente[i];
@@ -243,26 +244,31 @@ function limpiarMalMomentoYNotInterestMenu() {
       var lastAg = shAgente.getLastRow();
       if (lastAg < PRIMERA_FILA_DATOS) continue;
 
-      // Leer columnas D (4 = CELULAR) a U (21 = COMENTARIOS):
-      // índice 0 = D (numero), índice 2 = F (Tipificacion), ..., índice 17 = U
-      var datos = shAgente.getRange(
+      // Leer TODO el rango de la hoja de agente (A a última columna) para
+      // poder reconstruirla en memoria sin usar deleteRows (que es lento en bucle)
+      var numCols = shAgente.getLastColumn();
+      var datosCompletos = shAgente.getRange(
         PRIMERA_FILA_DATOS,
-        COL.CELULAR,
+        1,
         lastAg - PRIMERA_FILA_DATOS + 1,
-        21 - COL.CELULAR + 1
+        numCols
       ).getValues();
 
-      var filasABorrarEstaHoja = [];
+      var filasMantener = [];
+      var filasBorradasEstaHoja = 0;
 
-      for (var k = 0; k < datos.length; k++) {
-        var fila = datos[k];
-        var numero = normNumero(fila[0]); // columna D
+      for (var k = 0; k < datosCompletos.length; k++) {
+        var filaCompleta = datosCompletos[k];
+
+        var numero = normNumero(str_(filaCompleta[COL_CRM.NUMERO - 1])); // columna D (índice 3)
         if (!numero) {
+          // Sin número: mantener la fila, no se borra
+          filasMantener.push(filaCompleta);
           totalSinNumero++;
           continue;
         }
 
-        var tipi = str_(fila[COL.TIPIFICACION - COL.CELULAR]); // índice relativo dentro del rango
+        var tipi = str_(filaCompleta[COL_CRM.TIPIFICACION - 1]); // columna F (índice 5)
         var tipiLower = tipi.toLowerCase();
 
         var esMalMomento = (tipiLower === 'mal momento');
@@ -277,7 +283,7 @@ function limpiarMalMomentoYNotInterestMenu() {
           // Preparar valores columnas F (6) a U (21) = 16 columnas
           var valores = [];
           for (var c = COL.TIPIFICACION; c <= COL.COMENTARIOS; c++) {
-            var v = fila[c - COL.CELULAR];
+            var v = filaCompleta[c - 1]; // índice 0-based dentro de datosCompletos
             var valor = str_(v !== undefined ? v : '');
             // La columna F (Tipificacion) tiene validacion de datos (dropdown),
             // normalizamos el valor para que coincida exactamente con un valor
@@ -297,19 +303,29 @@ function limpiarMalMomentoYNotInterestMenu() {
           totalNoEncontrados++;
         }
 
-        // Segundo: marcar para borrar de la hoja de agente si es Mal momento o Not interest
+        // Segundo: mantener en la hoja de agente solo si NO es Mal momento ni Not interest
         if (esMalMomento || esNotInterest) {
-          filasABorrarEstaHoja.push(PRIMERA_FILA_DATOS + k);
           if (esMalMomento) {
             totalBorradoMalMomento++;
           } else {
             totalBorradoNotInterest++;
           }
+          filasBorradasEstaHoja++;
+          // No se agrega a filasMantener -> se borra efectivamente
+        } else {
+          filasMantener.push(filaCompleta);
         }
       }
 
-      if (filasABorrarEstaHoja.length > 0) {
-        filasABorrarPorHoja.push({ sheet: shAgente, filas: filasABorrarEstaHoja });
+      totalFilasBorradas += filasBorradasEstaHoja;
+      if (filasBorradasEstaHoja > 0) {
+        hojasConBorrado++;
+        // Reconstruir hoja en memoria: limpiar rango de datos y escribir solo filas mantenidas
+        shAgente.getRange(PRIMERA_FILA_DATOS, 1, shAgente.getLastRow() - 1, numCols).clearContent();
+        if (filasMantener.length > 0) {
+          shAgente.getRange(PRIMERA_FILA_DATOS, 1, filasMantener.length, filasMantener[0].length)
+            .setValues(filasMantener);
+        }
       }
     }
 
@@ -344,21 +360,6 @@ function limpiarMalMomentoYNotInterestMenu() {
       }
     }
 
-    SpreadsheetApp.flush();
-
-    // Borrar filas de hojas de agente (de abajo hacia arriba para no desplazar índices)
-    var totalFilasBorradas = 0;
-    var hojasConBorrado = 0;
-    for (var h = 0; h < filasABorrarPorHoja.length; h++) {
-      var entry = filasABorrarPorHoja[h];
-      var sh = entry.sheet;
-      var filas = entry.filas.slice().sort(function(a, b) { return b - a; }); // descendente
-      for (var f = 0; f < filas.length; f++) {
-        sh.deleteRows(filas[f], 1);
-        totalFilasBorradas++;
-      }
-      hojasConBorrado++;
-    }
     SpreadsheetApp.flush();
 
     // Auditoría (resumen)

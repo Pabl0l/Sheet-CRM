@@ -1,505 +1,1324 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <base target="_top">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
-    <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
-      body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: #f8f9fa;
-        color: #202124;
-        padding: 24px;
-        min-height: 600px;
-      }
-      .container { max-width: 1100px; margin: 0 auto; }
-      .header { margin-bottom: 24px; }
-      .header h1 {
-        font-size: 20px; font-weight: 600; color: #202124;
-        margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
-      }
-      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estadísticas CRM — Ascend</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-alt: #f9fafb;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --text-light: #9ca3af;
+      --primary: #166534;
+      --primary-hover: #15803d;
+      --primary-bg: #ecfdf5;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warning: #d97706;
+      --warning-bg: #fffbeb;
+      --info: #2563eb;
+      --info-bg: #eff6ff;
+      --success: #16a34a;
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --radius: 8px;
+      --radius-lg: 12px;
+      --transition: all 0.2s ease;
+    }
 
-      /* Icono (i) info */
-      .info-btn {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 20px; height: 20px; border-radius: 50%; border: 1px solid #dadce0;
-        background: #ffffff; color: #5f6368; font-size: 13px; font-weight: 600;
-        cursor: pointer; margin-left: 8px; line-height: 1;
-      }
-      .info-btn:hover { border-color: #1a73e8; color: #1a73e8; background: #f8f9fa; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-      /* Recuadro de información (oculto por defecto) */
-      .info-box {
-        background: #ffffff; border: 1px solid #dadce0; border-left: 3px solid #4CAF50;
-        border-radius: 4px; padding: 14px 18px; margin-top: 16px; font-size: 13px;
-        color: #5f6368; line-height: 1.7;
-      }
-      .info-box b { color: #202124; }
+    html { font-size: 14px; }
 
-      /* Summary cards */
-      .summary-grid {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 12px; margin-bottom: 24px;
-      }
-      .summary-card {
-        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
-        padding: 16px; text-align: center;
-      }
-      .summary-card .value { font-size: 26px; font-weight: 700; color: #202124; margin-bottom: 4px; }
-      .summary-card .label { font-size: 11px; color: #5f6368; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
-      .summary-card.primary { border-top: 2px solid #4CAF50; }
-      .summary-card.value-green { color: #4CAF50; }
-      .summary-card.value-blue { color: #1a73e8; }
-      .summary-card.value-orange { color: #f57c00; }
-      .summary-card.value-red { color: #c62828; }
-      .summary-card.value-purple { color: #7b1fa2; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 0;
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
 
-      /* Loader overlay inicial */
-      #loaderOverlay {
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: rgba(248, 249, 250, 0.9); z-index: 1000;
-        display: flex; align-items: center; justify-content: center;
-        flex-direction: column;
-      }
-      .loader-spinner {
-        width: 40px; height: 40px; border: 4px solid #e0e0e0;
-        border-top: 4px solid #4CAF50; border-radius: 50%;
-        animation: spin 1s linear infinite; margin-bottom: 12px;
-      }
-      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-      .loader-text { font-size: 14px; color: #5f6368; font-weight: 500; }
+    .app {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      grid-template-rows: auto 1fr;
+      min-height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+    }
 
-      /* Skeleton cards */
-      .skeleton-grid {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 12px; margin-bottom: 24px;
-      }
-      .skeleton-card {
-        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
-        padding: 16px; text-align: center;
-      }
-      .skeleton-value {
-        height: 32px; background: #f1f3f4; border-radius: 6px;
-        margin-bottom: 8px; animation: pulse 1.5s ease-in-out infinite;
-      }
-      .skeleton-label {
-        height: 12px; background: #f1f3f4; border-radius: 4px;
-        width: 60%; margin: 0 auto;
-      }
-      @keyframes pulse {
-        0%, 100% { opacity: 1; } 50% { opacity: 0.5; }
-      }
+    /* ========== Sidebar ========== */
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+      z-index: 10;
+    }
 
-      /* Toolbar */
-      .toolbar {
-        display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
-        align-items: center;
-      }
-      button {
-        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
-        font-size: 13px; font-weight: 500; cursor: pointer;
-        font-family: inherit; background: #ffffff; color: #202124;
-        transition: all 0.15s ease;
-      }
-      button:hover { background: #f8f9fa; border-color: #dadce0; }
-      button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
-      button.primary:hover { background: #43a047; }
-      button.secondary { background: #ffffff; color: #202124; }
-      button:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+    .sidebar-header {
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
 
-      /* Table */
-      .table-wrap {
-        border: 1px solid #dadce0; border-radius: 6px; background: #ffffff;
-        overflow: hidden; margin-bottom: 24px;
-      }
-      table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      th {
-        background: #f8f9fa; color: #5f6368; font-weight: 600;
-        padding: 12px 14px; text-align: left; border-bottom: 1px solid #dadce0;
-        white-space: nowrap;
-      }
-      td { padding: 10px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
-      tr:last-child td { border-bottom: none; }
-      tr:hover td { background: #e8f0fe; }
+    .sidebar-header h2 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-      .badge {
-        display: inline-block; padding: 2px 8px; border-radius: 10px;
-        font-size: 11px; font-weight: 600; text-transform: uppercase;
-      }
-      .badge-activo { background: #e8f5e9; color: #2e7d32; }
-      .badge-inactivo { background: #ffebee; color: #c62828; }
+    .sidebar-header p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
 
-      .empty-state {
-        text-align: center; padding: 40px; color: #5f6368;
-      }
-      .empty-state b { color: #4CAF50; }
+    .sidebar-section {
+      margin-bottom: 28px;
+    }
 
-      /* Charts grid */
-      .charts-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-        gap: 24px;
-        margin-bottom: 24px;
-      }
-      .chart-wrap {
-        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
-        padding: 16px; min-height: 300px;
-      }
-      .chart-title {
-        font-size: 14px; font-weight: 600; color: #202124;
-        margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f1f3f4;
-      }
+    .sidebar-section:last-child { margin-bottom: 0; }
 
-      /* Messages */
-      #divMensaje {
-        margin-top: 16px; padding: 12px 16px; border-radius: 4px;
-        font-size: 13px; display: none; border: 1px solid transparent;
-        animation: slideIn 0.2s ease;
-      }
-      .exito { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
-      .error { background: #ffebee; border-color: #ef9a9a; color: #c62828; }
-      .info { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
-      @keyframes slideIn {
-        from { opacity: 0; transform: translateY(-8px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-      .hidden { display: none !important; }
-      .help-text { font-size: 11px; color: #5f6368; margin-top: 4px; }
+    .sidebar-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-light);
+      margin-bottom: 12px;
+      padding-left: 2px;
+    }
 
-      /* Section */
-      .section-title {
-        font-size: 15px; font-weight: 600; color: #202124;
-        margin: 24px 0 12px 0; padding-bottom: 6px; border-bottom: 2px solid #f1f3f4;
-      }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <!-- Loader inicial -->
-      <div id="loaderOverlay">
-        <div class="loader-spinner"></div>
-        <div class="loader-text">Cargando estadísticas...</div>
+    /* Filtros */
+    .filter-group {
+      margin-bottom: 16px;
+    }
+
+    .filter-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .filter-select,
+    .filter-input {
+      width: 100%;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .filter-select:focus,
+    .filter-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.1);
+      background: var(--surface);
+    }
+
+    .filter-input::placeholder { color: var(--text-light); }
+
+    /* Filtros de chips rápidos */
+    .chip-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: var(--transition);
+      user-select: none;
+    }
+
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+    .chip.active {
+      background: var(--primary-bg);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .chip.reset {
+      background: var(--danger-bg);
+      border-color: #fecaca;
+      color: var(--danger);
+      font-size: 11px;
+      padding: 4px 8px;
+    }
+
+    /* Acciones */
+    .actions-group {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      color: #fff;
+      background: var(--primary);
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+      margin-bottom: 8px;
+    }
+
+    .btn:hover { background: var(--primary-hover); }
+    .btn:active { transform: translateY(-1px); }
+    .btn.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.secondary:hover { background: var(--border); }
+    .btn.outline {
+      background: transparent;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn.outline:hover { background: var(--primary-bg); }
+    .btn.sm { padding: 6px 12px; font-size: 12px; width: auto; }
+
+    .btn-close {
+      margin-top: 12px;
+      background: var(--text-muted);
+      color: #fff;
+    }
+    .btn-close:hover { background: #4b5563; }
+
+    /* ========== Main Content ========== */
+    .main {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      padding: 24px;
+    }
+
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .header-bar h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .header-bar p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* ========== KPI Cards ========== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      border-color: transparent;
+    }
+
+    .kpi-card.primary { border-top: 3px solid var(--primary); }
+    .kpi-card.success { border-top: 3px solid var(--success); }
+    .kpi-card.info { border-top: 3px solid var(--info); }
+    .kpi-card.warning { border-top: 3px solid var(--warning); }
+    .kpi-card.danger { border-top: 3px solid var(--danger); }
+
+    .kpi-icon {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      opacity: 0.15;
+    }
+
+    .kpi-card.primary .kpi-icon { background: var(--primary); color: #fff; }
+    .kpi-card.success .kpi-icon { background: var(--success); color: #fff; }
+    .kpi-card.info .kpi-icon { background: var(--info); color: #fff; }
+    .kpi-card.warning .kpi-icon { background: var(--warning); color: #fff; }
+    .kpi-card.danger .kpi-icon { background: var(--danger); color: #fff; }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-light);
+      font-weight: 500;
+    }
+
+    .kpi-trend {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .trend-up { color: var(--success); }
+    .trend-down { color: var(--danger); }
+    .trend-neutral { color: var(--text-light); }
+
+    /* ========== Toolbar / Filters ========== */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 220px;
+      max-width: 400px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-light);
+      font-size: 14px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 12px 10px 36px;
+      font-size: 13px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.1);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-left: auto;
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      cursor: default;
+    }
+
+    .filter-pill .remove {
+      color: var(--text-light);
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .filter-pill .remove:hover { color: var(--danger); }
+
+    /* ========== Tables ========== */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .table-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .table-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      transition: var(--transition);
+    }
+
+    th:hover { background: #f1f5f9; color: var(--text); }
+
+    th.sortable { cursor: pointer; }
+    th.sortable::after {
+      content: ' ↕';
+      font-size: 10px;
+      color: var(--text-light);
+      opacity: 0.4;
+    }
+
+    th.sorted-asc::after { content: ' ▲'; color: var(--primary); opacity: 1; }
+    th.sorted-desc::after { content: ' ▼'; color: var(--primary); opacity: 1; }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: var(--surface-alt); }
+
+    .cell-main {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .cell-muted { color: var(--text-muted); font-size: 12px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-radius: 12px;
+      white-space: nowrap;
+    }
+
+    .badge-activo { background: #dcfce7; color: #15803d; }
+    .badge-inactivo { background: #fee2e2; color: #dc2626; }
+    .badge-oficina-1 { background: #dbeafe; color: #1d4ed8; }
+    .badge-oficina-2 { background: #fce7f3; color: #be185d; }
+
+    .badge-estado-nuevo { background: #dcfce7; color: #15803d; }
+    .badge-estado-conectado { background: #dbeafe; color: #1d4ed8; }
+    .badge-estado-encurso { background: #fffbeb; color: #d97706; }
+    .badge-estado-abierto { background: #fef3c7; color: #b45309; }
+    .badge-estado-mal-momento { background: #fecaca; color: #dc2626; }
+    .badge-estado-not-interest { background: #f3e8ff; color: #7c3aed; }
+    .badge-estado-perfilado { background: #e5e7eb; color: #4b5563; }
+
+    .badge-pais-peru { background: #fce7f3; color: #be185d; }
+    .badge-pais-mexico { background: #dbeafe; color: #1d4ed8; }
+    .badge-pais-chile { background: #dcfce7; color: #15803d; }
+    .badge-pais-otros { background: #e5e7eb; color: #4b5563; }
+
+    /* Number cells */
+    .cell-num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--text); }
+    .cell-zero { color: var(--text-light); }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--text-muted);
+    }
+    .empty-state svg { opacity: 0.3; margin-bottom: 16px; }
+    .empty-state h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .empty-state p { font-size: 13px; }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+    }
+
+    .pagination-info { font-size: 12px; color: var(--text-muted); }
+    .pagination-btns { display: flex; gap: 6px; }
+    .pagination-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .pagination-btn:hover { background: var(--surface-alt); border-color: var(--primary); color: var(--primary); }
+    .pagination-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ========== Charts ========== */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .chart-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chart-wrap {
+      height: 300px;
+    }
+
+    /* ========== Messages ========== */
+    #divMensaje {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      z-index: 1000;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-lg);
+      display: none;
+      animation: slideIn 0.3s ease;
+      min-width: 300px;
+    }
+    .exito { background: #dcfce7; border: 1px solid #86efac; color: #15803d; }
+    .error { background: #fee2e2; border: 1px solid #fecaca; color: #dc2626; }
+    .info { background: #dbeafe; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* ========== Loader ========== */
+    #loaderOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.95);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: opacity 0.3s ease;
+    }
+    .loader-spinner {
+      width: 48px; height: 48px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+
+    /* ========== Responsive ========== */
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .main { padding: 16px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .toolbar { flex-direction: column; align-items: stretch; }
+      .search-wrap { max-width: none; }
+      .filter-pills { margin-left: 0; margin-top: 10px; }
+      th, td { padding: 8px 12px; font-size: 12px; }
+      .kpi-value { font-size: 26px; }
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="loaderOverlay">
+    <div class="loader-spinner"></div>
+    <div class="loader-text">Cargando estadísticas...</div>
+  </div>
+
+  <div id="divMensaje"></div>
+
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>📊 Estadísticas CRM</h2>
+        <p>Ascend Sheets CRM · Filtros y acciones</p>
       </div>
 
-      <div class="header">
-        <h1>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-            <line x1="8" y1="21" x2="16" y2="21"></line>
-            <line x1="12" y1="17" x2="12" y2="21"></line>
-          </svg>
-          Estadísticas CRM
-          <span class="info-btn" onclick="toggleInfo()" title="Información">i</span>
-        </h1>
-        <p>Resumen general del CRM y detalle por agente y estado.</p>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Estado</div>
+        <div class="chip-group" id="chipEstado">
+          <div class="chip active" data-filtro="estado" data-valor="todos">Todos</div>
+          <div class="chip" data-filtro="estado" data-valor="nuevo">Nuevo</div>
+          <div class="chip" data-filtro="estado" data-valor="conectado">Conectado</div>
+          <div class="chip" data-filtro="estado" data-valor="encurso">En curso</div>
+          <div class="chip" data-filtro="estado" data-valor="perfilado">Perfilado</div>
+          <div class="chip" data-filtro="estado" data-valor="mal-momento">Mal momento</div>
+          <div class="chip" data-filtro="estado" data-valor="not-interest">Not interest</div>
+        </div>
       </div>
 
-      <div id="infoBox" class="info-box hidden">
-        <b>Datos mostrados:</b><br>
-        • <b>Resumen CRM:</b> métricas globales desde la hoja "Datos" (fórmulas nativas de Google Sheets).<br>
-        • <b>Por agente:</b> conteo de clientes por estado y país desde "ConfigAgentes".<br>
-        • Los gráficos se actualizan al hacer clic en <b>Refrescar</b>.<br>
-        • Los datos del CRM se actualizan cuando ejecutas "Limpiar Conectados" o "Limpiar Mal momento y Not interest".
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">País</div>
+        <div class="chip-group" id="chipPais">
+          <div class="chip active" data-filtro="pais" data-valor="todos">Todos</div>
+          <div class="chip" data-filtro="pais" data-valor="Perú">Perú</div>
+          <div class="chip" data-filtro="pais" data-valor="México">México</div>
+          <div class="chip" data-filtro="pais" data-valor="Chile">Chile</div>
+          <div class="chip" data-filtro="pais" data-valor="Otros">Otros</div>
+        </div>
       </div>
 
-      <div id="divMensaje"></div>
-
-      <!-- Skeleton cards (se muestran mientras carga) -->
-      <div id="skeletonCards" class="skeleton-grid">
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Oficina</div>
+        <div class="chip-group" id="chipOficina">
+          <div class="chip active" data-filtro="oficina" data-valor="todos">Todas</div>
+          <div class="chip" data-filtro="oficina" data-valor="Oficina 1">Oficina 1 (FTD)</div>
+          <div class="chip" data-filtro="oficina" data-valor="Oficina 2">Oficina 2 (RETE)</div>
+          <div class="chip" data-filtro="oficina" data-valor="sin">Sin oficina</div>
+        </div>
       </div>
 
-      <!-- Summary cards (se muestran tras cargar) -->
-      <div class="summary-grid" id="divSummaryGrid" style="display:none;"></div>
-
-      <div class="toolbar">
-        <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
-        <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Agente</div>
+        <div class="chip-group" id="chipAgente">
+          <div class="chip active" data-filtro="agente" data-valor="todos">Todos</div>
+          <div class="chip" data-filtro="agente" data-valor="activo">Activos</div>
+          <div class="chip" data-filtro="agente" data-valor="inactivo">Inactivos</div>
+        </div>
       </div>
 
-      <!-- Sección: Resumen CRM -->
-      <div class="section-title">Resumen CRM</div>
-      <div class="table-wrap" id="divResumenWrap" style="display:none;">
-        <table>
-          <thead>
-            <tr>
-              <th style="width: 40%;">Métrica</th>
-              <th style="width: 20%;">Valor</th>
-              <th style="width: 40%;">Detalle</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyResumen"></tbody>
-        </table>
+      <div class="sidebar-section">
+        <div class="sidebar-section-title">Búsqueda</div>
+        <div class="filter-group">
+          <input type="text" class="filter-input" id="txtBuscar" placeholder="Buscar agente o extensión...">
+        </div>
       </div>
 
-      <!-- Sección: Gráficos -->
-      <div class="section-title">Gráficos</div>
+      <div class="actions-group">
+        <button class="btn outline" onclick="exportarCSV()">📥 Exportar CSV</button>
+        <button class="btn secondary sm" onclick="limpiarFiltros()">Limpiar filtros</button>
+        <button class="btn btn-close" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="header-bar">
+        <div>
+          <h1>Estadísticas CRM</h1>
+          <p>Resumen general, detalle por agente y distribución de estados y países.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn secondary" onclick="cargarDatos()">⟳ Refrescar</button>
+        </div>
+      </header>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card primary">
+          <div class="kpi-icon">👥</div>
+          <div class="kpi-label">Total Clientes CRM</div>
+          <div class="kpi-value" id="kpiTotal">0</div>
+          <div class="kpi-sub">Base de clientes</div>
+        </div>
+        <div class="kpi-card success">
+          <div class="kpi-icon">🆕</div>
+          <div class="kpi-label">Disponibles (Nuevo)</div>
+          <div class="kpi-value" id="kpiDisponibles">0</div>
+          <div class="kpi-sub">Sin asignar</div>
+        </div>
+        <div class="kpi-card info">
+          <div class="kpi-icon">📞</div>
+          <div class="kpi-label">Conectado</div>
+          <div class="kpi-value" id="kpiConectado">0</div>
+          <div class="kpi-sub">En gestión</div>
+        </div>
+        <div class="kpi-card warning">
+          <div class="kpi-icon">⚠️</div>
+          <div class="kpi-label">Mal momento / Not interest</div>
+          <div class="kpi-value" id="kpiDescartados">0</div>
+          <div class="kpi-sub">Descartados</div>
+        </div>
+        <div class="kpi-card success">
+          <div class="kpi-icon">✅</div>
+          <div class="kpi-label">Perfilado</div>
+          <div class="kpi-value" id="kpiPerfilado">0</div>
+          <div class="kpi-sub">Lista negra</div>
+        </div>
+        <div class="kpi-card info">
+          <div class="kpi-icon">👨‍💼</div>
+          <div class="kpi-label">Agentes Activos</div>
+          <div class="kpi-value" id="kpiAgentes">0</div>
+          <div class="kpi-sub">Con hoja asignada</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
       <div class="charts-grid">
-        <div class="chart-wrap">
-          <div class="chart-title">Clientes por Estado</div>
-          <div id="chartEstado"></div>
+        <div class="chart-card">
+          <div class="chart-title">
+            Clientes por Estado
+            <span style="font-size:11px;font-weight:400;color:var(--text-muted)">Distribución del CRM</span>
+          </div>
+          <div id="chartEstado" class="chart-wrap"></div>
         </div>
-        <div class="chart-wrap">
-          <div class="chart-title">Clientes por País</div>
-          <div id="chartPais"></div>
+        <div class="chart-card">
+          <div class="chart-title">
+            Clientes por País
+            <span style="font-size:11px;font-weight:400;color:var(--text-muted)">Origen de los leads</span>
+          </div>
+          <div id="chartPais" class="chart-wrap"></div>
         </div>
       </div>
 
-      <!-- Sección: Detalle por agente -->
-      <div class="section-title">Detalle por Agente</div>
-      <div class="table-wrap" id="divAgentesWrap" style="display:none;">
-        <table>
+      <!-- Agentes Table -->
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">Detalle por Agente</div>
+          <div class="table-controls">
+            <span style="font-size:12px;color:var(--text-muted)">Haz clic en una fila para ver detalle</span>
+          </div>
+        </div>
+        <table id="tablaAgentes">
           <thead>
             <tr>
-              <th style="width: 160px;">Agente</th>
-              <th style="width: 80px;">Ext.</th>
-              <th style="width: 100px;">Oficina</th>
-              <th style="width: 80px;">Estado</th>
-              <th style="width: 80px;">Total</th>
-              <th style="width: 70px;">Nuevo</th>
-              <th style="width: 75px;">Conectado</th>
-              <th style="width: 70px;">En curso</th>
-              <th style="width: 70px;">Abierto</th>
-              <th style="width: 75px;">Mal momento</th>
-              <th style="width: 70px;">Not interest</th>
-              <th style="width: 70px;">Perfilado</th>
-              <th style="width: 70px;">Perú</th>
-              <th style="width: 70px;">México</th>
-              <th style="width: 60px;">Chile</th>
-              <th style="width: 60px;">Otros</th>
+              <th class="sortable" data-col="nombre">Agente</th>
+              <th class="sortable" data-col="extension">Ext.</th>
+              <th class="sortable" data-col="oficina">Oficina</th>
+              <th class="sortable" data-col="activo">Estado</th>
+              <th class="sortable" data-col="total">Total</th>
+              <th class="sortable" data-col="nuevo">Nuevo</th>
+              <th class="sortable" data-col="conectado">Conectado</th>
+              <th class="sortable" data-col="encurso">En curso</th>
+              <th class="sortable" data-col="abierto">Abierto</th>
+              <th class="sortable" data-col="malMomento">Mal momento</th>
+              <th class="sortable" data-col="notInterest">Not interest</th>
+              <th class="sortable" data-col="perfilado">Perfilado</th>
+              <th class="sortable" data-col="peru">Perú</th>
+              <th class="sortable" data-col="mexico">México</th>
+              <th class="sortable" data-col="chile">Chile</th>
+              <th class="sortable" data-col="otros">Otros</th>
             </tr>
           </thead>
           <tbody id="tbodyAgentes"></tbody>
         </table>
+        <div class="pagination" id="divPagination" style="display:none;">
+          <div class="pagination-info" id="spanPaginationInfo"></div>
+          <div class="pagination-btns" id="divPaginationBtns"></div>
+        </div>
       </div>
 
       <div id="divEmpty" class="empty-state hidden">
-        <p>No hay datos disponibles.<br> Ejecuta primero "Cargar clientes" o "Importar nueva base".</p>
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <line x1="3" y1="9" x2="21" y2="9"></line>
+          <line x1="9" y1="21" x2="9" y2="9"></line>
+        </svg>
+        <h3>No hay datos de agentes</h3>
+        <p>Ejecuta primero "Cargar clientes" o importa una base de datos.</p>
       </div>
-    </div>
+    </main>
+  </div>
 
-    <script>
-      var datosEstadisticas = null;
+  <script>
+    /* Estado de la aplicación */
+    var app = {
+      datos: null,           // { resumen, agentes }
+      agentesFiltrados: [],  // copia filtrada
+      orden: { col: 'nombre', dir: 'asc' },
+      filtros: {
+        estado: 'todos',
+        pais: 'todos',
+        oficina: 'todos',
+        agente: 'todos',
+        buscar: ''
+      },
+      pagina: 1,
+      porPagina: 25
+    };
 
-      function mostrarMensaje(texto, tipo) {
-        var div = document.getElementById('divMensaje');
-        div.textContent = texto;
-        div.className = tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info');
-        div.style.display = 'block';
-        if (tipo === 'exito' || tipo === 'error') {
-          setTimeout(function() { div.style.display = 'none'; }, 10000);
-        }
+    /* Utilidades */
+    function mostrarMensaje(texto, tipo) {
+      var div = document.getElementById('divMensaje');
+      div.textContent = texto;
+      div.className = tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info');
+      div.style.display = 'block';
+      if (tipo === 'exito' || tipo === 'error') {
+        setTimeout(function() { div.style.display = 'none'; }, 8000);
       }
+    }
 
-      function toggleInfo() {
-        var box = document.getElementById('infoBox');
-        if (box.classList.contains('hidden')) {
-          box.classList.remove('hidden');
-        } else {
-          box.classList.add('hidden');
-        }
-      }
+    function ocultarLoader() {
+      var loader = document.getElementById('loaderOverlay');
+      if (loader) loader.style.display = 'none';
+    }
 
-      function ocultarLoader() {
-        var loader = document.getElementById('loaderOverlay');
-        if (loader) loader.style.display = 'none';
-      }
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
 
-      function mostrarContenido() {
-        document.getElementById('divSummaryGrid').style.display = 'grid';
-        document.getElementById('divResumenWrap').style.display = '';
-        document.getElementById('divAgentesWrap').style.display = '';
-        document.getElementById('skeletonCards').style.display = 'none';
-      }
+    function formatearNumero(n) {
+      return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
 
-      function cargarDatos() {
-        var btn = document.querySelector('button[onclick="cargarDatos()"]');
-        btn.textContent = 'Cargando...';
-        btn.disabled = true;
+    /* Carga de datos */
+    function cargarDatos() {
+      var btn = document.querySelector('button[onclick="cargarDatos()"]');
+      if (btn) { btn.textContent = 'Cargando...'; btn.disabled = true; }
 
-        google.script.run.withSuccessHandler(function(result) {
-          datosEstadisticas = result;
-          renderizarResumen(result.resumen);
-          renderizarTablaAgentes(result.agentes);
-          dibujarGraficos(result);
-          btn.textContent = 'Refrescar datos';
-          btn.disabled = false;
-          ocultarLoader();
-          mostrarContenido();
-        }).withFailureHandler(function(err) {
-          mostrarMensaje('Error al cargar estadísticas: ' + String(err), 'error');
-          btn.textContent = 'Refrescar datos';
-          btn.disabled = false;
-          ocultarLoader();
-          mostrarContenido();
-        }).obtenerDatosEstadisticas();
-      }
+      google.script.run.withSuccessHandler(function(result) {
+        app.datos = result;
+        app.filtros = { estado:'todos', pais:'todos', oficina:'todos', agente:'todos', buscar:'' };
+        app.pagina = 1;
+        inicializarChips();
+        renderizarResumen(result.resumen);
+        dibujarGraficos(result);
+        renderizarTabla();
+        ocultarLoader();
+        if (btn) { btn.textContent = '⟳ Refrescar'; btn.disabled = false; }
+      }).withFailureHandler(function(err) {
+        mostrarMensaje('Error al cargar estadísticas: ' + String(err), 'error');
+        if (btn) { btn.textContent = '⟳ Refrescar'; btn.disabled = false; }
+        ocultarLoader();
+      }).obtenerDatosEstadisticas();
+    }
 
-      function renderizarResumen(resumen) {
-        var grid = document.getElementById('divSummaryGrid');
-        grid.innerHTML = '';
-
-        var tarjetas = [
-          { label: 'Total clientes CRM', valor: resumen.totalClientes || 0, clase: 'primary' },
-          { label: 'Clientes disponibles', valor: resumen.disponibles || 0, clase: 'primary value-green' },
-          { label: 'Conectado', valor: resumen.conectado || 0, clase: 'value-blue' },
-          { label: 'En curso', valor: resumen.encurso || 0, clase: '' },
-          { label: 'Perfilado', valor: resumen.perfilado || 0, clase: 'value-purple' },
-          { label: 'Abierto', valor: resumen.abierto || 0, clase: '' },
-          { label: 'Mal momento', valor: resumen.malMomento || 0, clase: 'value-orange' },
-          { label: 'Not interest', valor: resumen.notInterest || 0, clase: 'value-red' },
-          { label: 'Agentes activos', valor: resumen.totalAgentes || 0, clase: '' }
-        ];
-
-        tarjetas.forEach(function(t) {
-          grid.innerHTML +=
-            '<div class="summary-card ' + t.clase + '">' +
-            '  <div class="value">' + t.valor + '</div>' +
-            '  <div class="label">' + t.label + '</div>' +
-            '</div>';
-        });
-
-        // Tabla de resumen detallado
-        var tbody = document.getElementById('tbodyResumen');
-        tbody.innerHTML = '';
-        var filasResumen = [
-          { etiqueta: 'Total clientes CRM', valor: resumen.totalClientes || 0, detalle: 'Todos los números de teléfono en la columna D del CRM' },
-          { etiqueta: 'Clientes disponibles', valor: resumen.disponibles || 0, detalle: 'Tipificación "Nuevo" y Asesor asignado vacío (columna W)' },
-          { etiqueta: 'Total Conectado', valor: resumen.conectado || 0, detalle: 'Tipificación "Conectado" en columna F del CRM' },
-          { etiqueta: 'Total En curso', valor: resumen.encurso || 0, detalle: 'Tipificación "En curso" en columna F del CRM' },
-          { etiqueta: 'Total Perfilado', valor: resumen.perfilado || 0, detalle: 'Tipificación "Perfilado" (lista negra, no se vuelven a llamar)' },
-          { etiqueta: 'Total Abierto', valor: resumen.abierto || 0, detalle: 'Tipificación "Abierto" en columna F del CRM' },
-          { etiqueta: 'Total Mal momento', valor: resumen.malMomento || 0, detalle: 'Tipificación "Mal momento" en columna F del CRM' },
-          { etiqueta: 'Total Not interest', valor: resumen.notInterest || 0, detalle: 'Tipificación "Not interest" en columna F del CRM' },
-          { etiqueta: 'Total agentes', valor: resumen.totalAgentes || 0, detalle: 'Agentes activos en ConfigAgentes (columna E = "Sí")' }
-        ];
-
-        filasResumen.forEach(function(f) {
-          var tr = document.createElement('tr');
-          tr.innerHTML =
-            '<td>' + escapeHtml(f.etiqueta) + '</td>' +
-            '<td><strong>' + f.valor + '</strong></td>' +
-            '<td>' + escapeHtml(f.detalle) + '</td>';
-          tbody.appendChild(tr);
-        });
-      }
-
-      function renderizarTablaAgentes(agentes) {
-        var tbody = document.getElementById('tbodyAgentes');
-        var divEmpty = document.getElementById('divEmpty');
-        var tblWrap = document.getElementById('divAgentesWrap');
-
-        tbody.innerHTML = '';
-
-        if (!agentes || agentes.length === 0) {
-          tblWrap.style.display = 'none';
-          divEmpty.classList.remove('hidden');
-          return;
-        }
-
-        tblWrap.style.display = '';
-        divEmpty.classList.add('hidden');
-
-        agentes.forEach(function(a) {
-          var tr = document.createElement('tr');
-          var badgeActivo = a.activo
-            ? '<span class="badge badge-activo">Activo</span>'
-            : '<span class="badge badge-inactivo">Inactivo</span>';
-
-          tr.innerHTML =
-            '<td>' + escapeHtml(a.nombre || '') + '</td>' +
-            '<td>' + escapeHtml(a.extension || '') + '</td>' +
-            '<td>' + escapeHtml(a.oficina || '') + '</td>' +
-            '<td>' + badgeActivo + '</td>' +
-            '<td><strong>' + (a.total || 0) + '</strong></td>' +
-            '<td>' + (a.nuevo || 0) + '</td>' +
-            '<td>' + (a.conectado || 0) + '</td>' +
-            '<td>' + (a.encurso || 0) + '</td>' +
-            '<td>' + (a.abierto || 0) + '</td>' +
-            '<td>' + (a.malMomento || 0) + '</td>' +
-            '<td>' + (a.notInterest || 0) + '</td>' +
-            '<td>' + (a.perfilado || 0) + '</td>' +
-            '<td>' + (a.peru || 0) + '</td>' +
-            '<td>' + (a.mexico || 0) + '</td>' +
-            '<td>' + (a.chile || 0) + '</td>' +
-            '<td>' + (a.otros || 0) + '</td>';
-          tbody.appendChild(tr);
-        });
-      }
-
-      function dibujarGraficos(datos) {
-        google.charts.load('current', {packages:['corechart']});
-        google.charts.setOnLoadCallback(function() {
-          // Gráfico de barras: por estado
-          var estadoData = [
-            ['Estado', 'Clientes'],
-            ['Nuevo', datos.resumen.disponibles || 0],
-            ['Conectado', datos.resumen.conectado || 0],
-            ['En curso', datos.resumen.encurso || 0],
-            ['Abierto', datos.resumen.abierto || 0],
-            ['Mal momento', datos.resumen.malMomento || 0],
-            ['Not interest', datos.resumen.notInterest || 0],
-            ['Perfilado', datos.resumen.perfilado || 0]
-          ];
-          var estadoTable = google.visualization.arrayToDataTable(estadoData);
-          var estadoChart = new google.visualization.BarChart(document.getElementById('chartEstado'));
-          estadoChart.draw(estadoTable, {
-            title: '',
-            bar: {groupWidth: '70%'},
-            colors: ['#4CAF50', '#1a73e8', '#f57c00', '#7b1fa2', '#c62828', '#9e9e9e', '#607d8b'],
-            legend: { position: 'none' },
-            chartArea: {width: '70%', height: '80%'},
-            hAxis: { minValue: 0, title: 'Cantidad de clientes' },
-            vAxis: { title: '' },
-            fontName: 'Inter',
-            fontSize: 12
-          });
-
-          // Gráfico de torta: por país
-          var paisData = [
-            ['País', 'Clientes'],
-            ['Perú', datos.resumen.peru || 0],
-            ['México', datos.resumen.mexico || 0],
-            ['Chile', datos.resumen.chile || 0],
-            ['Otros', datos.resumen.otros || 0]
-          ];
-          var paisTable = google.visualization.arrayToDataTable(paisData);
-          var paisChart = new google.visualization.PieChart(document.getElementById('chartPais'));
-          paisChart.draw(paisTable, {
-            title: '',
-            colors: ['#4CAF50', '#1a73e8', '#f57c00', '#9e9e9e'],
-            legend: { position: 'right', textStyle: {fontName: 'Inter', fontSize: 12} },
-            chartArea: {width: '70%', height: '80%'},
-            fontName: 'Inter',
-            fontSize: 12,
-            pieSliceText: 'label-and-value'
-          });
-        });
-      }
-
-      function escapeHtml(text) {
-        if (!text) return '';
-        return String(text)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
-
-      // Cargar al abrir
-      window.addEventListener('DOMContentLoaded', function() {
-        cargarDatos();
+    function inicializarChips() {
+      var oficinas = new Set(['todos']);
+      app.datos.agentes.forEach(function(a) {
+        if (a.oficina) oficinas.add(a.oficina);
       });
-    </script>
-  </body>
+
+      var contOficina = document.getElementById('chipOficina');
+      contOficina.innerHTML = '';
+      oficinas.forEach(function(of) {
+        var chip = document.createElement('div');
+        chip.className = 'chip' + (of === 'todos' ? ' active' : '');
+        chip.setAttribute('data-filtro', 'oficina');
+        chip.setAttribute('data-valor', of);
+        chip.textContent = of === 'todos' ? 'Todas' : of;
+        contOficina.appendChild(chip);
+      });
+
+      // Re-bind eventos
+      bindChips();
+    }
+
+    function bindChips() {
+      document.querySelectorAll('.chip').forEach(function(chip) {
+        chip.addEventListener('click', function() {
+          var grupo = chip.getAttribute('data-filtro');
+          var valor = chip.getAttribute('data-valor');
+
+          // Desactivar otros del mismo grupo
+          document.querySelectorAll('.chip[data-filtro="'+grupo+'"]').forEach(function(c) {
+            c.classList.remove('active');
+          });
+          chip.classList.add('active');
+
+          app.filtros[grupo] = valor;
+          app.pagina = 1;
+          renderizarTabla();
+        });
+      });
+    }
+
+    /* Renderizado */
+    function renderizarResumen(r) {
+      document.getElementById('kpiTotal').textContent = formatearNumero(r.totalClientes || 0);
+      document.getElementById('kpiDisponibles').textContent = formatearNumero(r.disponibles || 0);
+      document.getElementById('kpiConectado').textContent = formatearNumero(r.conectado || 0);
+      var descartados = (r.malMomento || 0) + (r.notInterest || 0);
+      document.getElementById('kpiDescartados').textContent = formatearNumero(descartados);
+      document.getElementById('kpiPerfilado').textContent = formatearNumero(r.perfilado || 0);
+      document.getElementById('kpiAgentes').textContent = formatearNumero(r.totalAgentes || 0);
+    }
+
+    function dibujarGraficos(datos) {
+      google.charts.load('current', {packages:['corechart']});
+      google.charts.setOnLoadCallback(function() {
+        // Barras: por estado
+        var estadoData = [
+          ['Estado', 'Clientes'],
+          ['Nuevo', datos.resumen.disponibles || 0],
+          ['Conectado', datos.resumen.conectado || 0],
+          ['En curso', datos.resumen.encurso || 0],
+          ['Abierto', datos.resumen.abierto || 0],
+          ['Mal momento', datos.resumen.malMomento || 0],
+          ['Not interest', datos.resumen.notInterest || 0],
+          ['Perfilado', datos.resumen.perfilado || 0]
+        ];
+        var estadoTable = google.visualization.arrayToDataTable(estadoData);
+        var estadoChart = new google.visualization.BarChart(document.getElementById('chartEstado'));
+        estadoChart.draw(estadoTable, {
+          chartArea: {width: '75%', height: '80%'},
+          colors: ['#4CAF50', '#1a73e8', '#f57c00', '#7b1fa2', '#c62828', '#9e9e9e', '#607d8b'],
+          legend: { position: 'none' },
+          hAxis: { minValue: 0, title: 'Cantidad', textStyle: {fontSize: 11} },
+          vAxis: { title: '', textStyle: {fontSize: 11} },
+          bar: { groupWidth: '60%' },
+          fontName: 'Inter',
+          fontSize: 12
+        });
+
+        // Torta: por país
+        var paisData = [
+          ['País', 'Clientes'],
+          ['Perú', datos.resumen.peru || 0],
+          ['México', datos.resumen.mexico || 0],
+          ['Chile', datos.resumen.chile || 0],
+          ['Otros', datos.resumen.otros || 0]
+        ];
+        var paisTable = google.visualization.arrayToDataTable(paisData);
+        var paisChart = new google.visualization.PieChart(document.getElementById('chartPais'));
+        paisChart.draw(paisTable, {
+          chartArea: {width: '80%', height: '80%'},
+          colors: ['#be185d', '#1d4ed8', '#15803d', '#6b7280'],
+          legend: { position: 'right', textStyle: {fontSize: 12, color: '#374151'} },
+          pieSliceText: 'label',
+          fontName: 'Inter',
+          fontSize: 12,
+          slices: { 0: { offset: 0.05 }, 1: { offset: 0.05 }, 2: { offset: 0.05 }, 3: { offset: 0.05 } }
+        });
+      });
+    }
+
+    function filtrarAgentes() {
+      var agentes = (app.datos && app.datos.agentes) || [];
+      var f = app.filtros;
+
+      return agentes.filter(function(a) {
+        // Estado (usar el mayor estado del agente como filtro rápido)
+        if (f.estado !== 'todos') {
+          var estadoMatch = false;
+          if (f.estado === 'nuevo' && a.nuevo > 0) estadoMatch = true;
+          if (f.estado === 'conectado' && a.conectado > 0) estadoMatch = true;
+          if (f.estado === 'encurso' && a.encurso > 0) estadoMatch = true;
+          if (f.estado === 'perfilado' && a.perfilado > 0) estadoMatch = true;
+          if (f.estado === 'mal-momento' && a.malMomento > 0) estadoMatch = true;
+          if (f.estado === 'not-interest' && a.notInterest > 0) estadoMatch = true;
+          if (!estadoMatch) return false;
+        }
+
+        // País
+        if (f.pais !== 'todos') {
+          var paisMatch = false;
+          if (f.pais === 'Perú' && a.peru > 0) paisMatch = true;
+          if (f.pais === 'México' && a.mexico > 0) paisMatch = true;
+          if (f.pais === 'Chile' && a.chile > 0) paisMatch = true;
+          if (f.pais === 'Otros' && a.otros > 0) paisMatch = true;
+          if (!paisMatch) return false;
+        }
+
+        // Oficina
+        if (f.oficina !== 'todos') {
+          if (f.oficina === 'sin') {
+            if (a.oficina) return false;
+          } else {
+            if (a.oficina !== f.oficina) return false;
+          }
+        }
+
+        // Agente activo/inactivo
+        if (f.agente !== 'todos') {
+          if (f.agente === 'activo' && !a.activo) return false;
+          if (f.agente === 'inactivo' && a.activo) return false;
+        }
+
+        // Búsqueda de texto
+        if (f.buscar) {
+          var q = f.buscar.toLowerCase();
+          if ((a.nombre || '').toLowerCase().indexOf(q) === -1 &&
+              (a.extension || '').toLowerCase().indexOf(q) === -1 &&
+              (a.oficina || '').toLowerCase().indexOf(q) === -1) {
+            return false;
+          }
+        }
+
+        return true;
+      });
+    }
+
+    function ordenarAgentes(lista) {
+      var col = app.orden.col;
+      var dir = app.orden.dir;
+      return lista.sort(function(a, b) {
+        var va = a[col];
+        var vb = b[col];
+        if (typeof va === 'string') va = va.toLowerCase();
+        if (typeof vb === 'string') vb = vb.toLowerCase();
+        if (va < vb) return dir === 'asc' ? -1 : 1;
+        if (va > vb) return dir === 'asc' ? 1 : -1;
+        return 0;
+      });
+    }
+
+    function renderizarTabla() {
+      var tbody = document.getElementById('tbodyAgentes');
+      var divEmpty = document.getElementById('divEmpty');
+      var tblWrap = document.getElementById('tablaAgentes').parentElement;
+      var paginacion = document.getElementById('divPagination');
+
+      tbody.innerHTML = '';
+
+      var filtrados = filtrarAgentes();
+      var ordenados = ordenarAgentes(filtrados.slice());
+
+      // Paginación
+      var totalPaginas = Math.ceil(ordenados.length / app.porPagina);
+      if (app.pagina > totalPaginas) app.pagina = totalPaginas || 1;
+      var inicio = (app.pagina - 1) * app.porPagina;
+      var fin = inicio + app.porPagina;
+      var paginaActual = ordenados.slice(inicio, fin);
+
+      if (paginaActual.length === 0) {
+        tblWrap.style.display = 'none';
+        paginacion.style.display = 'none';
+        divEmpty.classList.remove('hidden');
+        return;
+      }
+
+      tblWrap.style.display = '';
+      paginacion.style.display = '';
+      divEmpty.classList.add('hidden');
+
+      paginaActual.forEach(function(a) {
+        var tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.onclick = function() { mostrarDetalleAgente(a); };
+
+        var badgeActivo = a.activo
+          ? '<span class="badge badge-activo">Activo</span>'
+          : '<span class="badge badge-inactivo">Inactivo</span>';
+
+        var badgeOficina = '';
+        if (a.oficina === 'Oficina 1') badgeOficina = '<span class="badge badge-oficina-1">FTD</span>';
+        else if (a.oficina === 'Oficina 2') badgeOficina = '<span class="badge badge-oficina-2">RETE</span>';
+        else badgeOficina = '<span class="badge" style="background:#e5e7eb;color:#4b5563">—</span>';
+
+        tr.innerHTML =
+          '<td><span class="cell-main">' + escapeHtml(a.nombre || '') + '</span></td>' +
+          '<td>' + escapeHtml(a.extension || '—') + '</td>' +
+          '<td>' + badgeOficina + '</td>' +
+          '<td>' + badgeActivo + '</td>' +
+          '<td class="cell-num">' + formatearNumero(a.total || 0) + '</td>' +
+          '<td class="cell-num' + ((a.nuevo||0)===0?' cell-zero':'') + '">' + (a.nuevo || 0) + '</td>' +
+          '<td class="cell-num' + ((a.conectado||0)===0?' cell-zero':'') + '">' + (a.conectado || 0) + '</td>' +
+          '<td class="cell-num' + ((a.encurso||0)===0?' cell-zero':'') + '">' + (a.encurso || 0) + '</td>' +
+          '<td class="cell-num' + ((a.abierto||0)===0?' cell-zero':'') + '">' + (a.abierto || 0) + '</td>' +
+          '<td class="cell-num' + ((a.malMomento||0)===0?' cell-zero':'') + '">' + (a.malMomento || 0) + '</td>' +
+          '<td class="cell-num' + ((a.notInterest||0)===0?' cell-zero':'') + '">' + (a.notInterest || 0) + '</td>' +
+          '<td class="cell-num' + ((a.perfilado||0)===0?' cell-zero':'') + '">' + (a.perfilado || 0) + '</td>' +
+          '<td class="cell-num' + ((a.peru||0)===0?' cell-zero':'') + '">' + (a.peru || 0) + '</td>' +
+          '<td class="cell-num' + ((a.mexico||0)===0?' cell-zero':'') + '">' + (a.mexico || 0) + '</td>' +
+          '<td class="cell-num' + ((a.chile||0)===0?' cell-zero':'') + '">' + (a.chile || 0) + '</td>' +
+          '<td class="cell-num' + ((a.otros||0)===0?' cell-zero':'') + '">' + (a.otros || 0) + '</td>';
+        tbody.appendChild(tr);
+      });
+
+      // Paginación controles
+      var info = document.getElementById('spanPaginationInfo');
+      info.textContent = 'Mostrando ' + (inicio + 1) + ' a ' + fin + ' de ' + ordenados.length + ' agentes';
+
+      var btns = document.getElementById('divPaginationBtns');
+      btns.innerHTML = '';
+      var btnAnt = document.createElement('button');
+      btnAnt.className = 'pagination-btn';
+      btnAnt.textContent = 'Anterior';
+      btnAnt.disabled = app.pagina === 1;
+      btnAnt.onclick = function() { if (app.pagina > 1) { app.pagina--; renderizarTabla(); } };
+      btns.appendChild(btnAnt);
+
+      var btnSig = document.createElement('button');
+      btnSig.className = 'pagination-btn';
+      btnSig.textContent = 'Siguiente';
+      btnSig.disabled = app.pagina >= totalPaginas;
+      btnSig.onclick = function() { if (app.pagina < totalPaginas) { app.pagina++; renderizarTabla(); } };
+      btns.appendChild(btnSig);
+    }
+
+    /* Ordenamiento */
+    document.querySelectorAll('th.sortable').forEach(function(th) {
+      th.addEventListener('click', function() {
+        var col = th.getAttribute('data-col');
+        if (app.orden.col === col) {
+          app.orden.dir = app.orden.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          app.orden.col = col;
+          app.orden.dir = 'asc';
+        }
+        // Actualizar clases visuales
+        document.querySelectorAll('th.sortable').forEach(function(c) {
+          c.classList.remove('sorted-asc', 'sorted-desc');
+        });
+        th.classList.add(app.orden.dir === 'asc' ? 'sorted-asc' : 'sorted-desc');
+        app.pagina = 1;
+        renderizarTabla();
+      });
+    });
+
+    /* Búsqueda */
+    document.getElementById('txtBuscar').addEventListener('input', function() {
+      app.filtros.buscar = this.value.trim().toLowerCase();
+      app.pagina = 1;
+      renderizarTabla();
+    });
+
+    function limpiarFiltros() {
+      app.filtros = { estado:'todos', pais:'todos', oficina:'todos', agente:'todos', buscar:'' };
+      document.getElementById('txtBuscar').value = '';
+      document.querySelectorAll('.chip').forEach(function(c) {
+        c.classList.remove('active');
+      });
+      // Reactivar chips "todos"
+      document.querySelectorAll('.chip[data-valor="todos"]').forEach(function(c) {
+        c.classList.add('active');
+      });
+      app.pagina = 1;
+      renderizarTabla();
+    }
+
+    /* Detalle de agente (modal simple) */
+    function mostrarDetalleAgente(a) {
+      var html = '<div style="font-family:Inter,sans-serif;max-width:560px;padding:24px;">' +
+        '<h2 style="font-size:18px;font-weight:700;color:#111827;margin-bottom:8px;">' + escapeHtml(a.nombre || '') + '</h2>' +
+        '<p style="font-size:13px;color:#6b7280;margin-bottom:20px;">Extensión ' + escapeHtml(a.extension || '—') + ' · Oficina: ' + escapeHtml(a.oficina || '—') + ' · Estado: <span style="font-weight:600">' + (a.activo ? 'Activo' : 'Inactivo') + '</span></p>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+
+      var filas = [
+        ['Total clientes', a.total || 0],
+        ['Nuevo', a.nuevo || 0],
+        ['Conectado', a.conectado || 0],
+        ['En curso', a.encurso || 0],
+        ['Abierto', a.abierto || 0],
+        ['Mal momento', a.malMomento || 0],
+        ['Not interest', a.notInterest || 0],
+        ['Perfilado', a.perfilado || 0],
+        ['Perú', a.peru || 0],
+        ['México', a.mexico || 0],
+        ['Chile', a.chile || 0],
+        ['Otros', a.otros || 0]
+      ];
+
+      filas.forEach(function(f) {
+        html += '<tr><td style="padding:6px 0;border-bottom:1px solid #e5e7eb;color:#6b7280">' + f[0] + '</td>' +
+          '<td style="padding:6px 0;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600;color:#111827">' + formatearNumero(f[1]) + '</td></tr>';
+      });
+
+      html += '</table>' +
+        '<div style="margin-top:20px;text-align:right">' +
+        '<button onclick="google.script.host.close()" style="padding:8px 16px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:#111827;cursor:pointer">Cerrar</button>' +
+        '</div>' +
+        '</div>';
+
+      // Usar un alert simple con datos resumidos
+      var msg = 'Detalle de ' + (a.nombre || '') + '\n' +
+        'Extensión: ' + (a.extension || '—') + '\n' +
+        'Oficina: ' + (a.oficina || '—') + '\n' +
+        'Estado: ' + (a.activo ? 'Activo' : 'Inactivo') + '\n\n' +
+        filas.map(function(f){ return f[0] + ': ' + f[1]; }).join('\n');
+      // No podemos mostrar HTML fácilmente en alert, usamos console y un alert simple
+      alert(msg);
+    }
+
+    /* Exportar CSV */
+    function exportarCSV() {
+      var filtrados = filtrarAgentes();
+      var filas = [];
+      var encabezados = ['Agente','Extensión','Oficina','Estado','Total','Nuevo','Conectado','En curso','Abierto','Mal momento','Not interest','Perfilado','Perú','México','Chile','Otros'];
+      filas.push(encabezados.join(','));
+      filtrados.forEach(function(a) {
+        filas.push([
+          '"' + (a.nombre || '') + '"',
+          a.extension || '',
+          a.oficina || '',
+          a.activo ? 'Activo' : 'Inactivo',
+          a.total || 0,
+          a.nuevo || 0,
+          a.conectado || 0,
+          a.encurso || 0,
+          a.abierto || 0,
+          a.malMomento || 0,
+          a.notInterest || 0,
+          a.perfilado || 0,
+          a.peru || 0,
+          a.mexico || 0,
+          a.chile || 0,
+          a.otros || 0
+        ].join(','));
+      });
+      var csv = filas.join('\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'estadisticas_crm_' + new Date().toISOString().slice(0,10) + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      mostrarMensaje('CSV exportado correctamente', 'exito');
+    }
+
+    /* Inicializar */
+    window.addEventListener('DOMContentLoaded', function() {
+      cargarDatos();
+    });
+  </script>
+</body>
 </html>

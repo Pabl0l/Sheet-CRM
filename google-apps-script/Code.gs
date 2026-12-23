@@ -106,9 +106,29 @@ function onEdit(e) {
   var ss = e.source;
   var sh = e.range.getSheet();
   var nombreHoja = sh.getName();
+  var col = e.range.getColumn();
+  var fila = e.range.getRow();
 
-  // Edición en columna W de CRM -> sincronizar ConfigAgentes
-  if (nombreHoja === 'CRM' && e.range.getColumn() === COL_CRM.ASESOR_ASIGNADO) {
+  // 1. Detección pasiva de país: columna D (Numero) -> rellenar columna E (Pais)
+  // Cuando se escribe un número y el país está vacío, se asigna automáticamente
+  // según el prefijo telefónico (E.164). No propaga a CRM, solo rellena la hoja editada.
+  if (col === COL_CRM.NUMERO) {
+    var paisCol = COL_CRM.PAIS;
+    var celdaPais = sh.getRange(fila, paisCol);
+    var paisActual = str_(celdaPais.getValue());
+    if (!paisActual) {
+      var numero = str_(e.value);
+      if (numero) {
+        var det = detectarPaisPorTelefono_(numero);
+        if (det.confianza === 'alta' && det.pais && det.pais !== 'Desconocido' && det.pais !== 'Otros') {
+          celdaPais.setValue(det.pais);
+        }
+      }
+    }
+  }
+
+  // 2. Edición en columna W de CRM -> sincronizar ConfigAgentes
+  if (nombreHoja === 'CRM' && col === COL_CRM.ASESOR_ASIGNADO) {
     onEditColumnaW(e);
   }
 }

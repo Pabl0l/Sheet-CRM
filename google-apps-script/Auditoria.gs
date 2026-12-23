@@ -86,12 +86,17 @@ function registrarError_(ss, nombreFuncion, telefono, mensaje, detalles) {
   var usuario = Session.getEffectiveUser().getEmail() || 'desconocido';
   var ahora = new Date();
   var fila = sh.getLastRow() + 1;
-  sh.getRange(fila, 1).setValue(ahora);
-  sh.getRange(fila, 2).setValue(fechaISO());
-  sh.getRange(fila, 3).setValue(nombreFuncion || '');
-  sh.getRange(fila, 4).setValue(usuario);
-  sh.getRange(fila, 5).setValue(telefono || '');
-  sh.getRange(fila, 6).setValue(mensaje || '');
-  sh.getRange(fila, 7).setValue(detalles || '');
-  // Sin flush individual: el llamador es responsable de hacer flush al final
+  // Escribir toda la fila en una sola operación setValues (atómica y eficiente)
+  sh.getRange(fila, 1, 1, 7).setValues([[
+    ahora,
+    fechaISO(),
+    nombreFuncion || '',
+    usuario,
+    telefono || '',
+    mensaje || '',
+    detalles || ''
+  ]]);
+  // Flush inmediato para asegurar que el error quede registrado incluso si
+  // el llamador lanza una excepción inmediatamente después.
+  SpreadsheetApp.flush();
 }

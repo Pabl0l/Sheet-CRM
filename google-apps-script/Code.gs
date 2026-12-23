@@ -19,6 +19,7 @@ var detectarDuplicadosEntreAgentesMenu;      // Definida en DuplicadosYFiltros.g
 var marcarDuplicadosEntreAgentesMenu;        // Definida en DuplicadosYFiltros.gs
 var rellenarPaisesVacios_;                   // Definida en Code.gs
 var crearHojaDatosMenu;                      // Definida en Datos.gs
+var estadisticasMenu;                        // Definida en Datos.gs
 
 // =========================================================================
 // onEdit: hoja de agente (sincroniza tipificación/comentarios a CRM)
@@ -128,6 +129,7 @@ function onOpen() {
     .addSubMenu(ui.createMenu('Verificar Agentes')
       .addItem('Verificar Agentes en Perfilados', 'estandarizarPerfiladosMenu')
       .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu'))
+    .addItem('Estadísticas', 'estadisticasMenu')
     .addItem('Ver auditoría', 'verAuditoriaMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();

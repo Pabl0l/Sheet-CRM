@@ -360,6 +360,7 @@ La hoja `Errores` registra errores del sistema con las siguientes columnas:
 | Limpiar Conectados | `seleccionarOficinaYEjecutar_limpiarConectados` (diálogo HTML) | Sí |
 | Revolver conectados entre agentes | `seleccionarOficinaYEjecutar_revolverConectados` (diálogo HTML) | Sí |
 | Organizar lista por estado | `organizarListaMenu` | No |
+| Estadísticas | `estadisticasMenu` | No |
 | Verificar Agentes (submenú) | `estandarizarPerfiladosMenu`, `estandarizarNombresAsesoresMenu` | No |
 | Ver auditoría | `verAuditoriaMenu` | No |
 | Acerca de Ascend CRM | `acercaMenu` | No |

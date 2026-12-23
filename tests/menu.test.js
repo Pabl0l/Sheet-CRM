@@ -56,6 +56,7 @@ const FUNCIONES_MENU = {
   'estandarizarNombresAsesoresMenu': 'ExportacionYEstandarizacion.gs',
   'verAuditoriaMenu': 'Code.gs',
   'acercaMenu': 'Code.gs',
+  'estadisticasMenu': 'Datos.gs',
 };
 
 test('Todas las funciones del menú existen en sus respectivos archivos', () => {

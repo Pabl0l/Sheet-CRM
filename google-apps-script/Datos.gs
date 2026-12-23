@@ -131,3 +131,109 @@ function crearHojaDatosMenu() {
     throw new Error(registrarErrorDetallado_(ss, 'crearHojaDatosMenu', err, {}));
   }
 }
+
+/**
+ * Obtiene datos estadísticos para el diálogo Estadísticas.
+ * Lee de la hoja "Datos" (RESUMEN CRM) y de "ConfigAgentes" (detalle por agente).
+ * Devuelve { resumen: {...}, agentes: [...] }.
+ */
+function obtenerDatosEstadisticas(ss) {
+  var resumen = {
+    totalClientes: 0,
+    disponibles: 0,
+    conectado: 0,
+    encurso: 0,
+    perfilado: 0,
+    abierto: 0,
+    malMomento: 0,
+    notInterest: 0,
+    totalAgentes: 0,
+    peru: 0,
+    mexico: 0,
+    chile: 0,
+    otros: 0
+  };
+
+  // --- Leer hoja "Datos" (RESUMEN CRM) ---
+  var shDatos = ss.getSheetByName(HOJA_DATOS);
+  if (shDatos) {
+    var lastDatos = shDatos.getLastRow();
+    if (lastDatos >= 2) {
+      var datosDatos = shDatos.getRange(2, 1, lastDatos - 1, 2).getValues();
+      for (var i = 0; i < datosDatos.length; i++) {
+        var etiqueta = str_(datosDatos[i][0]);
+        var valor = parseInt(str_(datosDatos[i][1]), 10) || 0;
+        switch (etiqueta) {
+          case 'Total clientes CRM': resumen.totalClientes = valor; break;
+          case 'Clientes disponibles (Nuevo + sin asignar)': resumen.disponibles = valor; break;
+          case 'Total Conectado': resumen.conectado = valor; break;
+          case 'Total En curso': resumen.encurso = valor; break;
+          case 'Total Followup/Perfilado': resumen.perfilado = valor; break;
+          case 'Total Abierto': resumen.abierto = valor; break;
+          case 'Total Mal momento': resumen.malMomento = valor; break;
+          case 'Total Not interest': resumen.notInterest = valor; break;
+          case 'Total agentes': resumen.totalAgentes = valor; break;
+        }
+      }
+    }
+  }
+
+  // --- Leer hoja "ConfigAgentes" (detalle por agente) ---
+  var agentes = [];
+  var shConfig = ss.getSheetByName(HOJA_CONFIG_AGENTES);
+  if (shConfig) {
+    var lastConfig = shConfig.getLastRow();
+    if (lastConfig >= 2) {
+      var datosConfig = shConfig.getRange(2, 1, lastConfig - 1, 17).getValues();
+      for (var r = 0; r < datosConfig.length; r++) {
+        var f = datosConfig[r];
+        var nombre = str_(f[0]);
+        if (!nombre || nombre === 'TOTAL') continue; // saltar encabezados vacíos y fila TOTAL
+
+        var activoStr = str_(f[4]);
+        var activo = (activoStr.toLowerCase() === 'sí' || activoStr.toLowerCase() === 'si' ||
+                      activoStr.toLowerCase() === 'yes' || activoStr === '1' || activoStr.toLowerCase() === 'true');
+
+        agentes.push({
+          nombre: nombre,
+          extension: str_(f[1]),
+          oficina: str_(f[2]),
+          activo: activo,
+          total: parseInt(f[5], 10) || 0,
+          nuevo: parseInt(f[6], 10) || 0,
+          conectado: parseInt(f[7], 10) || 0,
+          encurso: parseInt(f[8], 10) || 0,
+          abierto: parseInt(f[9], 10) || 0,
+          malMomento: parseInt(f[10], 10) || 0,
+          notInterest: parseInt(f[11], 10) || 0,
+          perfilado: parseInt(f[12], 10) || 0,
+          peru: parseInt(f[13], 10) || 0,
+          mexico: parseInt(f[14], 10) || 0,
+          chile: parseInt(f[15], 10) || 0,
+          otros: parseInt(f[16], 10) || 0
+        });
+      }
+    }
+  }
+
+  return { resumen: resumen, agentes: agentes };
+}
+
+/**
+ * Menú: abre el diálogo de Estadísticas CRM.
+ * Muestra datos de la hoja "Datos" y "ConfigAgentes" con gráficos.
+ */
+function estadisticasMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('Estadisticas')
+      .setWidth(1100)
+      .setHeight(700);
+    ui.showModalDialog(html, 'Estadísticas CRM');
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'estadisticasMenu', err, {
+      archivoHTML: 'Estadisticas.html'
+    }));
+  }
+}

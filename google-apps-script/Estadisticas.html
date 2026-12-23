@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        background: #f8f9fa;
+        color: #202124;
+        padding: 24px;
+        min-height: 600px;
+      }
+      .container { max-width: 1100px; margin: 0 auto; }
+      .header { margin-bottom: 24px; }
+      .header h1 {
+        font-size: 20px; font-weight: 600; color: #202124;
+        margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
+      }
+      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+      /* Icono (i) info */
+      .info-btn {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 20px; height: 20px; border-radius: 50%; border: 1px solid #dadce0;
+        background: #ffffff; color: #5f6368; font-size: 13px; font-weight: 600;
+        cursor: pointer; margin-left: 8px; line-height: 1;
+      }
+      .info-btn:hover { border-color: #1a73e8; color: #1a73e8; background: #f8f9fa; }
+
+      /* Recuadro de información (oculto por defecto) */
+      .info-box {
+        background: #ffffff; border: 1px solid #dadce0; border-left: 3px solid #4CAF50;
+        border-radius: 4px; padding: 14px 18px; margin-top: 16px; font-size: 13px;
+        color: #5f6368; line-height: 1.7;
+      }
+      .info-box b { color: #202124; }
+
+      /* Summary cards */
+      .summary-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px; margin-bottom: 24px;
+      }
+      .summary-card {
+        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
+        padding: 16px; text-align: center;
+      }
+      .summary-card .value { font-size: 26px; font-weight: 700; color: #202124; margin-bottom: 4px; }
+      .summary-card .label { font-size: 11px; color: #5f6368; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; }
+      .summary-card.primary { border-top: 2px solid #4CAF50; }
+      .summary-card.value-green { color: #4CAF50; }
+      .summary-card.value-blue { color: #1a73e8; }
+      .summary-card.value-orange { color: #f57c00; }
+      .summary-card.value-red { color: #c62828; }
+      .summary-card.value-purple { color: #7b1fa2; }
+
+      /* Loader overlay inicial */
+      #loaderOverlay {
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(248, 249, 250, 0.9); z-index: 1000;
+        display: flex; align-items: center; justify-content: center;
+        flex-direction: column;
+      }
+      .loader-spinner {
+        width: 40px; height: 40px; border: 4px solid #e0e0e0;
+        border-top: 4px solid #4CAF50; border-radius: 50%;
+        animation: spin 1s linear infinite; margin-bottom: 12px;
+      }
+      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+      .loader-text { font-size: 14px; color: #5f6368; font-weight: 500; }
+
+      /* Skeleton cards */
+      .skeleton-grid {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px; margin-bottom: 24px;
+      }
+      .skeleton-card {
+        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
+        padding: 16px; text-align: center;
+      }
+      .skeleton-value {
+        height: 32px; background: #f1f3f4; border-radius: 6px;
+        margin-bottom: 8px; animation: pulse 1.5s ease-in-out infinite;
+      }
+      .skeleton-label {
+        height: 12px; background: #f1f3f4; border-radius: 4px;
+        width: 60%; margin: 0 auto;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; } 50% { opacity: 0.5; }
+      }
+
+      /* Toolbar */
+      .toolbar {
+        display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap;
+        align-items: center;
+      }
+      button {
+        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
+        font-size: 13px; font-weight: 500; cursor: pointer;
+        font-family: inherit; background: #ffffff; color: #202124;
+        transition: all 0.15s ease;
+      }
+      button:hover { background: #f8f9fa; border-color: #dadce0; }
+      button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
+      button.primary:hover { background: #43a047; }
+      button.secondary { background: #ffffff; color: #202124; }
+      button:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+
+      /* Table */
+      .table-wrap {
+        border: 1px solid #dadce0; border-radius: 6px; background: #ffffff;
+        overflow: hidden; margin-bottom: 24px;
+      }
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th {
+        background: #f8f9fa; color: #5f6368; font-weight: 600;
+        padding: 12px 14px; text-align: left; border-bottom: 1px solid #dadce0;
+        white-space: nowrap;
+      }
+      td { padding: 10px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
+      tr:last-child td { border-bottom: none; }
+      tr:hover td { background: #e8f0fe; }
+
+      .badge {
+        display: inline-block; padding: 2px 8px; border-radius: 10px;
+        font-size: 11px; font-weight: 600; text-transform: uppercase;
+      }
+      .badge-activo { background: #e8f5e9; color: #2e7d32; }
+      .badge-inactivo { background: #ffebee; color: #c62828; }
+
+      .empty-state {
+        text-align: center; padding: 40px; color: #5f6368;
+      }
+      .empty-state b { color: #4CAF50; }
+
+      /* Charts grid */
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 24px;
+        margin-bottom: 24px;
+      }
+      .chart-wrap {
+        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
+        padding: 16px; min-height: 300px;
+      }
+      .chart-title {
+        font-size: 14px; font-weight: 600; color: #202124;
+        margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f1f3f4;
+      }
+
+      /* Messages */
+      #divMensaje {
+        margin-top: 16px; padding: 12px 16px; border-radius: 4px;
+        font-size: 13px; display: none; border: 1px solid transparent;
+        animation: slideIn 0.2s ease;
+      }
+      .exito { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; }
+      .error { background: #ffebee; border-color: #ef9a9a; color: #c62828; }
+      .info { background: #e3f2fd; border-color: #90caf9; color: #1565c0; }
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .hidden { display: none !important; }
+      .help-text { font-size: 11px; color: #5f6368; margin-top: 4px; }
+
+      /* Section */
+      .section-title {
+        font-size: 15px; font-weight: 600; color: #202124;
+        margin: 24px 0 12px 0; padding-bottom: 6px; border-bottom: 2px solid #f1f3f4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <!-- Loader inicial -->
+      <div id="loaderOverlay">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Cargando estadísticas...</div>
+      </div>
+
+      <div class="header">
+        <h1>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          Estadísticas CRM
+          <span class="info-btn" onclick="toggleInfo()" title="Información">i</span>
+        </h1>
+        <p>Resumen general del CRM y detalle por agente y estado.</p>
+      </div>
+
+      <div id="infoBox" class="info-box hidden">
+        <b>Datos mostrados:</b><br>
+        • <b>Resumen CRM:</b> métricas globales desde la hoja "Datos" (fórmulas nativas de Google Sheets).<br>
+        • <b>Por agente:</b> conteo de clientes por estado y país desde "ConfigAgentes".<br>
+        • Los gráficos se actualizan al hacer clic en <b>Refrescar</b>.<br>
+        • Los datos del CRM se actualizan cuando ejecutas "Limpiar Conectados" o "Limpiar Mal momento y Not interest".
+      </div>
+
+      <div id="divMensaje"></div>
+
+      <!-- Skeleton cards (se muestran mientras carga) -->
+      <div id="skeletonCards" class="skeleton-grid">
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+        <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      </div>
+
+      <!-- Summary cards (se muestran tras cargar) -->
+      <div class="summary-grid" id="divSummaryGrid" style="display:none;"></div>
+
+      <div class="toolbar">
+        <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
+        <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+
+      <!-- Sección: Resumen CRM -->
+      <div class="section-title">Resumen CRM</div>
+      <div class="table-wrap" id="divResumenWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 40%;">Métrica</th>
+              <th style="width: 20%;">Valor</th>
+              <th style="width: 40%;">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyResumen"></tbody>
+        </table>
+      </div>
+
+      <!-- Sección: Gráficos -->
+      <div class="section-title">Gráficos</div>
+      <div class="charts-grid">
+        <div class="chart-wrap">
+          <div class="chart-title">Clientes por Estado</div>
+          <div id="chartEstado"></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">Clientes por País</div>
+          <div id="chartPais"></div>
+        </div>
+      </div>
+
+      <!-- Sección: Detalle por agente -->
+      <div class="section-title">Detalle por Agente</div>
+      <div class="table-wrap" id="divAgentesWrap" style="display:none;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 160px;">Agente</th>
+              <th style="width: 80px;">Ext.</th>
+              <th style="width: 100px;">Oficina</th>
+              <th style="width: 80px;">Estado</th>
+              <th style="width: 80px;">Total</th>
+              <th style="width: 70px;">Nuevo</th>
+              <th style="width: 75px;">Conectado</th>
+              <th style="width: 70px;">En curso</th>
+              <th style="width: 70px;">Abierto</th>
+              <th style="width: 75px;">Mal momento</th>
+              <th style="width: 70px;">Not interest</th>
+              <th style="width: 70px;">Perfilado</th>
+              <th style="width: 70px;">Perú</th>
+              <th style="width: 70px;">México</th>
+              <th style="width: 60px;">Chile</th>
+              <th style="width: 60px;">Otros</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAgentes"></tbody>
+        </table>
+      </div>
+
+      <div id="divEmpty" class="empty-state hidden">
+        <p>No hay datos disponibles.<br> Ejecuta primero "Cargar clientes" o "Importar nueva base".</p>
+      </div>
+    </div>
+
+    <script>
+      var datosEstadisticas = null;
+
+      function mostrarMensaje(texto, tipo) {
+        var div = document.getElementById('divMensaje');
+        div.textContent = texto;
+        div.className = tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info');
+        div.style.display = 'block';
+        if (tipo === 'exito' || tipo === 'error') {
+          setTimeout(function() { div.style.display = 'none'; }, 10000);
+        }
+      }
+
+      function toggleInfo() {
+        var box = document.getElementById('infoBox');
+        if (box.classList.contains('hidden')) {
+          box.classList.remove('hidden');
+        } else {
+          box.classList.add('hidden');
+        }
+      }
+
+      function ocultarLoader() {
+        var loader = document.getElementById('loaderOverlay');
+        if (loader) loader.style.display = 'none';
+      }
+
+      function mostrarContenido() {
+        document.getElementById('divSummaryGrid').style.display = 'grid';
+        document.getElementById('divResumenWrap').style.display = '';
+        document.getElementById('divAgentesWrap').style.display = '';
+        document.getElementById('skeletonCards').style.display = 'none';
+      }
+
+      function cargarDatos() {
+        var btn = document.querySelector('button[onclick="cargarDatos()"]');
+        btn.textContent = 'Cargando...';
+        btn.disabled = true;
+
+        google.script.run.withSuccessHandler(function(result) {
+          datosEstadisticas = result;
+          renderizarResumen(result.resumen);
+          renderizarTablaAgentes(result.agentes);
+          dibujarGraficos(result);
+          btn.textContent = 'Refrescar datos';
+          btn.disabled = false;
+          ocultarLoader();
+          mostrarContenido();
+        }).withFailureHandler(function(err) {
+          mostrarMensaje('Error al cargar estadísticas: ' + String(err), 'error');
+          btn.textContent = 'Refrescar datos';
+          btn.disabled = false;
+          ocultarLoader();
+          mostrarContenido();
+        }).obtenerDatosEstadisticas();
+      }
+
+      function renderizarResumen(resumen) {
+        var grid = document.getElementById('divSummaryGrid');
+        grid.innerHTML = '';
+
+        var tarjetas = [
+          { label: 'Total clientes CRM', valor: resumen.totalClientes || 0, clase: 'primary' },
+          { label: 'Clientes disponibles', valor: resumen.disponibles || 0, clase: 'primary value-green' },
+          { label: 'Conectado', valor: resumen.conectado || 0, clase: 'value-blue' },
+          { label: 'En curso', valor: resumen.encurso || 0, clase: '' },
+          { label: 'Perfilado', valor: resumen.perfilado || 0, clase: 'value-purple' },
+          { label: 'Abierto', valor: resumen.abierto || 0, clase: '' },
+          { label: 'Mal momento', valor: resumen.malMomento || 0, clase: 'value-orange' },
+          { label: 'Not interest', valor: resumen.notInterest || 0, clase: 'value-red' },
+          { label: 'Agentes activos', valor: resumen.totalAgentes || 0, clase: '' }
+        ];
+
+        tarjetas.forEach(function(t) {
+          grid.innerHTML +=
+            '<div class="summary-card ' + t.clase + '">' +
+            '  <div class="value">' + t.valor + '</div>' +
+            '  <div class="label">' + t.label + '</div>' +
+            '</div>';
+        });
+
+        // Tabla de resumen detallado
+        var tbody = document.getElementById('tbodyResumen');
+        tbody.innerHTML = '';
+        var filasResumen = [
+          { etiqueta: 'Total clientes CRM', valor: resumen.totalClientes || 0, detalle: 'Todos los números de teléfono en la columna D del CRM' },
+          { etiqueta: 'Clientes disponibles', valor: resumen.disponibles || 0, detalle: 'Tipificación "Nuevo" y Asesor asignado vacío (columna W)' },
+          { etiqueta: 'Total Conectado', valor: resumen.conectado || 0, detalle: 'Tipificación "Conectado" en columna F del CRM' },
+          { etiqueta: 'Total En curso', valor: resumen.encurso || 0, detalle: 'Tipificación "En curso" en columna F del CRM' },
+          { etiqueta: 'Total Perfilado', valor: resumen.perfilado || 0, detalle: 'Tipificación "Perfilado" (lista negra, no se vuelven a llamar)' },
+          { etiqueta: 'Total Abierto', valor: resumen.abierto || 0, detalle: 'Tipificación "Abierto" en columna F del CRM' },
+          { etiqueta: 'Total Mal momento', valor: resumen.malMomento || 0, detalle: 'Tipificación "Mal momento" en columna F del CRM' },
+          { etiqueta: 'Total Not interest', valor: resumen.notInterest || 0, detalle: 'Tipificación "Not interest" en columna F del CRM' },
+          { etiqueta: 'Total agentes', valor: resumen.totalAgentes || 0, detalle: 'Agentes activos en ConfigAgentes (columna E = "Sí")' }
+        ];
+
+        filasResumen.forEach(function(f) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + escapeHtml(f.etiqueta) + '</td>' +
+            '<td><strong>' + f.valor + '</strong></td>' +
+            '<td>' + escapeHtml(f.detalle) + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderizarTablaAgentes(agentes) {
+        var tbody = document.getElementById('tbodyAgentes');
+        var divEmpty = document.getElementById('divEmpty');
+        var tblWrap = document.getElementById('divAgentesWrap');
+
+        tbody.innerHTML = '';
+
+        if (!agentes || agentes.length === 0) {
+          tblWrap.style.display = 'none';
+          divEmpty.classList.remove('hidden');
+          return;
+        }
+
+        tblWrap.style.display = '';
+        divEmpty.classList.add('hidden');
+
+        agentes.forEach(function(a) {
+          var tr = document.createElement('tr');
+          var badgeActivo = a.activo
+            ? '<span class="badge badge-activo">Activo</span>'
+            : '<span class="badge badge-inactivo">Inactivo</span>';
+
+          tr.innerHTML =
+            '<td>' + escapeHtml(a.nombre || '') + '</td>' +
+            '<td>' + escapeHtml(a.extension || '') + '</td>' +
+            '<td>' + escapeHtml(a.oficina || '') + '</td>' +
+            '<td>' + badgeActivo + '</td>' +
+            '<td><strong>' + (a.total || 0) + '</strong></td>' +
+            '<td>' + (a.nuevo || 0) + '</td>' +
+            '<td>' + (a.conectado || 0) + '</td>' +
+            '<td>' + (a.encurso || 0) + '</td>' +
+            '<td>' + (a.abierto || 0) + '</td>' +
+            '<td>' + (a.malMomento || 0) + '</td>' +
+            '<td>' + (a.notInterest || 0) + '</td>' +
+            '<td>' + (a.perfilado || 0) + '</td>' +
+            '<td>' + (a.peru || 0) + '</td>' +
+            '<td>' + (a.mexico || 0) + '</td>' +
+            '<td>' + (a.chile || 0) + '</td>' +
+            '<td>' + (a.otros || 0) + '</td>';
+          tbody.appendChild(tr);
+        });
+      }
+
+      function dibujarGraficos(datos) {
+        google.charts.load('current', {packages:['corechart']});
+        google.charts.setOnLoadCallback(function() {
+          // Gráfico de barras: por estado
+          var estadoData = [
+            ['Estado', 'Clientes'],
+            ['Nuevo', datos.resumen.disponibles || 0],
+            ['Conectado', datos.resumen.conectado || 0],
+            ['En curso', datos.resumen.encurso || 0],
+            ['Abierto', datos.resumen.abierto || 0],
+            ['Mal momento', datos.resumen.malMomento || 0],
+            ['Not interest', datos.resumen.notInterest || 0],
+            ['Perfilado', datos.resumen.perfilado || 0]
+          ];
+          var estadoTable = google.visualization.arrayToDataTable(estadoData);
+          var estadoChart = new google.visualization.BarChart(document.getElementById('chartEstado'));
+          estadoChart.draw(estadoTable, {
+            title: '',
+            bar: {groupWidth: '70%'},
+            colors: ['#4CAF50', '#1a73e8', '#f57c00', '#7b1fa2', '#c62828', '#9e9e9e', '#607d8b'],
+            legend: { position: 'none' },
+            chartArea: {width: '70%', height: '80%'},
+            hAxis: { minValue: 0, title: 'Cantidad de clientes' },
+            vAxis: { title: '' },
+            fontName: 'Inter',
+            fontSize: 12
+          });
+
+          // Gráfico de torta: por país
+          var paisData = [
+            ['País', 'Clientes'],
+            ['Perú', datos.resumen.peru || 0],
+            ['México', datos.resumen.mexico || 0],
+            ['Chile', datos.resumen.chile || 0],
+            ['Otros', datos.resumen.otros || 0]
+          ];
+          var paisTable = google.visualization.arrayToDataTable(paisData);
+          var paisChart = new google.visualization.PieChart(document.getElementById('chartPais'));
+          paisChart.draw(paisTable, {
+            title: '',
+            colors: ['#4CAF50', '#1a73e8', '#f57c00', '#9e9e9e'],
+            legend: { position: 'right', textStyle: {fontName: 'Inter', fontSize: 12} },
+            chartArea: {width: '70%', height: '80%'},
+            fontName: 'Inter',
+            fontSize: 12,
+            pieSliceText: 'label-and-value'
+          });
+        });
+      }
+
+      function escapeHtml(text) {
+        if (!text) return '';
+        return String(text)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Cargar al abrir
+      window.addEventListener('DOMContentLoaded', function() {
+        cargarDatos();
+      });
+    </script>
+  </body>
+</html>

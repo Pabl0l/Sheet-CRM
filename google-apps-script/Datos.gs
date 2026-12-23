@@ -137,7 +137,8 @@ function crearHojaDatosMenu() {
  * Lee de la hoja "Datos" (RESUMEN CRM) y de "ConfigAgentes" (detalle por agente).
  * Devuelve { resumen: {...}, agentes: [...] }.
  */
-function obtenerDatosEstadisticas(ss) {
+function obtenerDatosEstadisticas() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
   var resumen = {
     totalClientes: 0,
     disponibles: 0,

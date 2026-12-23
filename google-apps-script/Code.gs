@@ -20,6 +20,7 @@ var marcarDuplicadosEntreAgentesMenu;        // Definida en DuplicadosYFiltros.g
 var rellenarPaisesVacios_;                   // Definida en Code.gs
 var crearHojaDatosMenu;                      // Definida en Datos.gs
 var estadisticasMenu;                        // Definida en Datos.gs
+var obtenerClientesCRM;                      // Definida en Datos.gs
 
 // =========================================================================
 // onEdit: hoja de agente (sincroniza tipificación/comentarios a CRM)

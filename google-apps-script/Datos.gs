@@ -217,7 +217,37 @@ function obtenerDatosEstadisticas() {
     }
   }
 
-  return { resumen: resumen, agentes: agentes };
+  return { resumen: resumen, agentes: agentes, clientes: obtenerClientesCRM() };
+}
+
+/**
+ * Obtiene clientes del CRM con teléfono, país, estado y asesor asignado.
+ * Lee columnas D (Numero), E (Pais), F (Tipificacion), W (Asesor asignado).
+ * Devuelve array de objetos { numero, pais, estado, asesor }.
+ */
+function obtenerClientesCRM() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shCRM = ss.getSheetByName(HOJA_CRM);
+  var clientes = [];
+  if (!shCRM) return clientes;
+
+  var last = shCRM.getLastRow();
+  if (last < 2) return clientes;
+
+  var datos = shCRM.getRange(2, COL_CRM.NUMERO, last - 1, COL_CRM.ASESOR_ASIGNADO - COL_CRM.NUMERO + 1).getValues();
+  for (var i = 0; i < datos.length; i++) {
+    var f = datos[i];
+    var numero = str_(f[0]);
+    if (!numero) continue;
+
+    clientes.push({
+      numero: numero,
+      pais: str_(f[1]),
+      estado: str_(f[2]),
+      asesor: str_(f[3])
+    });
+  }
+  return clientes;
 }
 
 /**

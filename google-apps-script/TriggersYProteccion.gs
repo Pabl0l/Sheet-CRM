@@ -34,9 +34,11 @@ function configurarTriggersAutomaticos() {
 
   SpreadsheetApp.getUi().alert(
     'Triggers automáticos configurados correctamente.\n\n' +
-    '- onEdit: sincroniza ediciones de hojas de agentes al CRM.\n' +
-    '- onOpen: inicializa el menú Ascend CRM y actualiza conteos de agentes.'
-  );
+    '- onEdit: sincroniza columna W (Asesor asignado) del CRM a ConfigAgentes.\n' +
+    '- onOpen: inicializa el menú Ascend CRM.\n\n' +
+    'NOTA: La sincronización automática de hojas de agente -> CRM está DESACTIVADA.\n' +
+    'Los cambios de agente solo se propagan al CRM al ejecutar "Limpiar Conectados"\n' +
+    'o "Limpiar Mal momento y Not interest" desde el menú.');
 }
 
 /**

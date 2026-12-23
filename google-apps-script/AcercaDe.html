@@ -188,7 +188,7 @@
           <li><b>Una sola asignación activa por cliente.</b> Un cliente solo puede tener un agente asignado a la vez.</li>
           <li><b>Operaciones atómicas.</b> Las distribuciones son todo o nada: si falla algo, no hay cambios parciales.</li>
           <li><b>Historial de reasignaciones.</b> Se conserva en la hoja Asignaciones.</li>
-          <li><b>Sincronización bidireccional.</b> Los agentes editan en sus hojas y los cambios se propagan al CRM vía onEdit. MicroSIP también puede escribir vía doPost.</li>
+          <li><b>Sincronización controlada.</b> Los cambios que un agente hace en su hoja NO se propagan al CRM automáticamente. Solo se actualizan cuando el usuario ejecuta "Limpiar Conectados" o "Limpiar Mal momento y Not interest" desde el menú. MicroSIP puede escribir al CRM vía doPost.</li>
           <li><b>Columnas ocultas.</b> En CRM y hojas de agente hay columnas ocultas (Entidad, Edad, Ocupacion, Monto, etc.).</li>
         </ul>
       </div>

@@ -87,8 +87,16 @@ function onEditHojaAgente_(e) {
 
 /**
  * onEdit maestro: único punto de entrada para ediciones de celdas.
+ *
+ * NOTA: La sincronización automática de hojas de agente -> CRM ha sido
+ * DESACTIVADA. Los cambios que un agente hace en su hoja ("Nombre - EXT")
+ * NO se propagan al CRM hasta que el usuario ejecute manualmente:
+ *   - "Limpiar Conectados"  (actualiza columna F..U en CRM y borra filas Conectado)
+ *   - "Limpiar Mal momento y Not interest" (actualiza columna F..U en CRM y borra esas filas)
+ *
+ * Esto da al usuario control total sobre cuándo se modifican los datos del CRM.
+ *
  * Dispatcha según la hoja editada:
- * - Hoja de agente ("Nombre - EXT") -> sincroniza tipificación/comentarios a CRM
  * - Hoja CRM, columna W (Asesor asignado) -> sincroniza ConfigAgentes
  */
 function onEdit(e) {
@@ -97,14 +105,7 @@ function onEdit(e) {
   var sh = e.range.getSheet();
   var nombreHoja = sh.getName();
 
-  // 1. Edición en hoja de agente -> propagar a CRM
-  if (nombreHoja !== 'CRM' && nombreHoja !== 'ConfigAgentes'
-      && nombreHoja !== 'Lotes' && nombreHoja !== 'Auditoría'
-      && nombreHoja !== 'Asignaciones') {
-    onEditHojaAgente_(e);
-  }
-
-  // 2. Edición en columna W de CRM -> sincronizar ConfigAgentes
+  // Edición en columna W de CRM -> sincronizar ConfigAgentes
   if (nombreHoja === 'CRM' && e.range.getColumn() === COL_CRM.ASESOR_ASIGNADO) {
     onEditColumnaW(e);
   }

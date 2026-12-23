@@ -130,7 +130,7 @@ Ascend Sheets CRM/
 2. **Una sola asignación activa por cliente.** Un cliente solo puede tener un agente asignado a la vez.
 3. **Operaciones atómicas.** Las distribuciones son todo o nada: si falla algo, no hay cambios parciales.
 4. **Historial de reasignaciones.** Se conserva en la hoja `Asignaciones`.
-5. **Sincronización bidireccional.** Los agentes editan en sus hojas (`Nombre - EXT`) y los cambios se propagan al CRM vía `onEdit`. MicroSIP también puede escribir vía `doPost`.
+5. **Sincronización controlada.** Los cambios que un agente hace en su hoja (`Nombre - EXT`) **NO se propagan automáticamente al CRM**. Solo se actualizan en el CRM cuando el usuario ejecuta "Limpiar Conectados" o "Limpiar Mal momento y Not interest" desde el menú. MicroSIP también puede escribir vía `doPost`.
 6. **Columnas ocultas.** En CRM y hojas de agente hay columnas ocultas (Entidad, Edad, Ocupacion, Monto, etc.).
 
 ---

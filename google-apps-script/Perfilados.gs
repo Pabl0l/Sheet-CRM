@@ -73,11 +73,11 @@ function obtenerNumerosPerfilados_(ss) {
  * - Solo procesa números que YA EXISTEN en CRM (no crea filas nuevas).
  * - Escribe columna F (Tipificacion) = "Perfilado" solo donde cambia el valor.
  * - Los ya perfilados no se vuelven a tocar.
- * - No aplica fondo azul ni reordena filas (el fondo azul se maneja con
- *   formato condicional en la hoja de cálculo).
+ * - Reordena filas: perfilados arriba, resto abajo (distinción visual).
+ * - No aplica fondo azul (el fondo se maneja con formato condicional en la hoja).
  *
- * OPTIMIZADO: lectura única del CRM + escritura en bloques contiguos de
- * columna F. Pasa de N llamadas API a ~1-3 llamadas totales.
+ * OPTIMIZADO: lectura única del CRM + escritura en lotes. Pasa de N llamadas API
+ * a ~5 llamadas totales (1 lectura + escrituras por bloque + 1 reescritura completa).
  * Devuelve { ok, totalPerfilados, marcados, yaEstaban, noEncontrados }.
  */
 function marcarPerfiladosEnCRM_(ss) {
@@ -108,6 +108,8 @@ function marcarPerfiladosEnCRM_(ss) {
 
     var marcados = 0;
     var yaEstaban = 0;
+    var idxPerfiladas = []; // índices 0-based de filas que serán perfiladas
+    var idxResto = [];      // índices 0-based de filas que no son perfiladas
 
     // PASO 1: Identificar perfilados y marcar en columna F donde cambia
     var cambiosF = []; // {fila, valor}
@@ -119,10 +121,14 @@ function marcarPerfiladosEnCRM_(ss) {
       if (perfilados.hasOwnProperty(num)) {
         if (tipiActual.toLowerCase() === ESTADO_PERFILADO.toLowerCase()) {
           yaEstaban++;
+          idxPerfiladas.push(i);
         } else {
           cambiosF.push({ fila: fila, valor: ESTADO_PERFILADO });
+          idxPerfiladas.push(i);
           marcados++;
         }
+      } else {
+        idxResto.push(i);
       }
     }
 
@@ -155,12 +161,41 @@ function marcarPerfiladosEnCRM_(ss) {
     }
     SpreadsheetApp.flush();
 
+    // PASO 3: Reordenar filas - perfilados arriba, resto abajo
+    var nuevoOrden = idxPerfiladas.concat(idxResto);
+
+    // PASO 4: Escribir A-E y G-W en lotes (SIN columna F), en el nuevo orden
+    var valoresAE = []; // columnas A-E
+    var valoresGW = []; // columnas G-W
+    for (var i = 0; i < nuevoOrden.length; i++) {
+      var idx = nuevoOrden[i];
+      valoresAE.push(datos[idx].slice(0, 5));   // A-E
+      valoresGW.push(datos[idx].slice(6));      // G-W
+    }
+
+    shCRM.getRange(2, 1, n, 5).setValues(valoresAE);
+    shCRM.getRange(2, 7, n, ucol - 6).setValues(valoresGW);
+    SpreadsheetApp.flush();
+
+    // PASO 5: Escribir columna F en el nuevo orden (toda la columna de una vez)
+    var valoresFReordenar = [];
+    for (var i = 0; i < nuevoOrden.length; i++) {
+      var idx = nuevoOrden[i];
+      valoresFReordenar.push([datos[idx][COL_CRM.TIPIFICACION - 1]]);
+    }
+
+    if (valoresFReordenar.length > 0) {
+      shCRM.getRange(2, COL_CRM.TIPIFICACION, n, 1).setValues(valoresFReordenar);
+    }
+    SpreadsheetApp.flush();
+
     // Auditoría (resumen)
     try {
       registrarAuditoria_(ss, 'PERFILADOS_PROCESAR', '', 'asistente', '',
         'Perfilados procesados: ' + claves.length +
         ', marcados en CRM: ' + marcados +
         ', ya estaban: ' + yaEstaban +
+        ', reordenados arriba: ' + idxPerfiladas.length +
         ', no encontrados en CRM: ' + (claves.length - marcados - yaEstaban));
     } catch (e) {}
 

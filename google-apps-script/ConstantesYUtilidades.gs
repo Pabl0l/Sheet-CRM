@@ -51,6 +51,7 @@ var COL_CRM = {
   NOMBRE: 2,        // B
   CORREO: 3,        // C
   NUMERO: 4,        // D  (clave permanente)
+  CELULAR: 4,       // D  (alias de NUMERO, usado en limpieza de hojas de agente)
   PAIS: 5,          // E
   TIPIFICACION: 6,  // F
   ENTIDAD: 7,       // G  (oculta)

@@ -125,11 +125,9 @@ function onOpen() {
     .addItem('Limpiar Conectados', 'seleccionarOficinaYEjecutar_limpiarConectados')
     .addItem('Revolver conectados entre agentes', 'seleccionarOficinaYEjecutar_revolverConectados')
     .addItem('Organizar lista por estado', 'organizarListaMenu')
-    .addItem('Rellenar países vacíos', 'rellenarPaisesVaciosMenu')
     .addSubMenu(ui.createMenu('Verificar Agentes')
       .addItem('Verificar Agentes en Perfilados', 'estandarizarPerfiladosMenu')
-      .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu')
-      .addItem('Configurar Agentes', 'configurarAgentesMenu'))
+      .addItem('Verificar Agentes en CRM', 'estandarizarNombresAsesoresMenu'))
     .addItem('Ver auditoría', 'verAuditoriaMenu')
     .addItem('Acerca de Ascend CRM', 'acercaMenu')
     .addToUi();
@@ -535,31 +533,10 @@ function rellenarPaisesVacios_(ss, filaDesde, filaHasta) {
 }
 
 /**
- * Menú: rellena la columna E (País) en el CRM para clientes que la tengan vacía.
- * Se ejecuta sobre todo el CRM.
+ * Rellenar países vacíos está integrado automáticamente en las funciones
+ * de limpieza (Limpiar Conectados y Limpiar Mal momento y Not interest).
+ * Ya no tiene menú propio.
  */
-function rellenarPaisesVaciosMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  try {
-    var resultado = rellenarPaisesVacios_(ss);
-    var msg = 'Países rellenados:\n' +
-      '- Ya tenían país: ' + resultado.yaTenianPais + '\n' +
-      '- Sin número de teléfono: ' + resultado.sinNumero + '\n' +
-      '- Rellenados automáticamente: ' + resultado.rellenados + '\n' +
-      '- No se pudo determinar (quedaron vacíos): ' + resultado.desconocidos + '\n\n' +
-      'Nota: Solo se rellenan números con prefijo de país reconocido\n' +
-      '(ej. +52 México, +57 Colombia, +54 Argentina, +1 EEUU/Canadá, etc.).\n' +
-      'Los números sin prefijo de país son ambiguos y se dejan vacíos.';
-    ui.alert(msg);
-  } catch (err) {
-    throw new Error(registrarErrorDetallado_(ss, 'rellenarPaisesVaciosMenu', err, {
-      filasCRM: 0,
-      rellenados: 0,
-      desconocidos: 0
-    }));
-  }
-}
 
 /**
  * Menú: abre el diálogo HTML para estandarizar nombres de agente en la

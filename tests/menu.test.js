@@ -51,7 +51,6 @@ const FUNCIONES_MENU = {
   'redistribuirConectadosMenu': 'RedistribucionConectados.gs',
   'revolverConectadosEntreAgentesMenu': 'RedistribucionConectados.gs',
   'organizarListaMenu': 'DuplicadosYFiltros.gs',
-  'rellenarPaisesVaciosMenu': 'Code.gs',
   'limpiarHojasAgentesMenu': 'DuplicadosYFiltros.gs',
   'estandarizarPerfiladosMenu': 'Code.gs',
   'estandarizarNombresAsesoresMenu': 'ExportacionYEstandarizacion.gs',

@@ -186,6 +186,9 @@ function limpiarConectadosMenu(oficina) {
         ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).');
     } catch (e) {}
 
+    // Rellenar países vacíos automáticamente (país basado en prefijo del teléfono)
+    var paisResultConectados = rellenarPaisesVacios_(ss);
+
     ui.alert('Limpiar Conectados completado.\n\n' +
       'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
       'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
@@ -195,7 +198,9 @@ function limpiarConectadosMenu(oficina) {
       '- Conectado: ' + totalBorradoConectado + '\n' +
       '- Total borradas: ' + totalFilasBorradas + '\n' +
       'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
-      'Hojas de agente con filas borradas: ' + hojasConBorrado);
+      'Hojas de agente con filas borradas: ' + hojasConBorrado + '\n\n' +
+      'Países rellenados automáticamente: ' + paisResultConectados.rellenados +
+      ' (desconocidos: ' + paisResultConectados.desconocidos + ').');
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'limpiarConectadosMenu', err, {
       hojasAgente: hojasAgente ? hojasAgente.length : 0,
@@ -374,6 +379,9 @@ function limpiarMalMomentoYNotInterestMenu() {
         ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).');
     } catch (e) {}
 
+    // Rellenar países vacíos automáticamente (país basado en prefijo del teléfono)
+    var paisResultMalMomento = rellenarPaisesVacios_(ss);
+
     ui.alert('Limpiar Mal momento y Not interest completado.\n\n' +
       'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
       'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
@@ -384,7 +392,9 @@ function limpiarMalMomentoYNotInterestMenu() {
       '- Not interest: ' + totalBorradoNotInterest + '\n' +
       '- Total borradas: ' + totalFilasBorradas + '\n' +
       'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
-      'Hojas de agente con filas borradas: ' + hojasConBorrado);
+      'Hojas de agente con filas borradas: ' + hojasConBorrado + '\n\n' +
+      'Países rellenados automáticamente: ' + paisResultMalMomento.rellenados +
+      ' (desconocidos: ' + paisResultMalMomento.desconocidos + ').');
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'limpiarMalMomentoYNotInterestMenu', err, {
       hojasAgente: hojasAgente ? hojasAgente.length : 0,

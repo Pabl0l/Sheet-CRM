@@ -12,23 +12,8 @@
 // =========================================================================
 
 // =========================================================================
-// 6. CONFIGURAR AGENTES
+// 6. CONFIGURAR AGENTES (eliminado - redundante con Cargar clientes)
 // =========================================================================
-
-function configurarAgentesMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  try {
-    var html = HtmlService.createHtmlOutputFromFile('DistribuirAgentes')
-      .setWidth(750)
-      .setHeight(520);
-    ui.showModalDialog(html, 'Configurar Agentes');
-  } catch (err) {
-    throw new Error(registrarErrorDetallado_(ss, 'configurarAgentesMenu', err, {
-      archivoHTML: 'DistribuirAgentes.html'
-    }));
-  }
-}
 
 /**
  * Obtiene la lista de agentes detectados en las hojas del spreadsheet.

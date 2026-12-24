@@ -725,3 +725,83 @@ function eliminarAgente(nombreExtension) {
   }
 }
 
+/**
+ * Obtiene la lista de agentes disponibles para selección en diálogos.
+ * Devuelve array de { nombre, extension, oficina, activo, tieneHoja, clientesCRM, conectados }
+ * Ordenado por nombre.
+ */
+function obtenerListaAgentesParaSeleccionar() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shConfig = getHojaConfigAgentes_(ss);
+  var lastCfg = shConfig.getLastRow();
+  var agentes = [];
+
+  if (lastCfg < 2) return agentes;
+
+  var datosCfg = shConfig.getRange(2, 1, lastCfg - 1, 6).getValues();
+  for (var i = 0; i < datosCfg.length; i++) {
+    var f = datosCfg[i];
+    var nombre = str_(f[0]);
+    if (!nombre || nombre === 'TOTAL') continue;
+
+    var extension = str_(f[1]);
+    var oficina = str_(f[2]);
+    var hojaDestino = str_(f[3]);
+    var activoStr = str_(f[4]);
+    var clientesCRM = parseInt(f[5], 10) || 0;
+    var activo = (activoStr.toLowerCase() === 'sí' || activoStr.toLowerCase() === 'si' ||
+                  activoStr.toLowerCase() === 'yes' || activoStr === '1' || activoStr.toLowerCase() === 'true');
+
+    // Determinar si tiene hoja propia
+    var tieneHoja = false;
+    var sheets = ss.getSheets();
+    var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+    for (var s = 0; s < sheets.length; s++) {
+      var nombreHoja = sheets[s].getName();
+      if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+      var idx = nombreHoja.lastIndexOf(' - ');
+      if (idx !== -1) {
+        var extHoja = str_(nombreHoja.substring(idx + 3));
+        if (extHoja === extension) { tieneHoja = true; break; }
+      }
+    }
+
+    // Contar conectados en la hoja del agente
+    var conectados = 0;
+    if (tieneHoja) {
+      var shAgente = ss.getSheetByName(hojaDestino || (nombre + ' - ' + extension));
+      if (shAgente) {
+        var lastAg = shAgente.getLastRow();
+        if (lastAg >= 2) {
+          var datosAgente = shAgente.getRange(2, COL_CRM.TIPIFICACION, lastAg - 1, 1).getValues();
+          for (var r = 0; r < datosAgente.length; r++) {
+            if (str_(datosAgente[r][0]).toLowerCase() === 'conectado') conectados++;
+          }
+        }
+      }
+    }
+
+    agentes.push({
+      nombre: nombre,
+      extension: extension,
+      oficina: oficina || '—',
+      activo: activo,
+      tieneHoja: tieneHoja,
+      clientesCRM: clientesCRM,
+      conectados: conectados,
+      nombreExt: nombre + ' - ' + extension
+    });
+  }
+
+  // Ordenar por nombre
+  agentes.sort(function(a, b) {
+    var na = (a.nombre || '').toLowerCase();
+    var nb = (b.nombre || '').toLowerCase();
+    if (na < nb) return -1;
+    if (na > nb) return 1;
+    return 0;
+  });
+
+  return agentes;
+}
+

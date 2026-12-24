@@ -20,7 +20,7 @@
  * Solo se ejecuta por acción del usuario (menú "Ascend CRM").
  */
 
-function limpiarConectadosMenu(oficina) {
+function limpiarConectadosMenu(oficina, extension) {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var hojasAgente = null;
@@ -42,8 +42,10 @@ function limpiarConectadosMenu(oficina) {
     var totalPerfiladosRespetados = 0;
     var totalBorradoConectado = 0;
 
-    // Obtener hojas de agente dinámicamente, filtrando por oficina si se especifica
+    // Obtener hojas de agente dinámicamente
     hojasAgente = obtenerHojasAgente_(ss);
+
+    // Filtrar por oficina si se especifica
     if (oficina) {
       var oficinaInterna = oficinaMapaOficina(oficina);
       hojasAgente = hojasAgente.filter(function(h) {
@@ -51,6 +53,16 @@ function limpiarConectadosMenu(oficina) {
         if (idx === -1) return false;
         var ext = str_(h.sheet.getName().substring(idx + 3));
         return obtenerOficinaPorExtension(ext) === oficinaInterna;
+      });
+    }
+
+    // Filtrar por agente específico si se especifica
+    if (extension) {
+      hojasAgente = hojasAgente.filter(function(h) {
+        var idx = h.sheet.getName().lastIndexOf(' - ');
+        if (idx === -1) return false;
+        var ext = str_(h.sheet.getName().substring(idx + 3));
+        return ext === extension;
       });
     }
 
@@ -183,7 +195,8 @@ function limpiarConectadosMenu(oficina) {
         ', perfilados respetados (no actualizados): ' + totalPerfiladosRespetados +
         ', borrado Conectado: ' + totalBorradoConectado +
         ', hojas de agente procesadas: ' + hojasAgente.length +
-        ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).');
+        ', hojas con borrado: ' + hojasConBorrado + ' (' + totalFilasBorradas + ' filas totales).' +
+        (extension ? ' | Agente específico: ' + extension : ''));
     } catch (e) {}
 
     // Rellenar países vacíos automáticamente (país basado en prefijo del teléfono)
@@ -412,11 +425,15 @@ function oficinaMapaOficina(oficinaUI) {
 }
 
 /**
- * Wrapper: ejecuta limpiarConectadosMenu con una oficina específica.
+ * Wrapper: ejecuta limpiarConectadosMenu con oficina y/o agente específico.
  * Llamado desde el HTML de SeleccionarOficina_LimpiarConectados.
+ * @param {string|null} oficina 'Oficina 1', 'Oficina 2', o null para todas
+ * @param {string|null} extension extensión del agente específico, o null para todos
  */
-function limpiarConectadosConOficina(oficina) {
-  return limpiarConectadosMenu(oficina);
+function limpiarConectados(oficina, extension) {
+  // Si oficina es 'todas', pasar null para no filtrar por oficina
+  var oficinaInterna = oficina && oficina !== 'todas' ? oficina : null;
+  return limpiarConectadosMenu(oficinaInterna, extension);
 }
 
 /**
@@ -461,4 +478,12 @@ function obtenerResumenOficinaConectados(oficinaInterna) {
     totalAgentes: totalAgentes,
     totalConectados: totalConectados
   };
+}
+
+/**
+ * Wrapper: ejecuta limpiarConectadosMenu para un agente específico.
+ * Llamado desde el HTML de SeleccionarOficina_LimpiarConectados.
+ */
+function limpiarConectadosConAgente(extension) {
+  return limpiarConectadosMenu(null, extension);
 }

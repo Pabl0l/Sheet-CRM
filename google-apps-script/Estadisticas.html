@@ -9,6 +9,7 @@
   <script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     :root {
       --bg: #f3f4f6;
       --surface: #ffffff;
@@ -17,9 +18,12 @@
       --text-muted: #6b7280;
       --primary: #166534;
       --primary-hover: #15803d;
+      --primary-bg: #ecfdf5;
+      --danger: #dc2626;
       --radius: 6px;
-      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
+
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: var(--bg);
@@ -27,19 +31,100 @@
       padding: 24px;
       font-size: 13px;
     }
-    .container { max-width: 1200px; margin: 0 auto; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
-    .header h1 { font-size: 18px; font-weight: 700; color: var(--text); }
-    .header p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
-    .btn {
-      padding: 8px 14px; font-size: 12px; font-weight: 600; font-family: inherit;
-      color: #fff; background: var(--primary); border: none; border-radius: var(--radius);
-      cursor: pointer; transition: background 0.15s ease;
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .header { margin-bottom: 24px; }
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
-    .btn:hover { background: var(--primary-hover); }
-    .btn.secondary { background: #ffffff; color: var(--text); border: 1px solid var(--border); }
-    .btn.secondary:hover { background: #f9fafb; }
-    .btn-sm { padding: 6px 12px; font-size: 11px; }
+    .header p { font-size: 12px; color: var(--text-muted); margin-bottom: 0; }
+
+    /* Loader overlay */
+    #loaderOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255,255,255,0.95);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      transition: opacity 0.3s ease;
+    }
+    #loaderOverlay.hidden { opacity: 0; pointer-events: none; }
+    .loader-spinner {
+      width: 48px; height: 48px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loader-text { font-size: 14px; color: var(--text-muted); font-weight: 500; }
+
+    /* Skeleton cards */
+    .skeleton-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .skeleton-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .skeleton-value {
+      height: 32px;
+      background: #f1f3f4;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .skeleton-label {
+      height: 12px;
+      background: #f1f3f4;
+      border-radius: 4px;
+      width: 60%;
+      margin: 0 auto;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Skeleton table rows */
+    .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .skeleton-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+    }
+    .skeleton-cell {
+      height: 16px;
+      background: #f1f3f4;
+      border-radius: 4px;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .skeleton-cell.w200 { width: 200px; }
+    .skeleton-cell.w100 { width: 100px; }
+    .skeleton-cell.w80 { width: 80px; }
+
+    /* Skeleton charts */
+    .skeleton-chart {
+      height: 300px;
+      background: #f1f3f4;
+      border-radius: var(--radius);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
 
     /* KPI cards */
     .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
@@ -47,10 +132,19 @@
     .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
     .kpi-value { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
 
+    /* Tabs */
+    .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .tab { padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--text-muted); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; }
+    .tab:hover { color: var(--text); background: #f9fafb; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
     /* Filters */
-    .filters { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 20px; display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
+    .filters { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 20px; display: flex; gap: 16px; flex-wrap: wrap; align-items: end; }
     .filter-group { display: flex; flex-direction: column; gap: 6px; }
-    .filter-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
     .filter-select { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; min-width: 150px; }
     .filter-select:focus { border-color: var(--primary); }
     .filter-input { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; flex: 1; min-width: 200px; }
@@ -77,6 +171,7 @@
 
     /* Empty */
     .empty { text-align: center; padding: 40px; color: var(--text-muted); }
+    .empty h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 
     /* Pagination */
     .pagination { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); background: #f9fafb; font-size: 11px; color: var(--text-muted); }
@@ -89,50 +184,58 @@
     .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
     .chart-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
     .chart-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 12px; }
-    .chart-wrap { height: 240px; }
+    .chart-wrap { height: 300px; }
 
     /* Messages */
     #msg { position: fixed; top: 24px; right: 24px; padding: 10px 16px; border-radius: var(--radius); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); display: none; z-index: 1000; min-width: 250px; }
     .msg-exito { background: #dcfce7; border: 1px solid #86efac; color: #15803d; }
     .msg-error { background: #fee2e2; border: 1px solid #fecaca; color: #dc2626; }
 
-    /* Tabs */
-    .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
-    .tab { padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--text-muted); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; }
-    .tab:hover { color: var(--text); background: #f9fafb; }
-    .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    /* Actions */
+    .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    button {
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { background: #f9fafb; border-color: var(--primary); color: var(--primary); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.primary:hover { background: var(--primary-hover); }
+    button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: var(--border); cursor: not-allowed; }
+    button.secondary { background: #ffffff; color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    /* Loader */
-    #loader { position: fixed; inset: 0; background: rgba(255,255,255,0.9); z-index: 2000; display: flex; align-items: center; justify-content: center; flex-direction: column; }
-    .spinner { width: 40px; height: 40px; border: 4px solid #e5e7eb; border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .loader-text { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+    .hidden { display: none !important; }
 
     @media (max-width: 900px) {
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .charts { grid-template-columns: 1fr; }
       .filters { flex-direction: column; align-items: stretch; }
-      .filter-input { min-width: auto; }
+      .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
-  <div id="loader">
-    <div class="spinner"></div>
+  <!-- Loader con skeletons -->
+  <div id="loaderOverlay">
+    <div class="loader-spinner"></div>
     <div class="loader-text">Cargando estadísticas...</div>
   </div>
+
   <div id="msg"></div>
 
-  <div class="container">
+  <div class="container" id="contenidoPrincipal" style="opacity:0; transition: opacity 0.3s ease;">
     <div class="header">
-      <div>
-        <h1>Estadísticas CRM</h1>
-        <p>Resumen general y detalle de clientes por agente y estado.</p>
-      </div>
-      <button class="btn" onclick="location.reload()">Actualizar</button>
+      <h1>Estadísticas CRM</h1>
+      <p>Resumen general y detalle de clientes por agente y por país.</p>
     </div>
 
     <!-- KPIs -->
@@ -157,16 +260,17 @@
 
     <!-- Tabs -->
     <div class="tabs">
-      <button class="tab active" onclick="mostrarTab('resumen')">Resumen por agente</button>
-      <button class="tab" onclick="mostrarTab('clientes')">Clientes por estado</button>
+      <button class="tab active" onclick="mostrarTab('agentes')">Resumen por agente</button>
+      <button class="tab" onclick="mostrarTab('paises')">Resumen por país</button>
+      <button class="tab" onclick="mostrarTab('graficos')">Gráficos</button>
     </div>
 
     <!-- Tab: Resumen por agente -->
-    <div class="tab-panel active" id="tabResumen">
+    <div class="tab-panel active" id="tabAgentes">
       <div class="filters">
         <div class="filter-group">
           <label class="filter-label">Estado</label>
-          <select class="filter-select" id="filtroEstado">
+          <select class="filter-select" id="filtroEstadoAgente">
             <option value="todos">Todos</option>
             <option value="activo">Activos</option>
             <option value="inactivo">Inactivos</option>
@@ -174,16 +278,15 @@
         </div>
         <div class="filter-group">
           <label class="filter-label">Oficina</label>
-          <select class="filter-select" id="filtroOficina">
+          <select class="filter-select" id="filtroOficinaAgente">
             <option value="todas">Todas</option>
           </select>
         </div>
         <div class="filter-group" style="flex: 1;">
           <label class="filter-label">Buscar agente</label>
-          <input type="text" class="filter-input" id="filtroBuscar" placeholder="Nombre o extensión...">
+          <input type="text" class="filter-input" id="filtroBuscarAgente" placeholder="Nombre o extensión...">
         </div>
-        <button class="btn btn-sm" onclick="limpiarFiltros()">Limpiar filtros</button>
-        <button class="btn btn-sm secondary" onclick="exportarCSV()">Exportar CSV</button>
+        <button class="btn-sm" onclick="limpiarFiltrosAgentes()">Limpiar filtros</button>
       </div>
 
       <div class="table-wrap">
@@ -193,78 +296,69 @@
         <table id="tablaAgentes">
           <thead>
             <tr>
-              <th data-col="nombre" onclick="ordenar('nombre')">Agente</th>
-              <th data-col="extension" onclick="ordenar('extension')">Ext.</th>
-              <th data-col="oficina" onclick="ordenar('oficina')">Oficina</th>
-              <th data-col="activo" onclick="ordenar('activo')">Estado</th>
-              <th data-col="total" class="cell-num" onclick="ordenar('total')">Total</th>
-              <th data-col="nuevo" class="cell-num" onclick="ordenar('nuevo')">Nuevo</th>
-              <th data-col="conectado" class="cell-num" onclick="ordenar('conectado')">Conectado</th>
-              <th data-col="encurso" class="cell-num" onclick="ordenar('encurso')">En curso</th>
-              <th data-col="abierto" class="cell-num" onclick="ordenar('abierto')">Abierto</th>
-              <th data-col="malMomento" class="cell-num" onclick="ordenar('malMomento')">Mal momento</th>
-              <th data-col="notInterest" class="cell-num" onclick="ordenar('notInterest')">Not interest</th>
-              <th data-col="perfilado" class="cell-num" onclick="ordenar('perfilado')">Perfilado</th>
-              <th data-col="peru" class="cell-num" onclick="ordenar('peru')">Perú</th>
-              <th data-col="mexico" class="cell-num" onclick="ordenar('mexico')">México</th>
-              <th data-col="chile" class="cell-num" onclick="ordenar('chile')">Chile</th>
-              <th data-col="otros" class="cell-num" onclick="ordenar('otros')">Otros</th>
+              <th data-col="nombre" onclick="ordenarAgentes('nombre')">Agente</th>
+              <th data-col="extension" onclick="ordenarAgentes('extension')">Ext.</th>
+              <th data-col="oficina" onclick="ordenarAgentes('oficina')">Oficina</th>
+              <th data-col="activo" onclick="ordenarAgentes('activo')">Estado</th>
+              <th data-col="nuevo" class="cell-num" onclick="ordenarAgentes('nuevo')">Nuevo</th>
+              <th data-col="conectado" class="cell-num" onclick="ordenarAgentes('conectado')">Conectado</th>
+              <th data-col="encurso" class="cell-num" onclick="ordenarAgentes('encurso')">En curso</th>
+              <th data-col="abierto" class="cell-num" onclick="ordenarAgentes('abierto')">Abierto</th>
+              <th data-col="malMomento" class="cell-num" onclick="ordenarAgentes('malMomento')">Mal momento</th>
+              <th data-col="notInterest" class="cell-num" onclick="ordenarAgentes('notInterest')">Not interest</th>
+              <th data-col="perfilado" class="cell-num" onclick="ordenarAgentes('perfilado')">Perfilado</th>
             </tr>
           </thead>
           <tbody id="tbodyAgentes"></tbody>
         </table>
-        <div class="pagination" id="divPagination" style="display:none;">
-          <div id="spanPaginationInfo"></div>
-          <div class="pagination-btns" id="divPaginationBtns"></div>
+        <div class="pagination" id="divPaginationAgentes" style="display:none;">
+          <div id="spanPaginationInfoAgentes"></div>
+          <div class="pagination-btns" id="divPaginationBtnsAgentes"></div>
         </div>
       </div>
-      <div id="divEmptyAgentes" class="empty hidden">No hay agentes disponibles.</div>
+      <div id="divEmptyAgentes" class="empty hidden">
+        <h3>No hay agentes disponibles</h3>
+        <p>No se encontraron agentes que coincidan con los filtros seleccionados.</p>
+      </div>
     </div>
 
-    <!-- Tab: Clientes por estado -->
-    <div class="tab-panel" id="tabClientes">
-      <div class="filters">
-        <div class="filter-group">
-          <label class="filter-label">Estado</label>
-          <select class="filter-select" id="filtroEstadoCli">
-            <option value="todos">Todos los estados</option>
-            <option value="Nuevo">Nuevo</option>
-            <option value="Conectado">Conectado</option>
-            <option value="En curso">En curso</option>
-            <option value="Abierto">Abierto</option>
-            <option value="Mal momento">Mal momento</option>
-            <option value="Not interest">Not interest</option>
-            <option value="Perfilado">Perfilado</option>
-          </select>
-        </div>
-        <div class="filter-group" style="flex: 1;">
-          <label class="filter-label">Buscar teléfono o asesor</label>
-          <input type="text" class="filter-input" id="filtroBuscarCli" placeholder="Número de teléfono o nombre de asesor...">
-        </div>
-        <button class="btn btn-sm secondary" onclick="exportarClientesCSV()">Exportar CSV</button>
-      </div>
-
+    <!-- Tab: Resumen por país -->
+    <div class="tab-panel" id="tabPaises">
       <div class="table-wrap">
         <div class="table-header">
-          <div class="table-title">Clientes del CRM</div>
+          <div class="table-title">Clientes por país</div>
         </div>
-        <table id="tablaClientes">
+        <table id="tablaPaises">
           <thead>
             <tr>
-              <th onclick="ordenarClientes('numero')">Teléfono</th>
-              <th onclick="ordenarClientes('pais')">País</th>
-              <th onclick="ordenarClientes('estado')">Estado</th>
-              <th onclick="ordenarClientes('asesor')">Asesor asignado</th>
+              <th data-col="pais" onclick="ordenarPaises('pais')">País</th>
+              <th data-col="total" class="cell-num" onclick="ordenarPaises('total')">Total</th>
+              <th data-col="nuevo" class="cell-num" onclick="ordenarPaises('nuevo')">Nuevo</th>
+              <th data-col="conectado" class="cell-num" onclick="ordenarPaises('conectado')">Conectado</th>
+              <th data-col="encurso" class="cell-num" onclick="ordenarPaises('encurso')">En curso</th>
+              <th data-col="abierto" class="cell-num" onclick="ordenarPaises('abierto')">Abierto</th>
+              <th data-col="malMomento" class="cell-num" onclick="ordenarPaises('malMomento')">Mal momento</th>
+              <th data-col="notInterest" class="cell-num" onclick="ordenarPaises('notInterest')">Not interest</th>
+              <th data-col="perfilado" class="cell-num" onclick="ordenarPaises('perfilado')">Perfilado</th>
             </tr>
           </thead>
-          <tbody id="tbodyClientes"></tbody>
+          <tbody id="tbodyPaises"></tbody>
         </table>
-        <div class="pagination" id="divPaginationCli" style="display:none;">
-          <div id="spanPaginationInfoCli"></div>
-          <div class="pagination-btns" id="divPaginationBtnsCli"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Gráficos -->
+    <div class="tab-panel" id="tabGraficos">
+      <div class="charts">
+        <div class="chart-card">
+          <div class="chart-title">Agentes vs # Perfilados</div>
+          <div id="chartAgentesPerfilados" class="chart-wrap"></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">País vs # Clientes</div>
+          <div id="chartPaisPerfilados" class="chart-wrap"></div>
         </div>
       </div>
-      <div id="divEmptyClientes" class="empty hidden">No hay clientes disponibles.</div>
     </div>
   </div>
 
@@ -273,14 +367,12 @@
     var app = {
       resumen: null,
       agentes: [],
-      clientes: [],
       ordenAgentes: { col: 'nombre', dir: 'asc' },
-      ordenClientes: { col: 'numero', dir: 'asc' },
+      ordenPaises: { col: 'pais', dir: 'asc' },
       filtrosAgentes: { estado: 'todos', oficina: 'todas', buscar: '' },
-      filtrosClientes: { estado: 'todos', buscar: '' },
       paginaAgentes: 1,
-      paginaClientes: 1,
-      porPagina: 25
+      porPagina: 25,
+      chartsCargados: false
     };
 
     function mostrarMensaje(texto, tipo) {
@@ -291,24 +383,26 @@
       if (tipo === 'exito' || tipo === 'error') setTimeout(function() { el.style.display = 'none'; }, 8000);
     }
 
-    function ocultarLoader() {
-      var el = document.getElementById('loader');
-      if (el) el.style.display = 'none';
-    }
-
     function escapeHtml(t) { if (!t) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
     function formatearNum(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+    /* Ocultar loader y mostrar contenido */
+    function ocultarLoader() {
+      var loader = document.getElementById('loaderOverlay');
+      var contenido = document.getElementById('contenidoPrincipal');
+      if (loader) loader.classList.add('hidden');
+      if (contenido) contenido.style.opacity = '1';
+    }
 
     /* Carga */
     function cargarDatos() {
       google.script.run.withSuccessHandler(function(result) {
         app.resumen = result.resumen;
-        app.agentes = result.agentes;
-        app.clientes = result.clientes || [];
+        app.agentes = result.agentes || [];
         renderizarResumen();
         inicializarFiltrosOficina();
         renderizarTablaAgentes();
-        renderizarTablaClientes();
+        renderizarTablaPaises();
         dibujarGraficos(result);
         ocultarLoader();
       }).withFailureHandler(function(err) {
@@ -328,7 +422,7 @@
     function inicializarFiltrosOficina() {
       var oficinas = new Set(['todas']);
       app.agentes.forEach(function(a) { if (a.oficina) oficinas.add(a.oficina); });
-      var sel = document.getElementById('filtroOficina');
+      var sel = document.getElementById('filtroOficinaAgente');
       oficinas.forEach(function(o) {
         var opt = document.createElement('option');
         opt.value = o;
@@ -337,15 +431,15 @@
       });
     }
 
-    /* --- Tab switching --- */
+    /* Tab switching */
     function mostrarTab(tab) {
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
-      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
-      // Marcar tab activo por texto
+      // Marcar tab activo por texto (evita depender de event.target)
       document.querySelectorAll('.tab').forEach(function(t) {
         if (t.textContent.trim().toLowerCase() === tab) t.classList.add('active');
       });
+      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
     }
 
     /* --- Agentes --- */
@@ -363,7 +457,7 @@
       });
     }
 
-    function ordenar(col) {
+    function ordenarAgentes(col) {
       if (app.ordenAgentes.col === col) app.ordenAgentes.dir = app.ordenAgentes.dir === 'asc' ? 'desc' : 'asc';
       else { app.ordenAgentes.col = col; app.ordenAgentes.dir = 'asc'; }
       app.paginaAgentes = 1;
@@ -373,7 +467,7 @@
     function renderizarTablaAgentes() {
       var tbody = document.getElementById('tbodyAgentes');
       var empty = document.getElementById('divEmptyAgentes');
-      var pag = document.getElementById('divPagination');
+      var pag = document.getElementById('divPaginationAgentes');
       tbody.innerHTML = '';
 
       var lista = filtrarAgentes();
@@ -410,25 +504,20 @@
           '<td>' + escapeHtml(a.extension || '—') + '</td>' +
           '<td>' + escapeHtml(a.oficina || '—') + '</td>' +
           '<td>' + badge + '</td>' +
-          '<td class="cell-num">' + formatearNum(a.total || 0) + '</td>' +
           '<td class="cell-num">' + (a.nuevo || 0) + '</td>' +
           '<td class="cell-num">' + (a.conectado || 0) + '</td>' +
           '<td class="cell-num">' + (a.encurso || 0) + '</td>' +
           '<td class="cell-num">' + (a.abierto || 0) + '</td>' +
           '<td class="cell-num">' + (a.malMomento || 0) + '</td>' +
           '<td class="cell-num">' + (a.notInterest || 0) + '</td>' +
-          '<td class="cell-num">' + (a.perfilado || 0) + '</td>' +
-          '<td class="cell-num">' + (a.peru || 0) + '</td>' +
-          '<td class="cell-num">' + (a.mexico || 0) + '</td>' +
-          '<td class="cell-num">' + (a.chile || 0) + '</td>' +
-          '<td class="cell-num">' + (a.otros || 0) + '</td>';
+          '<td class="cell-num">' + (a.perfilado || 0) + '</td>';
         tbody.appendChild(tr);
       });
 
-      var info = document.getElementById('spanPaginationInfo');
+      var info = document.getElementById('spanPaginationInfoAgentes');
       info.textContent = 'Mostrando ' + (ini + 1) + ' a ' + Math.min(fin, lista.length) + ' de ' + lista.length + ' agentes';
 
-      var btns = document.getElementById('divPaginationBtns');
+      var btns = document.getElementById('divPaginationBtnsAgentes');
       btns.innerHTML = '';
       var bAnt = document.createElement('button');
       bAnt.className = 'pagination-btn';
@@ -444,209 +533,124 @@
       btns.appendChild(bSig);
     }
 
-    document.getElementById('filtroEstado').addEventListener('change', function() { app.filtrosAgentes.estado = this.value; app.paginaAgentes = 1; renderizarTablaAgentes(); });
-    document.getElementById('filtroOficina').addEventListener('change', function() { app.filtrosAgentes.oficina = this.value; app.paginaAgentes = 1; renderizarTablaAgentes(); });
-    document.getElementById('filtroBuscar').addEventListener('input', function() { app.filtrosAgentes.buscar = this.value.trim().toLowerCase(); app.paginaAgentes = 1; renderizarTablaAgentes(); });
+    document.getElementById('filtroEstadoAgente').addEventListener('change', function() { app.filtrosAgentes.estado = this.value; app.paginaAgentes = 1; renderizarTablaAgentes(); });
+    document.getElementById('filtroOficinaAgente').addEventListener('change', function() { app.filtrosAgentes.oficina = this.value; app.paginaAgentes = 1; renderizarTablaAgentes(); });
+    document.getElementById('filtroBuscarAgente').addEventListener('input', function() { app.filtrosAgentes.buscar = this.value.trim().toLowerCase(); app.paginaAgentes = 1; renderizarTablaAgentes(); });
 
-    function limpiarFiltros() {
+    function limpiarFiltrosAgentes() {
       app.filtrosAgentes = { estado: 'todos', oficina: 'todas', buscar: '' };
-      document.getElementById('filtroEstado').value = 'todos';
-      document.getElementById('filtroOficina').value = 'todas';
-      document.getElementById('filtroBuscar').value = '';
+      document.getElementById('filtroEstadoAgente').value = 'todos';
+      document.getElementById('filtroOficinaAgente').value = 'todas';
+      document.getElementById('filtroBuscarAgente').value = '';
       app.paginaAgentes = 1;
       renderizarTablaAgentes();
     }
 
-    /* --- Clientes --- */
-    function filtrarClientes() {
-      var f = app.filtrosClientes;
-      return app.clientes.filter(function(c) {
-        if (f.estado !== 'todos' && c.estado !== f.estado) return false;
-        if (f.buscar) {
-          var q = f.buscar.toLowerCase();
-          if ((c.numero || '').toLowerCase().indexOf(q) === -1 && (c.asesor || '').toLowerCase().indexOf(q) === -1) return false;
-        }
-        return true;
+    /* --- Países --- */
+    function agruparPorPais() {
+      // Cada agente tiene columnas separadas por país (peru, mexico, chile, otros)
+      // Sumamos cada columna de país independientemente
+      var paises = [
+        { pais: 'Perú', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
+        { pais: 'México', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
+        { pais: 'Chile', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
+        { pais: 'Otros', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 }
+      ];
+
+      app.agentes.forEach(function(a) {
+        paises[0].total += a.peru || 0;      // Perú
+        paises[1].total += a.mexico || 0;    // México
+        paises[2].total += a.chile || 0;     // Chile
+        paises[3].total += a.otros || 0;     // Otros
       });
+
+      return paises;
     }
 
-    function ordenarClientes(col) {
-      if (app.ordenClientes.col === col) app.ordenClientes.dir = app.ordenClientes.dir === 'asc' ? 'desc' : 'asc';
-      else { app.ordenClientes.col = col; app.ordenClientes.dir = 'asc'; }
-      app.paginaClientes = 1;
-      renderizarTablaClientes();
+    function ordenarPaises(col) {
+      if (app.ordenPaises.col === col) app.ordenPaises.dir = app.ordenPaises.dir === 'asc' ? 'desc' : 'asc';
+      else { app.ordenPaises.col = col; app.ordenPaises.dir = 'asc'; }
+      renderizarTablaPaises();
     }
 
-    function renderizarTablaClientes() {
-      var tbody = document.getElementById('tbodyClientes');
-      var empty = document.getElementById('divEmptyClientes');
-      var pag = document.getElementById('divPaginationCli');
+    function renderizarTablaPaises() {
+      var tbody = document.getElementById('tbodyPaises');
       tbody.innerHTML = '';
 
-      var lista = filtrarClientes();
+      var lista = agruparPorPais();
       lista.sort(function(a,b){
-        var va = a[app.ordenClientes.col], vb = b[app.ordenClientes.col];
+        var va = a[app.ordenPaises.col], vb = b[app.ordenPaises.col];
         if (typeof va === 'string') va = va.toLowerCase();
         if (typeof vb === 'string') vb = vb.toLowerCase();
-        if (va < vb) return app.ordenClientes.dir === 'asc' ? -1 : 1;
-        if (va > vb) return app.ordenClientes.dir === 'asc' ? 1 : -1;
+        if (va < vb) return app.ordenPaises.dir === 'asc' ? -1 : 1;
+        if (va > vb) return app.ordenPaises.dir === 'asc' ? 1 : -1;
         return 0;
       });
 
-      var totalPag = Math.ceil(lista.length / app.porPagina);
-      if (app.paginaClientes > totalPag) app.paginaClientes = totalPag || 1;
-      var ini = (app.paginaClientes - 1) * app.porPagina;
-      var fin = ini + app.porPagina;
-      var pagina = lista.slice(ini, fin);
-
-      if (pagina.length === 0) {
-        document.getElementById('tablaClientes').style.display = 'none';
-        pag.style.display = 'none';
-        empty.classList.remove('hidden');
-        return;
-      }
-      document.getElementById('tablaClientes').style.display = '';
-      pag.style.display = '';
-      empty.classList.add('hidden');
-
-      pagina.forEach(function(c) {
+      lista.forEach(function(p) {
         var tr = document.createElement('tr');
         tr.innerHTML =
-          '<td>' + escapeHtml(c.numero || '') + '</td>' +
-          '<td>' + escapeHtml(c.pais || '—') + '</td>' +
-          '<td><span class="cell-muted">' + escapeHtml(c.estado || '—') + '</span></td>' +
-          '<td>' + escapeHtml(c.asesor || '—') + '</td>';
+          '<td><span class="cell-main">' + escapeHtml(p.pais) + '</span></td>' +
+          '<td class="cell-num">' + formatearNum(p.total) + '</td>' +
+          '<td class="cell-num">' + p.nuevo + '</td>' +
+          '<td class="cell-num">' + p.conectado + '</td>' +
+          '<td class="cell-num">' + p.encurso + '</td>' +
+          '<td class="cell-num">' + p.abierto + '</td>' +
+          '<td class="cell-num">' + p.malMomento + '</td>' +
+          '<td class="cell-num">' + p.notInterest + '</td>' +
+          '<td class="cell-num">' + p.perfilado + '</td>';
         tbody.appendChild(tr);
       });
-
-      var info = document.getElementById('spanPaginationInfoCli');
-      info.textContent = 'Mostrando ' + (ini + 1) + ' a ' + Math.min(fin, lista.length) + ' de ' + lista.length + ' clientes';
-
-      var btns = document.getElementById('divPaginationBtnsCli');
-      btns.innerHTML = '';
-      var bAnt = document.createElement('button');
-      bAnt.className = 'pagination-btn';
-      bAnt.textContent = 'Anterior';
-      bAnt.disabled = app.paginaClientes === 1;
-      bAnt.onclick = function() { if (app.paginaClientes > 1) { app.paginaClientes--; renderizarTablaClientes(); } };
-      btns.appendChild(bAnt);
-      var bSig = document.createElement('button');
-      bSig.className = 'pagination-btn';
-      bSig.textContent = 'Siguiente';
-      bSig.disabled = app.paginaClientes >= totalPag;
-      bSig.onclick = function() { if (app.paginaClientes < totalPag) { app.paginaClientes++; renderizarTablaClientes(); } };
-      btns.appendChild(bSig);
     }
 
-    document.getElementById('filtroEstadoCli').addEventListener('change', function() { app.filtrosClientes.estado = this.value; app.paginaClientes = 1; renderizarTablaClientes(); });
-    document.getElementById('filtroBuscarCli').addEventListener('input', function() { app.filtrosClientes.buscar = this.value.trim().toLowerCase(); app.paginaClientes = 1; renderizarTablaClientes(); });
-
-    /* --- Charts --- */
+    /* --- Gráficos (Agentes vs Perfilados, País vs Perfilados) --- */
     function dibujarGraficos(datos) {
       google.charts.load('current', {packages:['corechart']});
       google.charts.setOnLoadCallback(function() {
-        var estadoData = [
-          ['Estado', 'Clientes'],
-          ['Nuevo', datos.resumen.disponibles || 0],
-          ['Conectado', datos.resumen.conectado || 0],
-          ['En curso', datos.resumen.encurso || 0],
-          ['Abierto', datos.resumen.abierto || 0],
-          ['Mal momento', datos.resumen.malMomento || 0],
-          ['Not interest', datos.resumen.notInterest || 0],
-          ['Perfilado', datos.resumen.perfilado || 0]
-        ];
-        var estadoTable = google.visualization.arrayToDataTable(estadoData);
-        var estadoChart = new google.visualization.BarChart(document.getElementById('chartEstado'));
-        estadoChart.draw(estadoTable, {
-          chartArea: {width: '80%', height: '75%'},
+        // Gráfico 1: Agentes (x) vs # Perfilados (y)
+        var agenteData = [['Agente', 'Perfilados']];
+        app.agentes.forEach(function(a) {
+          if (a.perfilado > 0) {
+            agenteData.push([a.nombre || 'Agente ' + a.extension, a.perfilado]);
+          }
+        });
+        var agenteTable = google.visualization.arrayToDataTable(agenteData);
+        var agenteChart = new google.visualization.ColumnChart(document.getElementById('chartAgentesPerfilados'));
+        agenteChart.draw(agenteTable, {
+          chartArea: {width: '75%', height: '75%'},
           colors: ['#166534'],
           legend: { position: 'none' },
-          hAxis: { minValue: 0, title: 'Cantidad', textStyle: {fontSize: 11} },
-          vAxis: { title: '', textStyle: {fontSize: 11} },
+          hAxis: { title: 'Agente', textStyle: {fontSize: 10}, slantedText: true, slantedTextAngle: 45 },
+          vAxis: { title: 'Perfilados', minValue: 0, textStyle: {fontSize: 10} },
+          bar: { groupWidth: '70%' },
+          fontName: 'Inter',
+          fontSize: 12
+        });
+
+        // Gráfico 2: País (x) vs # Clientes (y)
+        var paises = agruparPorPais();
+        var paisData = [['País', 'Clientes']];
+        paises.forEach(function(p) {
+          if (p.total > 0) {
+            paisData.push([p.pais, p.total]);
+          }
+        });
+        var paisTable = google.visualization.arrayToDataTable(paisData);
+        var paisChart = new google.visualization.ColumnChart(document.getElementById('chartPaisPerfilados'));
+        paisChart.draw(paisTable, {
+          chartArea: {width: '75%', height: '75%'},
+          colors: ['#15803d'],
+          legend: { position: 'none' },
+          hAxis: { title: 'País', textStyle: {fontSize: 11} },
+          vAxis: { title: 'Clientes', minValue: 0, textStyle: {fontSize: 10} },
           bar: { groupWidth: '60%' },
           fontName: 'Inter',
           fontSize: 12
         });
-
-        var paisData = [
-          ['País', 'Clientes'],
-          ['Perú', datos.resumen.peru || 0],
-          ['México', datos.resumen.mexico || 0],
-          ['Chile', datos.resumen.chile || 0],
-          ['Otros', datos.resumen.otros || 0]
-        ];
-        var paisTable = google.visualization.arrayToDataTable(paisData);
-        var paisChart = new google.visualization.PieChart(document.getElementById('chartPais'));
-        paisChart.draw(paisTable, {
-          chartArea: {width: '80%', height: '75%'},
-          colors: ['#166534', '#15803d', '#6b7280', '#9ca3af'],
-          legend: { position: 'right', textStyle: {fontSize: 12, color: '#374151'} },
-          pieSliceText: 'label',
-          fontName: 'Inter',
-          fontSize: 12
-        });
       });
     }
 
-    /* --- Export CSV --- */
-    function exportarCSV() {
-      var lista = filtrarAgentes();
-      var rows = ['Agente,Extensión,Oficina,Estado,Total,Nuevo,Conectado,En curso,Abierto,Mal momento,Not interest,Perfilado,Perú,México,Chile,Otros'];
-      lista.forEach(function(a) {
-        rows.push([
-          '"' + escapeHtml(a.nombre || '') + '"',
-          a.extension || '',
-          a.oficina || '',
-          a.activo ? 'Activo' : 'Inactivo',
-          a.total || 0,
-          a.nuevo || 0,
-          a.conectado || 0,
-          a.encurso || 0,
-          a.abierto || 0,
-          a.malMomento || 0,
-          a.notInterest || 0,
-          a.perfilado || 0,
-          a.peru || 0,
-          a.mexico || 0,
-          a.chile || 0,
-          a.otros || 0
-        ].join(','));
-      });
-      var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var link = document.createElement('a');
-      link.href = url;
-      link.download = 'estadisticas_agentes_' + new Date().toISOString().slice(0,10) + '.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      mostrarMensaje('CSV exportado correctamente', 'exito');
-    }
-
-    function exportarClientesCSV() {
-      var lista = filtrarClientes();
-      var rows = ['Teléfono,País,Estado,Asesor asignado'];
-      lista.forEach(function(c) {
-        rows.push([
-          '"' + escapeHtml(c.numero || '') + '"',
-          '"' + escapeHtml(c.pais || '') + '"',
-          '"' + escapeHtml(c.estado || '') + '"',
-          '"' + escapeHtml(c.asesor || '') + '"'
-        ].join(','));
-      });
-      var blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      var url = URL.createObjectURL(blob);
-      var link = document.createElement('a');
-      link.href = url;
-      link.download = 'estadisticas_clientes_' + new Date().toISOString().slice(0,10) + '.csv';
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      mostrarMensaje('CSV exportado correctamente', 'exito');
-    }
-
+    /* Inicializar */
     window.addEventListener('DOMContentLoaded', cargarDatos);
   </script>
 </body>

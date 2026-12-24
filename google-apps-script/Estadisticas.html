@@ -53,7 +53,6 @@
     }
     .fade-in {
       animation: fadeInUp 0.6s ease-out forwards;
-      opacity: 1;
     }
     .fade-in-1 { animation-delay: 0.1s; }
     .fade-in-2 { animation-delay: 0.2s; }
@@ -61,6 +60,23 @@
     .fade-in-4 { animation-delay: 0.4s; }
     .fade-in-5 { animation-delay: 0.5s; }
     .fade-in-6 { animation-delay: 0.6s; }
+
+    /* ===== Paneles de pestañas (ocultos hasta mostrar con transición) ===== */
+    .tab-panel {
+      display: none;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .tab-panel.active {
+      display: block;
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .tab-panel.active.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     /* ===== Skeleton placeholders ===== */
     .skeleton-grid { display: grid; gap: 12px; }
@@ -248,7 +264,7 @@
     </div>
 
     <!-- Tab: Resumen por agente -->
-    <div class="tab-panel active fade-in fade-in-4" id="tabAgentes" data-cargado="false">
+    <div class="tab-panel active show" id="tabAgentes" data-cargado="false">
       <div class="filters">
         <div class="filter-group">
           <label class="filter-label">Estado</label>
@@ -305,7 +321,7 @@
     </div>
 
     <!-- Tab: Resumen por país -->
-    <div class="tab-panel fade-in fade-in-5" id="tabPaises" data-cargado="false">
+    <div class="tab-panel" id="tabPaises" data-cargado="false">
       <!-- KPI cards por país en una fila -->
       <div class="kpi-grid kpi-grid-3" style="margin-bottom: 20px;">
         <div class="kpi-card" style="border-top: 3px solid #be185d;">
@@ -346,7 +362,7 @@
     </div>
 
     <!-- Tab: Gráficos -->
-    <div class="tab-panel fade-in fade-in-6" id="tabGraficos" data-cargado="false">
+    <div class="tab-panel" id="tabGraficos" data-cargado="false">
       <div class="charts">
         <div class="chart-card">
           <div class="chart-title">Agentes vs # Perfilados</div>
@@ -434,7 +450,10 @@
 
       // Activar tab visual
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
-      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { 
+        p.classList.remove('active'); 
+        p.classList.remove('show'); 
+      });
       document.querySelectorAll('.tab').forEach(function(t) {
         if (t.textContent.trim().toLowerCase() === tab) t.classList.add('active');
       });
@@ -445,6 +464,10 @@
         mostrarMensaje('Cargando datos, por favor espere...', 'info');
         return;
       }
+
+      // Forzar reflow para que la transición de opacity/transform funcione
+      panel.offsetHeight;
+      panel.classList.add('show');
 
       switch(tab) {
         case 'agentes':

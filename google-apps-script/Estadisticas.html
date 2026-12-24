@@ -173,6 +173,7 @@
     #msg { position: fixed; top: 24px; right: 24px; padding: 10px 16px; border-radius: var(--radius); font-size: 12px; font-weight: 600; box-shadow: var(--shadow); display: none; z-index: 1000; min-width: 250px; }
     .msg-exito { background: #dcfce7; border: 1px solid #86efac; color: #15803d; }
     .msg-error { background: #fee2e2; border: 1px solid #fecaca; color: #dc2626; }
+    .msg-info { background: #dbeafe; border: 1px solid #bfdbfe; color: #1d4ed8; }
 
     /* ===== Actions ===== */
     .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
@@ -375,9 +376,14 @@
     function mostrarMensaje(texto, tipo) {
       var el = document.getElementById('msg');
       el.textContent = texto;
-      el.className = 'msg-' + (tipo === 'exito' ? 'exito' : 'error');
+      el.className = 'msg-' + (tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info'));
       el.style.display = 'block';
       if (tipo === 'exito' || tipo === 'error') setTimeout(function() { el.style.display = 'none'; }, 8000);
+    }
+
+    function ocultarMensaje() {
+      var el = document.getElementById('msg');
+      el.style.display = 'none';
     }
 
     function escapeHtml(t) { if (!t) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
@@ -400,9 +406,9 @@
         todosReal.forEach(function(r) { r.style.display = 'block'; });
 
         renderizarKPIs();
-        document.getElementById('tabAgentes').setAttribute('data-cargado','true');
         inicializarFiltrosOficina();
         renderizarTablaAgentes();
+        document.getElementById('tabAgentes').setAttribute('data-cargado','true');
       }).withFailureHandler(function(err) {
         mostrarMensaje('Error al cargar: ' + String(err), 'error');
         var todosSkeleton2 = document.querySelectorAll('.skeleton-value');
@@ -423,6 +429,9 @@
 
     /* ===== Cambiar pestaña ===== */
     function cargarPestana(tab) {
+      // Ocultar mensaje de carga si está visible
+      ocultarMensaje();
+
       // Activar tab visual
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
@@ -452,11 +461,16 @@
     }
 
     function renderizarKPIsPaises() {
-      var r = app.resumen;
-      if (!r) return;
-      document.getElementById('kpiPaisPeru').textContent = formatearNum(r.peru || 0);
-      document.getElementById('kpiPaisMexico').textContent = formatearNum(r.mexico || 0);
-      document.getElementById('kpiPaisChile').textContent = formatearNum(r.chile || 0);
+      // Calcular totales por país sumando columnas de país de todos los agentes
+      var totalPeru = 0, totalMexico = 0, totalChile = 0;
+      app.agentes.forEach(function(a) {
+        totalPeru += a.peru || 0;
+        totalMexico += a.mexico || 0;
+        totalChile += a.chile || 0;
+      });
+      document.getElementById('kpiPaisPeru').textContent = formatearNum(totalPeru);
+      document.getElementById('kpiPaisMexico').textContent = formatearNum(totalMexico);
+      document.getElementById('kpiPaisChile').textContent = formatearNum(totalChile);
     }
 
     function inicializarFiltrosOficina() {
@@ -645,10 +659,16 @@
         // Gráfico 2: País (x) vs # Clientes (y) - solo Perú, México, Chile
         var paisData = [['País', 'Clientes']];
         var tienePaises = false;
+        var totalPeru = 0, totalMexico = 0, totalChile = 0;
+        app.agentes.forEach(function(a) {
+          totalPeru += a.peru || 0;
+          totalMexico += a.mexico || 0;
+          totalChile += a.chile || 0;
+        });
         var paises = [
-          { pais: 'Perú', total: app.resumen.peru || 0 },
-          { pais: 'México', total: app.resumen.mexico || 0 },
-          { pais: 'Chile', total: app.resumen.chile || 0 }
+          { pais: 'Perú', total: totalPeru },
+          { pais: 'México', total: totalMexico },
+          { pais: 'Chile', total: totalChile }
         ];
         paises.forEach(function(p) {
           if (p.total > 0) {

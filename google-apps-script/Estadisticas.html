@@ -48,36 +48,21 @@
 
     /* ===== Animaciones de aparición escalonada ===== */
     @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
-    .fade-in {
-      animation: fadeInUp 0.6s ease-out forwards;
-    }
-
-    /* Delay escalonado por elemento */
+    .fade-in { animation: fadeInUp 0.6s ease-out forwards; }
     .fade-in-1 { animation-delay: 0.1s; opacity: 0; }
     .fade-in-2 { animation-delay: 0.2s; opacity: 0; }
     .fade-in-3 { animation-delay: 0.3s; opacity: 0; }
     .fade-in-4 { animation-delay: 0.4s; opacity: 0; }
     .fade-in-5 { animation-delay: 0.5s; opacity: 0; }
     .fade-in-6 { animation-delay: 0.6s; opacity: 0; }
-    .fade-in-7 { animation-delay: 0.7s; opacity: 0; }
-    .fade-in-8 { animation-delay: 0.8s; opacity: 0; }
 
-    /* ===== Skeleton placeholders (suaves, no bloqueantes) ===== */
-    .skeleton-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 12px;
-    }
+    /* ===== Skeleton ===== */
+    .skeleton-grid { display: grid; gap: 12px; }
+    .skeleton-kpis { grid-template-columns: repeat(4, 1fr); }
+    .skeleton-paises { grid-template-columns: repeat(4, 1fr); }
     .skeleton-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -99,11 +84,6 @@
       width: 60%;
       margin: 0 auto;
     }
-    @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
     .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .skeleton-table td {
       padding: 10px 14px;
@@ -119,15 +99,14 @@
     .skeleton-cell.w200 { width: 200px; }
     .skeleton-cell.w100 { width: 100px; }
     .skeleton-cell.w80 { width: 80px; }
-
-    .skeleton-chart {
-      height: 300px;
-      background: #f1f3f4;
-      border-radius: var(--radius);
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
     }
 
     /* ===== KPI cards ===== */
-    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+    .kpi-grid { display: grid; gap: 12px; margin-bottom: 24px; }
+    .kpi-grid-4 { grid-template-columns: repeat(4, 1fr); }
     .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
     .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 6px; }
     .kpi-value { font-size: 26px; font-weight: 800; color: var(--text); line-height: 1; }
@@ -216,10 +195,9 @@
     .hidden { display: none !important; }
 
     @media (max-width: 900px) {
-      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
       .charts { grid-template-columns: 1fr; }
       .filters { flex-direction: column; align-items: stretch; }
-      .skeleton-grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
@@ -232,8 +210,8 @@
       <p>Resumen general y detalle de clientes por agente y por país.</p>
     </div>
 
-    <!-- KPIs -->
-    <div class="kpi-grid fade-in fade-in-2">
+    <!-- KPIs principales -->
+    <div class="kpi-grid kpi-grid-4 fade-in fade-in-2">
       <div class="kpi-card">
         <div class="kpi-label">Total clientes CRM</div>
         <div class="kpi-value" id="kpiTotal">0</div>
@@ -254,13 +232,13 @@
 
     <!-- Tabs -->
     <div class="tabs fade-in fade-in-3">
-      <button class="tab active" onclick="mostrarTab('agentes')">Resumen por agente</button>
-      <button class="tab" onclick="mostrarTab('paises')">Resumen por país</button>
-      <button class="tab" onclick="mostrarTab('graficos')">Gráficos</button>
+      <button class="tab active" onclick="cargarPestana('agentes')">Resumen por agente</button>
+      <button class="tab" onclick="cargarPestana('paises')">Resumen por país</button>
+      <button class="tab" onclick="cargarPestana('graficos')">Gráficos</button>
     </div>
 
     <!-- Tab: Resumen por agente -->
-    <div class="tab-panel active fade-in fade-in-4" id="tabAgentes">
+    <div class="tab-panel active fade-in fade-in-4" id="tabAgentes" data-cargado="false">
       <div class="filters">
         <div class="filter-group">
           <label class="filter-label">Estado</label>
@@ -317,23 +295,42 @@
     </div>
 
     <!-- Tab: Resumen por país -->
-    <div class="tab-panel fade-in fade-in-5" id="tabPaises">
+    <div class="tab-panel fade-in fade-in-5" id="tabPaises" data-cargado="false">
+      <!-- KPI cards por país en una fila -->
+      <div class="kpi-grid kpi-grid-4" style="margin-bottom: 20px;">
+        <div class="kpi-card" style="border-top: 3px solid #be185d;">
+          <div class="kpi-label">Perú</div>
+          <div class="kpi-value" id="kpiPaisPeru">0</div>
+        </div>
+        <div class="kpi-card" style="border-top: 3px solid #1d4ed8;">
+          <div class="kpi-label">México</div>
+          <div class="kpi-value" id="kpiPaisMexico">0</div>
+        </div>
+        <div class="kpi-card" style="border-top: 3px solid #15803d;">
+          <div class="kpi-label">Chile</div>
+          <div class="kpi-value" id="kpiPaisChile">0</div>
+        </div>
+        <div class="kpi-card" style="border-top: 3px solid #6b7280;">
+          <div class="kpi-label">Otros</div>
+          <div class="kpi-value" id="kpiPaisOtros">0</div>
+        </div>
+      </div>
+
       <div class="table-wrap">
         <div class="table-header">
-          <div class="table-title">Clientes por país</div>
+          <div class="table-title">Agentes por país</div>
         </div>
         <table id="tablaPaises">
           <thead>
             <tr>
-              <th data-col="pais" onclick="ordenarPaises('pais')">País</th>
-              <th data-col="total" class="cell-num" onclick="ordenarPaises('total')">Total</th>
-              <th data-col="nuevo" class="cell-num" onclick="ordenarPaises('nuevo')">Nuevo</th>
-              <th data-col="conectado" class="cell-num" onclick="ordenarPaises('conectado')">Conectado</th>
-              <th data-col="encurso" class="cell-num" onclick="ordenarPaises('encurso')">En curso</th>
-              <th data-col="abierto" class="cell-num" onclick="ordenarPaises('abierto')">Abierto</th>
-              <th data-col="malMomento" class="cell-num" onclick="ordenarPaises('malMomento')">Mal momento</th>
-              <th data-col="notInterest" class="cell-num" onclick="ordenarPaises('notInterest')">Not interest</th>
-              <th data-col="perfilado" class="cell-num" onclick="ordenarPaises('perfilado')">Perfilado</th>
+              <th data-col="nombre" onclick="ordenarPaisesTabla('nombre')">Agente</th>
+              <th data-col="extension" onclick="ordenarPaisesTabla('extension')">Ext.</th>
+              <th data-col="oficina" onclick="ordenarPaisesTabla('oficina')">Oficina</th>
+              <th data-col="peru" class="cell-num" onclick="ordenarPaisesTabla('peru')">Perú</th>
+              <th data-col="mexico" class="cell-num" onclick="ordenarPaisesTabla('mexico')">México</th>
+              <th data-col="chile" class="cell-num" onclick="ordenarPaisesTabla('chile')">Chile</th>
+              <th data-col="otros" class="cell-num" onclick="ordenarPaisesTabla('otros')">Otros</th>
+              <th data-col="total" class="cell-num" onclick="ordenarPaisesTabla('total')">Total</th>
             </tr>
           </thead>
           <tbody id="tbodyPaises"></tbody>
@@ -342,13 +339,13 @@
     </div>
 
     <!-- Tab: Gráficos -->
-    <div class="tab-panel fade-in fade-in-6" id="tabGraficos">
+    <div class="tab-panel fade-in fade-in-6" id="tabGraficos" data-cargado="false">
       <div class="charts">
-        <div class="chart-card fade-in fade-in-7">
+        <div class="chart-card">
           <div class="chart-title">Agentes vs # Perfilados</div>
           <div id="chartAgentesPerfilados" class="chart-wrap"></div>
         </div>
-        <div class="chart-card fade-in fade-in-8">
+        <div class="chart-card">
           <div class="chart-title">País vs # Clientes</div>
           <div id="chartPaisPerfilados" class="chart-wrap"></div>
         </div>
@@ -362,10 +359,11 @@
       resumen: null,
       agentes: [],
       ordenAgentes: { col: 'nombre', dir: 'asc' },
-      ordenPaises: { col: 'pais', dir: 'asc' },
+      ordenPaisesTabla: { col: 'nombre', dir: 'asc' },
       filtrosAgentes: { estado: 'todos', oficina: 'todas', buscar: '' },
       paginaAgentes: 1,
-      porPagina: 25
+      porPagina: 25,
+      pestanasCargadas: { agentes: false, paises: false, graficos: false }
     };
 
     function mostrarMensaje(texto, tipo) {
@@ -379,27 +377,161 @@
     function escapeHtml(t) { if (!t) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
     function formatearNum(n) { return String(n || 0).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
 
-    /* Carga */
-    function cargarDatos() {
+    /* ===== Lazy loading por pestaña ===== */
+    function cargarPestana(tab) {
+      // Activar tab visual
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+      document.querySelectorAll('.tab').forEach(function(t) {
+        if (t.textContent.trim().toLowerCase() === tab) t.classList.add('active');
+      });
+      document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+
+      // Si ya se cargó, solo mostrar
+      var panel = document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      if (app.pestanasCargadas[tab]) {
+        panel.style.display = 'block';
+        return;
+      }
+
+      // Mostrar skeletons según pestaña
+      mostrarSkeletons(tab);
+
+      // Cargar datos solo la primera vez
+      switch(tab) {
+        case 'agentes':
+          cargarDatosAgentes();
+          break;
+        case 'paises':
+          cargarDatosPaises();
+          break;
+        case 'graficos':
+          cargarDatosGraficos();
+          break;
+      }
+    }
+
+    function mostrarSkeletons(tab) {
+      var panel = document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+      if (!panel) return;
+
+      if (tab === 'agentes') {
+        var tbody = document.getElementById('tbodyAgentes');
+        tbody.innerHTML = '';
+        for (var i = 0; i < 5; i++) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><div class="skeleton-cell w200"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w100"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>';
+          tbody.appendChild(tr);
+        }
+      } else if (tab === 'paises') {
+        var paisesKpis = ['kpiPaisPeru','kpiPaisMexico','kpiPaisChile','kpiPaisOtros'];
+        paisesKpis.forEach(function(id) {
+          document.getElementById(id).textContent = '';
+          var card = document.getElementById(id).parentElement;
+          card.innerHTML = '<div class="kpi-label" style="margin-bottom:4px;">Cargando...</div><div class="kpi-value" style="height:32px;background:#f1f3f4;border-radius:6px;"></div>';
+        });
+        var tbody = document.getElementById('tbodyPaises');
+        tbody.innerHTML = '';
+        for (var i = 0; i < 5; i++) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td><div class="skeleton-cell w200"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w100"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>' +
+            '<td><div class="skeleton-cell w80"></div></td>';
+          tbody.appendChild(tr);
+        }
+      } else if (tab === 'graficos') {
+        document.getElementById('chartAgentesPerfilados').innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px;">Cargando gráfico...</div>';
+        document.getElementById('chartPaisPerfilados').innerHTML = '<div style="height:100%;display:flex;align-items:center;justify-content:center;color:#6b7280;font-size:12px;">Cargando gráfico...</div>';
+      }
+    }
+
+    /* ===== Carga de datos ===== */
+    function cargarDatosAgentes() {
       google.script.run.withSuccessHandler(function(result) {
         app.resumen = result.resumen;
         app.agentes = result.agentes || [];
-        renderizarResumen();
+        app.pestanasCargadas.agentes = true;
+        renderizarKPIs();
         inicializarFiltrosOficina();
         renderizarTablaAgentes();
-        renderizarTablaPaises();
-        dibujarGraficos(result);
+        document.getElementById('tabAgentes').setAttribute('data-cargado','true');
       }).withFailureHandler(function(err) {
         mostrarMensaje('Error al cargar: ' + String(err), 'error');
       }).obtenerDatosEstadisticas();
     }
 
-    function renderizarResumen() {
+    function cargarDatosPaises() {
+      // Reusa los datos ya cargados de obtenerDatosEstadisticas
+      if (app.agentes.length === 0 && !app.pestanasCargadas.agentes) {
+        // Si aún no se cargó nada, cargar todo
+        cargarDatosAgentes();
+        // Los datos de país se renderizan después en renderizarTablaPaises
+        // pero necesitamos esperar a que lleguen
+        return;
+      }
+      renderizarKPIsPaises();
+      renderizarTablaPaisesMatriz();
+      app.pestanasCargadas.paises = true;
+      document.getElementById('tabPaises').setAttribute('data-cargado','true');
+    }
+
+    function cargarDatosGraficos() {
+      if (app.agentes.length === 0 && !app.pestanasCargadas.agentes) {
+        cargarDatosAgentes();
+        return;
+      }
+      dibujarGraficos({ resumen: app.resumen });
+      app.pestanasCargadas.graficos = true;
+      document.getElementById('tabGraficos').setAttribute('data-cargado','true');
+    }
+
+    /* Carga inicial solo KPIs principales */
+    function cargarDatosIniciales() {
+      google.script.run.withSuccessHandler(function(result) {
+        app.resumen = result.resumen;
+        app.agentes = result.agentes || [];
+        app.pestanasCargadas.agentes = true;
+        renderizarKPIs();
+        document.getElementById('tabAgentes').setAttribute('data-cargado','true');
+        // Renderizar tab agentes ya activa
+        inicializarFiltrosOficina();
+        renderizarTablaAgentes();
+      }).withFailureHandler(function(err) {
+        mostrarMensaje('Error al cargar: ' + String(err), 'error');
+      }).obtenerDatosEstadisticas();
+    }
+
+    function renderizarKPIs() {
       var r = app.resumen;
       document.getElementById('kpiTotal').textContent = formatearNum(r.totalClientes || 0);
       document.getElementById('kpiDisponibles').textContent = formatearNum(r.disponibles || 0);
       document.getElementById('kpiConectado').textContent = formatearNum(r.conectado || 0);
       document.getElementById('kpiPerfilado').textContent = formatearNum(r.perfilado || 0);
+    }
+
+    function renderizarKPIsPaises() {
+      var r = app.resumen;
+      document.getElementById('kpiPaisPeru').textContent = formatearNum(r.peru || 0);
+      document.getElementById('kpiPaisMexico').textContent = formatearNum(r.mexico || 0);
+      document.getElementById('kpiPaisChile').textContent = formatearNum(r.chile || 0);
+      document.getElementById('kpiPaisOtros').textContent = formatearNum(r.otros || 0);
     }
 
     function inicializarFiltrosOficina() {
@@ -528,59 +660,43 @@
       renderizarTablaAgentes();
     }
 
-    /* --- Países --- */
-    function agruparPorPais() {
-      var paises = [
-        { pais: 'Perú', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
-        { pais: 'México', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
-        { pais: 'Chile', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 },
-        { pais: 'Otros', total: 0, nuevo: 0, conectado: 0, encurso: 0, abierto: 0, malMomento: 0, notInterest: 0, perfilado: 0 }
-      ];
-
-      app.agentes.forEach(function(a) {
-        paises[0].total += a.peru || 0;
-        paises[1].total += a.mexico || 0;
-        paises[2].total += a.chile || 0;
-        paises[3].total += a.otros || 0;
-      });
-
-      return paises;
-    }
-
-    function ordenarPaises(col) {
-      if (app.ordenPaises.col === col) app.ordenPaises.dir = app.ordenPaises.dir === 'asc' ? 'desc' : 'asc';
-      else { app.ordenPaises.col = col; app.ordenPaises.dir = 'asc'; }
-      renderizarTablaPaises();
-    }
-
-    function renderizarTablaPaises() {
+    /* --- Tabla matriz: Agentes × Países --- */
+    function renderizarTablaPaisesMatriz() {
       var tbody = document.getElementById('tbodyPaises');
       tbody.innerHTML = '';
 
-      var lista = agruparPorPais();
-      lista.sort(function(a,b){
-        var va = a[app.ordenPaises.col], vb = b[app.ordenPaises.col];
-        if (typeof va === 'string') va = va.toLowerCase();
-        if (typeof vb === 'string') vb = vb.toLowerCase();
-        if (va < vb) return app.ordenPaises.dir === 'asc' ? -1 : 1;
-        if (va > vb) return app.ordenPaises.dir === 'asc' ? 1 : -1;
+      var lista = app.agentes.slice().sort(function(a,b){
+        var va = (a.nombre||'').toLowerCase(), vb = (b.nombre||'').toLowerCase();
+        if (va < vb) return app.ordenPaisesTabla.dir === 'asc' ? -1 : 1;
+        if (va > vb) return app.ordenPaisesTabla.dir === 'asc' ? 1 : -1;
         return 0;
       });
 
-      lista.forEach(function(p) {
+      if (lista.length === 0) {
+        document.getElementById('tablaPaises').style.display = 'none';
+        return;
+      }
+      document.getElementById('tablaPaises').style.display = '';
+
+      lista.forEach(function(a) {
         var tr = document.createElement('tr');
         tr.innerHTML =
-          '<td><span class="cell-main">' + escapeHtml(p.pais) + '</span></td>' +
-          '<td class="cell-num">' + formatearNum(p.total) + '</td>' +
-          '<td class="cell-num">' + p.nuevo + '</td>' +
-          '<td class="cell-num">' + p.conectado + '</td>' +
-          '<td class="cell-num">' + p.encurso + '</td>' +
-          '<td class="cell-num">' + p.abierto + '</td>' +
-          '<td class="cell-num">' + p.malMomento + '</td>' +
-          '<td class="cell-num">' + p.notInterest + '</td>' +
-          '<td class="cell-num">' + p.perfilado + '</td>';
+          '<td><span class="cell-main">' + escapeHtml(a.nombre || '') + '</span></td>' +
+          '<td>' + escapeHtml(a.extension || '—') + '</td>' +
+          '<td>' + escapeHtml(a.oficina || '—') + '</td>' +
+          '<td class="cell-num">' + (a.peru || 0) + '</td>' +
+          '<td class="cell-num">' + (a.mexico || 0) + '</td>' +
+          '<td class="cell-num">' + (a.chile || 0) + '</td>' +
+          '<td class="cell-num">' + (a.otros || 0) + '</td>' +
+          '<td class="cell-num"><strong>' + (a.total || 0) + '</strong></td>';
         tbody.appendChild(tr);
       });
+    }
+
+    function ordenarPaisesTabla(col) {
+      if (app.ordenPaisesTabla.col === col) app.ordenPaisesTabla.dir = app.ordenPaisesTabla.dir === 'asc' ? 'desc' : 'asc';
+      else { app.ordenPaisesTabla.col = col; app.ordenPaisesTabla.dir = 'asc'; }
+      renderizarTablaPaisesMatriz();
     }
 
     /* --- Gráficos --- */
@@ -608,12 +724,15 @@
         });
 
         // Gráfico 2: País (x) vs # Clientes (y)
-        var paises = agruparPorPais();
         var paisData = [['País', 'Clientes']];
+        var paises = [
+          { pais: 'Perú', total: app.resumen.peru || 0 },
+          { pais: 'México', total: app.resumen.mexico || 0 },
+          { pais: 'Chile', total: app.resumen.chile || 0 },
+          { pais: 'Otros', total: app.resumen.otros || 0 }
+        ];
         paises.forEach(function(p) {
-          if (p.total > 0) {
-            paisData.push([p.pais, p.total]);
-          }
+          if (p.total > 0) paisData.push([p.pais, p.total]);
         });
         var paisTable = google.visualization.arrayToDataTable(paisData);
         var paisChart = new google.visualization.ColumnChart(document.getElementById('chartPaisPerfilados'));
@@ -630,8 +749,8 @@
       });
     }
 
-    /* Inicializar */
-    window.addEventListener('DOMContentLoaded', cargarDatos);
+    /* Inicializar - solo KPIs principales */
+    window.addEventListener('DOMContentLoaded', cargarDatosIniciales);
   </script>
 </body>
 </html>

@@ -193,16 +193,16 @@ test('ENCABEZADOS_CONFIG_AGENTES tiene 17 columnas (A-Q)', () => {
   eq(stringsEnArray.length, 17, 'Deben ser 17 columnas en ConfigAgentes (A-Q)');
 });
 
-test('obtenerOficinaPorExtension devuelve Oficina 1 para 101-106', () => {
+test('obtenerOficinaPorExtension devuelve FTD para 101-106', () => {
   const contenido = leerArchivo('ConstantesYUtilidades.gs');
   if (!/function obtenerOficinaPorExtension/.test(contenido)) {
     throw new Error('No se encontró obtenerOficinaPorExtension');
   }
-  if (!/OFICINA_1\s*=\s*['"]Oficina 1['"]/.test(contenido)) {
-    throw new Error('OFICINA_1 debe ser "Oficina 1"');
+  if (!/OFICINA_1\s*=\s*['"]FTD['"]/.test(contenido)) {
+    throw new Error('OFICINA_1 debe ser "FTD"');
   }
-  if (!/OFICINA_2\s*=\s*['"]Oficina 2['"]/.test(contenido)) {
-    throw new Error('OFICINA_2 debe ser "Oficina 2"');
+  if (!/OFICINA_2\s*=\s*['"]RETE['"]/.test(contenido)) {
+    throw new Error('OFICINA_2 debe ser "RETE"');
   }
   if (!/EXTENSIONES_OFICINA_1/.test(contenido)) {
     throw new Error('Falta EXTENSIONES_OFICINA_1');

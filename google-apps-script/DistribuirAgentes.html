@@ -526,11 +526,6 @@
         </tbody>
       </table>
     </div>
-
-    <div id="divEmpty" class="empty">
-      <p>No hay datos para distribuir.<br>
-      Asegúrate de que existan clientes con <b>Tipificación = "Nuevo"</b> y <b>Asesor asignado vacío</b>.</p>
-    </div>
   </div>
 
   <script>
@@ -562,7 +557,6 @@
     function mostrarContenido() {
       var sg = document.getElementById('divSummaryGrid');
       var tw = document.getElementById('divTableWrap');
-      var empty = document.getElementById('divEmpty');
 
       // Mostrar resumen de países - agregar clase a cada card individualmente
       var cards = sg.querySelectorAll('.summary-card');
@@ -580,10 +574,8 @@
 
       if (hayFilas) {
         tw.classList.add('table-show');
-        empty.classList.remove('empty-show');
       } else {
         tw.style.display = 'none';
-        empty.classList.add('empty-show');
       }
     }
 
@@ -618,16 +610,12 @@
 
     function renderizarTabla(agentes) {
       var tbody = document.getElementById('tbodyAgentes');
-      var divEmpty = document.getElementById('divEmpty');
 
       tbody.innerHTML = '';
 
       if (!agentes || agentes.length === 0) {
-        divEmpty.classList.remove('empty-show');
         return;
       }
-
-      divEmpty.classList.add('empty-show');
 
       agentes.forEach(function(a, i) {
         var tr = document.createElement('tr');

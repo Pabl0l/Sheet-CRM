@@ -187,7 +187,7 @@ function limpiarConectadosMenu(oficina, extension) {
 
     SpreadsheetApp.flush();
 
-    // Auditoría (resumen)
+    // Auditoría (resumen técnico)
     try {
       registrarAuditoria_(ss, 'LIMPIAR_CONECTADOS', '', 'asistente', '',
         'Actualizados en CRM: ' + totalActualizados + ', no encontrados en CRM: ' + totalNoEncontrados +
@@ -202,18 +202,17 @@ function limpiarConectadosMenu(oficina, extension) {
     // Rellenar países vacíos automáticamente (país basado en prefijo del teléfono)
     var paisResultConectados = rellenarPaisesVacios_(ss);
 
-    ui.alert('Limpiar Conectados completado.\n\n' +
-      'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
-      'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
-      'Filas sin número de teléfono: ' + totalSinNumero + '\n' +
-      'Perfilados respetados (no actualizados): ' + totalPerfiladosRespetados + '\n\n' +
-      'Filas borradas de hojas de agente:\n' +
-      '- Conectado: ' + totalBorradoConectado + '\n' +
-      '- Total borradas: ' + totalFilasBorradas + '\n' +
-      'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
-      'Hojas de agente con filas borradas: ' + hojasConBorrado + '\n\n' +
-      'Países rellenados automáticamente: ' + paisResultConectados.rellenados +
-      ' (desconocidos: ' + paisResultConectados.desconocidos + ').');
+    var mensajeResumido = 'Limpiar Conectados completado:\n'
+      + '• ' + totalBorradoConectado + ' conectado(s) eliminado(s) de la(s) hoja(s) de agente.\n'
+      + '• ' + totalActualizados + ' cliente(s) actualizado(s) en el CRM.';
+
+    // Alert nativo de Sheets (aparece sobre el HTML, luego el HTML se cierra)
+    try { ui.alert(mensajeResumido); } catch (e) {}
+
+    return {
+      ok: true,
+      mensaje: mensajeResumido
+    };
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'limpiarConectadosMenu', err, {
       hojasAgente: hojasAgente ? hojasAgente.length : 0,
@@ -417,17 +416,17 @@ function limpiarMalMomentoYNotInterestMenu() {
 }
 
 /**
- * Mapea nombres de oficina del UI (FTD/RETE) a nombres internos (Oficina 1/Oficina 2).
+ * Devuelve el nombre de oficina tal cual (FTD/RETE son los mismos interna y externamente).
  */
 function oficinaMapaOficina(oficinaUI) {
-  var mapa = { 'FTD': 'Oficina 1', 'RETE': 'Oficina 2' };
+  var mapa = { 'FTD': 'FTD', 'RETE': 'RETE' };
   return mapa[oficinaUI] || oficinaUI;
 }
 
 /**
  * Wrapper: ejecuta limpiarConectadosMenu con oficina y/o agente específico.
  * Llamado desde el HTML de SeleccionarOficina_LimpiarConectados.
- * @param {string|null} oficina 'Oficina 1', 'Oficina 2', o null para todas
+ * @param {string|null} oficina 'FTD', 'RETE', o null para todas
  * @param {string|null} extension extensión del agente específico, o null para todos
  */
 function limpiarConectados(oficina, extension) {
@@ -438,7 +437,7 @@ function limpiarConectados(oficina, extension) {
 
 /**
  * Obtiene resumen de una oficina para mostrar en el HTML de Limpiar Conectados.
- * @param {string} oficinaInterna 'Oficina 1' o 'Oficina 2'
+ * @param {string} oficinaInterna 'FTD' o 'RETE'
  * @return {Object} { totalAgentes, totalConectados }
  */
 function obtenerResumenOficinaConectados(oficinaInterna) {

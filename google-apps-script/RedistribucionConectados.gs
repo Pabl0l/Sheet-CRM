@@ -46,11 +46,10 @@ function revolverConectadosEntreAgentesMenu() {
 
 /**
  * Obtiene los agentes activos de una oficina con su conteo de conectados.
- * Recibe 'FTD' o 'RETE' y mapea internamente a 'Oficina 1' / 'Oficina 2'.
+ * Recibe 'FTD' o 'RETE' y pasa directamente a la función interna.
  */
 function obtenerAgentesOficinaConConectadosUI(oficinaUI) {
-  var oficinaMapa = { 'FTD': 'Oficina 1', 'RETE': 'Oficina 2' };
-  var oficinaInterna = oficinaMapa[oficinaUI];
+  var oficinaInterna = oficinaUI;
   if (!oficinaInterna) return [];
   return obtenerAgentesOficinaConConectados(oficinaInterna);
 }
@@ -87,7 +86,7 @@ function claveAgente_(ag) {
 /**
  * Obtiene los agentes activos de una oficina con el conteo de conectados
  * en sus propias hojas. Se usa para mostrar información en el diálogo HTML.
- * @param {string} oficinaInterna 'Oficina 1' o 'Oficina 2'
+ * @param {string} oficinaInterna 'FTD' o 'RETE'
  * @return {Array} Array de {nombre, extension, nombreExt, conectadosEnHoja}
  */
 function obtenerAgentesOficinaConConectados(oficinaInterna) {
@@ -129,9 +128,9 @@ function ejecutarRevolverConectadosServidor(oficina) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var pasoActual = 'inicio';
   try {
-    // Mapeo de nombres de oficina del UI a los usados internamente
+    // Mapeo de nombres de oficina del UI a los usados internamente (FTD/RETE son los mismos)
     pasoActual = 'validar_oficina';
-    var oficinaMapa = { 'FTD': 'Oficina 1', 'RETE': 'Oficina 2' };
+    var oficinaMapa = { 'FTD': 'FTD', 'RETE': 'RETE' };
     var oficinaInterna = oficinaMapa[oficina];
     if (!oficinaInterna) {
       return { ok: false, error: 'Oficina no válida: ' + oficina };

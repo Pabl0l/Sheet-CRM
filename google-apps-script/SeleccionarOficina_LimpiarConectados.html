@@ -137,7 +137,7 @@
     .filter-input { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; flex: 1; min-width: 200px; }
     .filter-input:focus { border-color: var(--primary); }
 
-    /* Lista de agentes */
+    /* Lista de agentes - Tabla */
     .agents-section {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -163,44 +163,40 @@
     }
     .agents-count { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: none; }
 
-    .agent-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 12px;
+    table.agents-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
     }
-
-    .agent-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      background: var(--surface);
-      cursor: pointer;
-      transition: all 0.15s ease;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      opacity: 0;
-      transform: translateY(12px);
-      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+    table.agents-table th {
+      background: #f8f9fa;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      user-select: none;
     }
-    .agent-card:hover { border-color: var(--primary); background: var(--primary-bg); }
-    .agent-card.selected { border-color: var(--primary); background: var(--primary-bg); }
-    .agent-card.disabled { opacity: 0.5; cursor: not-allowed; border-color: #e5e7eb; background: #f9fafb; }
+    table.agents-table th.center { text-align: center; }
+    table.agents-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+      color: var(--text);
+      vertical-align: middle;
+      font-style: normal;
+    }
+    table.agents-table td.center { text-align: center; }
+    table.agents-table tr:hover td { background: #e8f0fe; }
+    table.agents-table tr:last-child td { border-bottom: none; }
 
-    .agent-header { display: flex; justify-content: space-between; align-items: flex-start; }
+    .agent-checkbox { width: 40px; text-align: center; }
     .agent-name { font-weight: 600; color: var(--text); font-size: 13px; }
     .agent-ext { font-size: 11px; font-weight: 600; color: var(--text-muted); background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
-    .agent-office { font-size: 11px; color: var(--text-muted); }
-
-    .agent-stats { display: flex; gap: 12px; font-size: 11px; }
-    .agent-stat { display: flex; flex-direction: column; gap: 2px; }
-    .agent-stat .label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .agent-stat .value { font-weight: 700; color: var(--text); }
-
-    .badge-activo { background: #dcfce7; color: #15803d; }
-    .badge-inactivo { background: #fee2e2; color: #dc2626; }
-
-    /* Oficina tag para modo agente específico */
+    .agent-office-cell { font-size: 11px; color: var(--text-muted); }
     .oficina-tag {
       display: inline-flex;
       align-items: center;
@@ -213,6 +209,14 @@
       background: #f1f5f9;
       color: #1d4ed8;
     }
+
+    .agent-stats { display: flex; gap: 12px; font-size: 11px; }
+    .agent-stat { display: flex; flex-direction: column; gap: 2px; }
+    .agent-stat .label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .agent-stat .value { font-weight: 700; color: var(--text); }
+
+    .badge-activo { background: #dcfce7; color: #15803d; }
+    .badge-inactivo { background: #fee2e2; color: #dc2626; }
 
     /* Messages */
     #divMensaje {
@@ -295,10 +299,9 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Stagger para listas */
-    .stagger-list > * {
+    /* Stagger para filas de tabla */
+    table.agents-table tbody tr {
       animation: stagger-in var(--duration-normal) var(--ease-out) both;
-      animation-delay: calc(var(--index, 0) * 40ms);
     }
     @keyframes stagger-in {
       from { opacity: 0; transform: translateY(12px); }
@@ -359,8 +362,8 @@
         <label class="filter-label">Oficina</label>
         <select class="filter-select" id="filtroOficina">
           <option value="todas">Todas las oficinas</option>
-          <option value="Oficina 1">Oficina 1 (FTD)</option>
-          <option value="Oficina 2">Oficina 2 (RETE)</option>
+          <option value="FTD">FTD</option>
+          <option value="RETE">RETE</option>
         </select>
       </div>
       <div class="filter-group" style="flex: 1;">
@@ -375,7 +378,20 @@
         Agentes disponibles
         <span class="agents-count" id="contAgentes">0 agentes</span>
       </h2>
-      <div class="agent-list stagger-list" id="listaAgentes"></div>
+      <table class="agents-table stagger-list" id="listaAgentes">
+        <thead>
+          <tr>
+            <th class="center agent-checkbox"></th>
+            <th>Nombre</th>
+            <th class="center">Extensión</th>
+            <th class="center">Oficina</th>
+            <th>Estado</th>
+            <th class="center">Clientes CRM</th>
+            <th class="center">Conectados</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyAgentes"></tbody>
+      </table>
       <div id="divEmptyAgentes" class="empty-state hidden">
         <h3>No hay agentes disponibles</h3>
         <p>No se encontraron agentes que coincidan con los filtros seleccionados.</p>
@@ -428,7 +444,7 @@
     }
 
     function renderizarLista() {
-      var lista = document.getElementById('listaAgentes');
+      var tbody = document.getElementById('tbodyAgentes');
       var empty = document.getElementById('divEmptyAgentes');
       var cont = document.getElementById('contAgentes');
       var seccion = document.getElementById('seccionAgentes');
@@ -451,7 +467,7 @@
 
       cont.textContent = filtrados.length + ' agente' + (filtrados.length !== 1 ? 's' : '');
 
-      lista.innerHTML = '';
+      tbody.innerHTML = '';
 
       if (filtrados.length === 0) {
         seccion.style.display = 'none';
@@ -464,30 +480,24 @@
       empty.classList.add('hidden');
 
       filtrados.forEach(function(a, i) {
-        var card = document.createElement('div');
-        card.className = 'agent-card' + (a.activo ? '' : ' disabled');
-        card.style.setProperty('--index', i);
-        if (app.modo === 'agente' && app.agenteSeleccionado === a.extension) card.classList.add('selected');
-
+        var tr = document.createElement('tr');
+        tr.style.setProperty('--index', i);
         var badge = a.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
         var oficinaTag = '<span class="oficina-tag">' + escapeHtml(a.oficina) + '</span>';
+        var seleccionado = (app.modo === 'agente' && app.agenteSeleccionado === a.extension) ? 'checked' : '';
+        var disabled = (app.modo === 'agente' && !a.activo) ? 'disabled' : '';
+        var onclick = (app.modo === 'agente' && a.activo) ? ' onclick="seleccionarAgente(\'' + a.extension + '\')"' : '';
 
-        card.innerHTML =
-          '<div class="agent-header">' +
-          '  <span class="agent-name">' + escapeHtml(a.nombre) + '</span>' +
-          '  <span class="agent-ext">' + escapeHtml(a.extension) + '</span>' +
-          '</div>' +
-          '<div class="agent-office">' + oficinaTag + ' ' + badge + '</div>' +
-          '<div class="agent-stats">' +
-          '  <div class="agent-stat"><span class="label">clientes crm</span><span class="value">' + a.clientesCRM + '</span></div>' +
-          '  <div class="agent-stat"><span class="label">conectados</span><span class="value" style="color:' + (a.conectados > 0 ? '#dc2626' : '#15803d') + '">' + a.conectados + '</span></div>' +
-          '</div>';
+        tr.innerHTML =
+          '<td class="center agent-checkbox"><input type="radio" name="agente" value="' + escapeHtml(a.extension) + '" ' + seleccionado + ' ' + disabled + '></td>' +
+          '<td><span class="agent-name">' + escapeHtml(a.nombre) + '</span></td>' +
+          '<td class="center"><span class="agent-ext">' + escapeHtml(a.extension) + '</span></td>' +
+          '<td class="agent-office-cell">' + oficinaTag + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td class="center"><span class="value">' + a.clientesCRM + '</span></td>' +
+          '<td class="center"><span class="value" style="color:' + (a.conectados > 0 ? '#dc2626' : '#15803d') + '">' + a.conectados + '</span></td>';
 
-        if (app.modo === 'agente' && a.activo) {
-          card.onclick = function() { seleccionarAgente(a.extension); };
-        }
-
-        lista.appendChild(card);
+        tbody.appendChild(tr);
       });
 
       var btn = document.getElementById('btnEjecutar');
@@ -523,6 +533,14 @@
     document.getElementById('filtroBuscar').addEventListener('input', function() {
       app.buscar = this.value.trim().toLowerCase();
       renderizarLista();
+    });
+
+    // Seleccionar agente al hacer clic en el radio
+    document.getElementById('tbodyAgentes').addEventListener('change', function(e) {
+      if (e.target.type === 'radio' && e.target.name === 'agente') {
+        app.agenteSeleccionado = e.target.value;
+        renderizarLista();
+      }
     });
 
     function actualizarResumenSeleccion() {
@@ -561,8 +579,8 @@
         btn.textContent = 'Limpiar conectados';
         btn.disabled = false;
         if (result.ok) {
-          mostrarMensaje(result.mensaje, 'exito');
-          setTimeout(function() { google.script.host.close(); }, 1500);
+          // Cerrar el diálogo primero; el alert nativo de Sheets se muestra desde el servidor
+          google.script.host.close();
         } else {
           mostrarMensaje('Error: ' + result.error, 'error');
         }

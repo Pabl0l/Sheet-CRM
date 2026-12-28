@@ -24,15 +24,15 @@ var ESTADOS_VALIDOS = ['Nuevo', 'Conectado', 'En curso', 'Followup', 'Abierto', 
 var ESTADO_PERFILADO = 'Perfilado';
 
 // Oficinas y rangos de extensión
-var OFICINA_1 = 'Oficina 1';
-var OFICINA_2 = 'Oficina 2';
+var OFICINA_1 = 'FTD';
+var OFICINA_2 = 'RETE';
 var EXTENSIONES_OFICINA_1 = ['101', '102', '103', '104', '105', '106'];
 var EXTENSIONES_OFICINA_2 = ['108', '109', '110', '111', '112', '113'];
 
 /**
  * Devuelve la oficina de una extensión según los rangos definidos.
- * Extensiones 101-106 -> Oficina 1
- * Extensiones 108-113 -> Oficina 2
+ * Extensiones 101-106 -> FTD
+ * Extensiones 108-113 -> RETE
  * Cualquier otra -> cadena vacía (inactivo/sin oficina)
  */
 function obtenerOficinaPorExtension(extension) {

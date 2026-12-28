@@ -110,6 +110,16 @@
       border-bottom: 1px solid #f1f3f4;
     }
 
+    .skeleton-row {
+      height: 40px;
+      display: table-row;
+    }
+
+    .skeleton-row td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+    }
+
     .skeleton-cell {
       height: 16px;
       background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
@@ -459,27 +469,7 @@
 
     <div id="divMensaje"></div>
 
-    <!-- Skeleton cards (se muestran mientras carga) -->
-    <div id="skeletonCards" class="skeleton-grid skeleton-kpis fade-in fade-in-3">
-      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-    </div>
-
-    <!-- Skeleton table (se muestra mientras carga) -->
-    <div id="skeletonTable" class="table-wrap fade-in fade-in-4">
-      <table class="skeleton-table">
-        <thead style="display:none;"><tr><th></th><th></th><th></th><th></th><th></th><th></th></tr></thead>
-        <tbody>
-          <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
-          <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
-          <tr><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Real content (opacity 0 hasta que cargan los datos) -->
+    <!-- Real content - valores muestran skeleton sweep mientras cargan -->
     <div class="summary-grid" id="divSummaryGrid">
       <div class="summary-card primary">
         <div class="value" id="valTotal"><div class="skeleton-value"></div></div>
@@ -528,7 +518,12 @@
             <th style="width: 140px;">A asignar ahora</th>
           </tr>
         </thead>
-        <tbody class="stagger-list" id="tbodyAgentes"></tbody>
+        <tbody class="stagger-list" id="tbodyAgentes">
+          <!-- Filas skeleton sweep mientras cargan los datos -->
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w130"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w140"></div></td></tr>
+        </tbody>
       </table>
     </div>
 
@@ -562,20 +557,6 @@
         box.classList.add('hidden');
         box.classList.remove('show');
       }
-    }
-
-    /* --- Transición suave: cross-fade entre skeletons y contenido real --- */
-
-    function fadeOutSkeletons() {
-      var cards = document.getElementById('skeletonCards');
-      var table = document.getElementById('skeletonTable');
-      cards.classList.add('skeleton-fade-out');
-      table.classList.add('skeleton-fade-out');
-      // Después de que termine el fade-out, ocultar del DOM para liberar espacio
-      setTimeout(function() {
-        cards.style.display = 'none';
-        table.style.display = 'none';
-      }, 300);
     }
 
     function mostrarContenido() {
@@ -616,12 +597,7 @@
         renderizarTabla(result.agentes);
         btn.textContent = 'Refrescar datos';
         btn.disabled = false;
-
-        // Cross-fade: primero desvanecer skeletons, luego mostrar contenido
-        fadeOutSkeletons();
-        setTimeout(function() {
-          mostrarContenido();
-        }, 300);
+        mostrarContenido();
 
         var btnDistribuir = document.getElementById('btnDistribuir');
         var hayAgentes = result.agentes && result.agentes.some(function(a) { return a.tieneHoja; });
@@ -631,10 +607,7 @@
         mostrarMensaje('Error al cargar datos: ' + String(err), 'error');
         btn.textContent = 'Refrescar datos';
         btn.disabled = false;
-        fadeOutSkeletons();
-        setTimeout(function() {
-          mostrarContenido();
-        }, 300);
+        mostrarContenido();
       }).obtenerDatosDistribucionRapido(paisSeleccionado);
 
       // Cargar conteos de nuevos por país (Total + 4 países)

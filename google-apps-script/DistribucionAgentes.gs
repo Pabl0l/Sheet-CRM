@@ -123,6 +123,61 @@ function obtenerDatosDistribucionRapido(pais) {
 }
 
 /**
+ * Obtiene conteos de clientes "Nuevo" sin asignar (columna W vacía) por país.
+ * Lee directamente de la hoja CRM filtrando columna F (Tipificación) y columna W (Asesor).
+ * @returns {Object} { total: number, porPais: { Perú: n, México: n, Chile: n, Otros: n } }
+ */
+function obtenerConteosNuevosPorPais_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shCRM = getHojaCRM_(ss);
+  var last = shCRM.getLastRow();
+
+  var resultado = {
+    total: 0,
+    porPais: {
+      Perú: 0,
+      México: 0,
+      Chile: 0,
+      Otros: 0
+    }
+  };
+
+  if (last < 2) {
+    return resultado;
+  }
+
+  // Leer columnas E (País), F (Tipificación), W (Asesor asignado)
+  var datosPais = shCRM.getRange(2, COL_CRM.PAIS, last - 1, 1).getValues();
+  var datosTipi = shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).getValues();
+  var datosW    = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
+
+  for (var i = 0; i < datosPais.length; i++) {
+    var tipi = str_(datosTipi[i][0]).toLowerCase();
+    var asesor = str_(datosW[i][0]);
+    var pais = str_(datosPais[i][0]);
+
+    if (tipi === 'nuevo' && !asesor) {
+      resultado.total++;
+      var paisNorm = pais ? pais.trim() : 'Otros';
+      if (resultado.porPais.hasOwnProperty(paisNorm)) {
+        resultado.porPais[paisNorm]++;
+      } else {
+        resultado.porPais['Otros']++;
+      }
+    }
+  }
+
+  return resultado;
+}
+
+/**
+ * Wrapper público para obtener conteos de nuevos por país.
+ */
+function obtenerConteosNuevosPorPais() {
+  return obtenerConteosNuevosPorPais_();
+}
+
+/**
  * Ejecuta la distribución desde el servidor.
  * @param {Array} config - Array de {nombre, extension, cantidad} para distribución manual
  * @param {boolean} equitativo - Si true, distribuye equitativamente ignorando config

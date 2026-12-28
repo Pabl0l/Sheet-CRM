@@ -429,7 +429,11 @@
     <div id="divMensaje"></div>
 
     <!-- Skeleton cards (se muestran mientras carga) -->
-    <div id="skeletonCards" class="skeleton-grid fade-in fade-in-3">
+    <div id="skeletonCards" class="skeleton-grid skeleton-kpis fade-in fade-in-3">
+      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
+      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
       <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
     </div>
 
@@ -446,7 +450,28 @@
     </div>
 
     <!-- Real content (hidden until data loads) -->
-    <div class="summary-grid fade-in fade-in-5 hidden" id="divSummaryGrid"></div>
+    <div class="summary-grid fade-in fade-in-5" id="divSummaryGrid">
+      <div class="summary-card primary">
+        <div class="value" id="valTotal">0</div>
+        <div class="label">Nuevos en total CRM</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="valPeru">0</div>
+        <div class="label">Nuevos Perú</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="valMexico">0</div>
+        <div class="label">Nuevos México</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="valChile">0</div>
+        <div class="label">Nuevos Chile</div>
+      </div>
+      <div class="summary-card">
+        <div class="value" id="valOtros">0</div>
+        <div class="label">Nuevos Otros</div>
+      </div>
+    </div>
 
     <div class="toolbar fade-in fade-in-6 show" id="divToolbar">
       <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
@@ -535,7 +560,6 @@
 
       google.script.run.withSuccessHandler(function(result) {
         datosDistribucion = result;
-        renderizarResumen(result);
         renderizarTabla(result.agentes);
         btn.textContent = 'Refrescar datos';
         btn.disabled = false;
@@ -553,24 +577,21 @@
         ocultarLoader();
         mostrarContenido();
       }).obtenerDatosDistribucionRapido(paisSeleccionado);
+
+      // Cargar conteos de nuevos por país (Total + 4 países)
+      google.script.run.withSuccessHandler(function(conteos) {
+        renderizarResumenPaises(conteos);
+      }).obtenerConteosNuevosPorPais();
     }
 
-    function renderizarResumen(result) {
-      var grid = document.getElementById('divSummaryGrid');
-      grid.innerHTML = '';
-      var tarjetas = [
-        { label: 'Clientes disponibles', valor: result.clientesDisponibles, clase: 'primary value-green' },
-        { label: 'Agentes activos', valor: result.agentes.filter(function(a) { return a.tieneHoja; }).length, clase: 'primary value-blue' },
-        { label: 'Agentes inactivos', valor: result.agentes.filter(function(a) { return !a.tieneHoja; }).length, clase: '' },
-        { label: 'Total agentes', valor: result.agentes.length, clase: '' }
-      ];
-      tarjetas.forEach(function(t) {
-        grid.innerHTML +=
-          '<div class="summary-card ' + t.clase + '">' +
-          '  <div class="value">' + t.valor + '</div>' +
-          '  <div class="label">' + t.label + '</div>' +
-          '</div>';
-      });
+    function renderizarResumenPaises(conteos) {
+      if (!conteos) return;
+      var pp = conteos.porPais || {};
+      document.getElementById('valTotal').textContent = conteos.total || 0;
+      document.getElementById('valPeru').textContent = pp['Perú'] || 0;
+      document.getElementById('valMexico').textContent = pp['México'] || 0;
+      document.getElementById('valChile').textContent = pp['Chile'] || 0;
+      document.getElementById('valOtros').textContent = pp['Otros'] || 0;
     }
 
     function renderizarTabla(agentes) {

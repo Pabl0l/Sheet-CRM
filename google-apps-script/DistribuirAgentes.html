@@ -493,8 +493,6 @@
     </div>
 
     <div class="toolbar" id="divToolbar">
-      <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
-      <label style="font-size:12px;color:var(--text-muted);margin-right:8px;align-self:center;white-space:nowrap;">Distribuir agentes:</label>
       <select id="selPais" onchange="cambiarPais(this.value)" style="padding:6px 10px;font-size:12px;font-family:inherit;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);">
         <option value="TODOS">Todos los países</option>
         <option value="Perú">Perú</option>
@@ -504,7 +502,6 @@
       </select>
       <button class="primary" id="btnDistribuir" onclick="ejecutarDistribucion()" disabled>Distribuir</button>
       <button class="secondary" onclick="deshacerDistribucion()" style="color:#c62828">Deshacer distribución</button>
-      <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
     </div>
 
     <div class="table-wrap" id="divTableWrap">

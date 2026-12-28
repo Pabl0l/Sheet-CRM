@@ -87,7 +87,8 @@ function obtenerDatosDistribucion() {
  */
 function obtenerDatosDistribucionRapido_(pais) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  pais = pais || 'TODOS';
+  // El país es solo un parámetro de distribución, no de consulta.
+  // El conteo rápido siempre muestra todos los clientes disponibles.
 
   // Usar ConfigAgentes (rápido) como fuente de verdad — lee directamente
   // la columna G "Clientes CRM" que ya contiene los valores actualizados.
@@ -102,25 +103,13 @@ function obtenerDatosDistribucionRapido_(pais) {
   var last = shCRM.getLastRow();
   var clientesDisponibles = 0;
 
-  if (pais !== 'TODOS' && last >= 2) {
-    var ucol = shCRM.getLastColumn();
-    var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
-    for (var i = 0; i < datos.length; i++) {
-      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);
-      var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
-      var p = str_(datos[i][COL_CRM.PAIS - 1]);
-      if (tipi.toLowerCase() === 'nuevo' && !asesor && p === pais) {
-        clientesDisponibles++;
-      }
-    }
-  } else {
-    // Leer clientes disponibles desde la hoja Datos (sección RESUMEN CRM)
+  // Leer clientes disponibles desde la hoja Datos (sección RESUMEN CRM)
   // (fórmula nativa: COUNTIFS(CRM!F:F;"Nuevo";CRM!W:W;""))
+
   try {
     clientesDisponibles = leerResumenCRM_(ss, 'Clientes disponibles (Nuevo + sin asignar)');
   } catch (e) {
     // Si no se puede leer, queda en 0
-  }
   }
 
   return {
@@ -130,7 +119,7 @@ function obtenerDatosDistribucionRapido_(pais) {
 }
 
 function obtenerDatosDistribucionRapido(pais) {
-  return obtenerDatosDistribucionRapido_(pais);
+  return obtenerDatosDistribucionRapido_();
 }
 
 /**
@@ -175,26 +164,33 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
 
   // Filtrar clientes disponibles: Tipificación = "Nuevo", columna W vacía
   // y número NO esté en la lista negra PERFILADOS.
+  // Si se indica país, solo se reparten clientes de ese país.
   var clientesDisponibles = [];
+  var paisFiltro = pais ? (pais === 'TODOS' ? null : pais) : null;
   for (var i = 0; i < datosBase.length; i++) {
     var tipi = str_(datosBase[i][COL_CRM.TIPIFICACION - colStart]); // índice dentro de datosBase
     var asesor = str_(datosW[i][0]);
     var numero = normNumero(str_(datosBase[i][COL_CRM.NUMERO - colStart]));
     var p = str_(datosBase[i][COL_CRM.PAIS - colStart]);
-    if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero) && (!pais || pais === 'TODOS' || p === pais)) {
-      clientesDisponibles.push({
-        fila: 2 + i,
-        nombre: str_(datosBase[i][COL_CRM.NOMBRE - colStart]),
-        numero: str_(datosBase[i][COL_CRM.NUMERO - colStart]),
-        pais: str_(datosBase[i][COL_CRM.PAIS - colStart]),
-        tipi: tipi
-      });
+    // Normalizar país: vacío -> 'Otros', case-insensitive
+    var pNorm = p ? p.trim() : 'Otros';
+    if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero)) {
+      if (!paisFiltro || pNorm.toLowerCase() === paisFiltro.toLowerCase()) {
+        clientesDisponibles.push({
+          fila: 2 + i,
+          nombre: str_(datosBase[i][COL_CRM.NOMBRE - colStart]),
+          numero: str_(datosBase[i][COL_CRM.NUMERO - colStart]),
+          pais: pNorm,
+          tipi: tipi
+        });
+      }
     }
   }
 
   var total = clientesDisponibles.length;
   if (total === 0) {
-    return { ok: false, error: 'No hay clientes con Tipificación "Nuevo" y Asesor asignado vacío.' };
+    var msgPais = paisFiltro ? ' de país "' + paisFiltro + '"' : '';
+    return { ok: false, error: 'No hay clientes con Tipificación "Nuevo" y Asesor asignado vacío' + msgPais + '.' };
   }
 
   // Calcular cuántos clientes recibe cada agente

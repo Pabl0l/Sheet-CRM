@@ -137,6 +137,27 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -149,12 +170,18 @@
         animation: none !important;
         background: #f1f3f4 !important;
       }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="header">
+      <div class="header fade-in show">
         <h1>
           <svg class="sheet-icon" viewBox="0 0 24 24">
             <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-6h10v6z"/>
@@ -165,7 +192,7 @@
         <p>Revisa los nombres no estándar en la columna W (Asesor asignado) del CRM y elige por cuál nombre estándar reemplazar cada uno.</p>
       </div>
 
-      <div class="info-box">
+      <div class="info-box fade-in">
         <b>Cómo funciona:</b><br>
         • El sistema lee los nombres de la columna W del CRM que <b>no coinciden</b> con los nombres estándar de ConfigAgentes.<br>
         • Cada nombre no estándar aparece con un desplegable para elegir su reemplazo.<br>
@@ -173,11 +200,11 @@
         • Los cambios se escriben en masa en la columna W y se registran en la Auditoría.
       </div>
 
-      <div id="contenedor">
+      <div id="contenedor" class="fade-in">
         <p class="empty">Cargando nombres no estándar...</p>
       </div>
 
-      <div class="actions" id="botones" style="display:none;">
+      <div class="actions fade-in" id="botones" style="display:none;">
         <button class="primary" onclick="aplicarCambios()">Aplicar cambios seleccionados</button>
         <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
       </div>
@@ -210,17 +237,18 @@
 
         badge.textContent = items.length + ' nombre(s) no estándar';
         botones.style.display = 'flex';
+        if (!botones.classList.contains('show')) botones.classList.add('show');
 
         var html = '<table>' +
           '<thead><tr>' +
           '<th style="width: 40%;">Nombre actual (columna W)</th>' +
           '<th style="width: 12%;">Filas</th>' +
           '<th>Reemplazar por (estándar)</th>' +
-          '</tr></thead><tbody>';
+          '</tr></thead><tbody class="stagger-list">';
 
         for (var i = 0; i < items.length; i++) {
           var it = items[i];
-          html += '<tr>' +
+          html += '<tr style="--index: ' + i + '">' +
             '<td class="nombre-actual">' + escapeHtml(it.valor) + '</td>' +
             '<td class="cantidad">' + it.filas + '</td>' +
             '<td><select id="sel-' + i + '" data-clave="' + escapeHtml(it.clave) + '">' +

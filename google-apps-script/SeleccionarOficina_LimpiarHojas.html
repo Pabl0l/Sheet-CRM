@@ -69,6 +69,27 @@
       button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
       button.primary:hover { background: #43a047; }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -81,19 +102,25 @@
         animation: none !important;
         background: #f1f3f4 !important;
       }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
     </style>
   </head>
   <body>
     <div class="container">
-      <h2>Limpiar hojas de agentes</h2>
-      <p>¿Sobre qué oficina deseas aplicar esta acción?</p>
-      <div class="oficina-selector">
+      <h2 class="fade-in show">Limpiar hojas de agentes</h2>
+      <p class="fade-in fade-in-1">¿Sobre qué oficina deseas aplicar esta acción?</p>
+      <div class="oficina-selector fade-in fade-in-2">
         <label>Oficina:</label>
         <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
         <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
       </div>
-      <div class="actions">
+      <div class="actions fade-in fade-in-3">
         <button onclick="google.script.host.close()">Cancelar</button>
         <button class="primary" onclick="ejecutar()">Ejecutar en oficina seleccionada</button>
       </div>

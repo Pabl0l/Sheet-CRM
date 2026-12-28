@@ -171,6 +171,27 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -183,22 +204,28 @@
         animation: none !important;
         background: #f1f3f4 !important;
       }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="header">
+      <div class="header fade-in show">
         <h1>
           <svg class="sheet-icon" viewBox="0 0 24 24">
             <path d="M20 4H4c-1.1 0-1.99 .9-1.99 2L2 18c0 1.1 .9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4v-6l8-5 8 5v6z"/>
           </svg>
           Ascend CRM
         </h1>
-        <div class="version">Versión 1.0 &nbsp;|&nbsp; CRM basado en Google Sheets + Google Apps Script</div>
+        <div class="version fade-in fade-in-1">Versión 1.0 &nbsp;|&nbsp; CRM basado en Google Sheets + Google Apps Script</div>
       </div>
 
-      <div class="card">
+      <div class="card fade-in fade-in-2">
         <h2><svg class="icon" viewBox="0 0 24 24"><path d="M12 2L1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
           Créditos
         </h2>
@@ -213,11 +240,11 @@
         <p>Sistema de Gestión de Relación con Clientes (CRM) construido sobre Google Sheets y Google Apps Script. Centraliza, gestiona y distribuye bases de clientes entre agentes que trabajan desde MicroSIP (software de telefonía VoIP).</p>
       </div>
 
-      <div class="card">
+      <div class="card fade-in fade-in-3">
         <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
           Estructura de hojas
         </h2>
-        <table class="tabla">
+        <table class="tabla fade-in">
           <thead>
             <tr><th>Hoja</th><th>Visible</th><th>Propósito</th></tr>
           </thead>
@@ -233,11 +260,11 @@
         </table>
       </div>
 
-      <div class="card">
+      <div class="card fade-in fade-in-4">
         <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
           Columnas del CRM
         </h2>
-        <table class="tabla">
+        <table class="tabla fade-in">
           <thead>
             <tr><th>Col</th><th>Nombre</th><th>Descripción</th></tr>
           </thead>
@@ -256,7 +283,7 @@
         </table>
       </div>
 
-      <div class="card">
+      <div class="card fade-in fade-in-5">
         <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
           Reglas de negocio
         </h2>
@@ -270,34 +297,12 @@
         </ul>
       </div>
 
-      <div class="card">
-        <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
-          Orden de prioridad de estados
-        </h2>
-        <p>Menor número = mayor prioridad. Se usa en "Organizar lista por estado" y en la carga de Excel para decidir si se actualiza un duplicado.</p>
-        <table class="tabla">
-          <thead>
-            <tr><th>Prioridad</th><th>Estado</th><th>Significado</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>0</td><td>Perfilado</td><td>Cliente perfilado (máxima prioridad)</td></tr>
-            <tr><td>1</td><td>Followup</td><td>Cliente que requiere seguimiento</td></tr>
-            <tr><td>2</td><td>Abierto</td><td>Cliente con interés abierto</td></tr>
-            <tr><td>3</td><td>En curso</td><td>Negociación en proceso</td></tr>
-            <tr><td>4</td><td>Conectado</td><td>Se contactó al cliente</td></tr>
-            <tr><td>5</td><td>Mal momento</td><td>El cliente no pudo atender en ese momento</td></tr>
-            <tr><td>6</td><td>Not interest</td><td>El cliente no está interesado</td></tr>
-            <tr><td>7</td><td>Nuevo</td><td>Cliente nuevo sin contacto previo (mínima prioridad)</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="card">
+      <div class="card fade-in fade-in-6">
         <h2><svg class="icon" viewBox="0 0 24 24"><path d="M19 4H5c-1.1 0-2 .9-2 2v12c0 1.1 .9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 0H5V6h14v2z"/></svg>
           Web App para MicroSIP
         </h2>
         <p>La Web App expone dos endpoints que consume MicroSIP:</p>
-        <table class="tabla">
+        <table class="tabla fade-in">
           <thead>
             <tr><th>Método</th><th>Parámetros</th><th>Descripción</th></tr>
           </thead>
@@ -310,8 +315,8 @@
         <p>La URL se configura en <code>crmWebAppUrl</code> del archivo <code>microsip.ini</code> (misma carpeta que <code>microsip.exe</code>, modo portable).</p>
       </div>
 
-      <div class="resumen">
-        <h3><svg class="doc-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 16c0 1.1 .89 2 1.99 2H18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 9H9V9h4v3zm3-4h-2V7h2v4z"/></svg>
+      <div class="resumen fade-in">
+        <h3><svg class="doc-icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99 .9-1.99 2L4 16c0 1.1 .89 2 1.99 2H18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-1 9H9V9h4v3zm3-4h-2V7h2v4z"/></svg>
           Menú de Ascend CRM
         </h3>
         <ul>
@@ -328,7 +333,7 @@
         </ul>
       </div>
 
-      <div class="footer">
+      <div class="footer fade-in">
         Ascend CRM &bull; Desarrollado por Juan Pablo Olivera Mendoza &bull;
         <a href="https://github.com/Pabl0l/" target="_blank" style="color:#1a73e8; text-decoration:none;">GitHub</a> &bull;
         Google Sheets + Google Apps Script (V8 runtime)

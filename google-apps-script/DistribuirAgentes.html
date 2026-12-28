@@ -237,6 +237,27 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -249,6 +270,12 @@
         animation: none !important;
         background: #f1f3f4 !important;
       }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
     </style>
   </head>
@@ -260,7 +287,7 @@
         <div class="loader-text">Cargando agentes...</div>
       </div>
 
-      <div class="header">
+      <div class="header fade-in show">
         <h1>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -274,7 +301,7 @@
         <p>Reparte clientes sin asignar entre los agentes activos.</p>
       </div>
 
-      <div id="infoBox" class="info-box hidden">
+      <div id="infoBox" class="info-box fade-in hidden">
         <b>Cómo funciona:</b><br>
         • Solo se reparten clientes con <b>Tipificación = "Nuevo"</b> y <b>Asesor asignado vacío</b> (columna W).<br>
         • Solo participan agentes con hoja propia <b>"Nombre - Extensión"</b> (activos).<br>
@@ -304,16 +331,16 @@
         </table>
       </div>
 
-      <div class="summary-grid" id="divSummaryGrid" style="display:none;"></div>
+      <div class="summary-grid fade-in" id="divSummaryGrid" style="display:none;"></div>
 
-      <div class="toolbar">
+      <div class="toolbar fade-in">
         <button class="secondary" onclick="cargarDatos()">Refrescar datos</button>
         <button class="primary" id="btnDistribuir" onclick="ejecutarDistribucion()" disabled>Distribuir</button>
         <button class="secondary" onclick="deshacerDistribucion()" style="color:#c62828">Deshacer distribución</button>
         <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
       </div>
 
-      <div class="table-wrap" id="divTableWrap" style="display:none;">
+      <div class="table-wrap fade-in" id="divTableWrap" style="display:none;">
         <table>
           <thead>
             <tr>
@@ -324,11 +351,11 @@
               <th style="width: 140px;">A asignar ahora</th>
             </tr>
           </thead>
-          <tbody id="tbodyAgentes"></tbody>
+          <tbody class="stagger-list" id="tbodyAgentes"></tbody>
         </table>
       </div>
 
-      <div id="divEmpty" class="empty-state hidden">
+      <div id="divEmpty" class="empty-state fade-in hidden">
         <p>No hay datos para distribuir.<br>
         Asegúrate de que existan clientes con <b>Tipificación = "Nuevo"</b> y <b>Asesor asignado vacío</b>.</p>
       </div>
@@ -352,8 +379,10 @@
         var box = document.getElementById('infoBox');
         if (box.classList.contains('hidden')) {
           box.classList.remove('hidden');
+          if (!box.classList.contains('show')) box.classList.add('show');
         } else {
           box.classList.add('hidden');
+          box.classList.remove('show');
         }
       }
 
@@ -363,10 +392,14 @@
       }
 
       function mostrarContenido() {
-        document.getElementById('divSummaryGrid').style.display = 'grid';
-        document.getElementById('divTableWrap').style.display = '';
+        var sg = document.getElementById('divSummaryGrid');
+        var tw = document.getElementById('divTableWrap');
+        sg.style.display = 'grid';
+        tw.style.display = '';
         document.getElementById('skeletonCards').style.display = 'none';
         document.getElementById('skeletonTable').style.display = 'none';
+        if (!sg.classList.contains('show')) sg.classList.add('show');
+        if (!tw.classList.contains('show')) tw.classList.add('show');
       }
 
       function cargarDatos() {
@@ -424,21 +457,24 @@
         if (!agentes || agentes.length === 0) {
           tblWrap.style.display = 'none';
           divEmpty.classList.remove('hidden');
+          if (!divEmpty.classList.contains('show')) divEmpty.classList.add('show');
           return;
         }
 
         tblWrap.style.display = '';
         divEmpty.classList.add('hidden');
+        if (!tblWrap.classList.contains('show')) tblWrap.classList.add('show');
 
-        agentes.forEach(function(a) {
+        agentes.forEach(function(a, i) {
           var tr = document.createElement('tr');
+          tr.style.setProperty('--index', i);
           var badgeActivo = a.tieneHoja
             ? '<span class="badge badge-activo">Activo</span>'
             : '<span class="badge badge-inactivo">Inactivo</span>';
 
           var cantidadInput = a.tieneHoja
-            ? '<input type="number" id="inpCant_' + a.nombre.replace(/[^a-zA-Z0-9]/g, '_') + '" value="0" min="0" onchange="actualizarConfig(\'' + escapeJs(a.nombreExt) + '\', this.value)">'
-            : '<span style="color:#9aa0a6">-</span>';
+            ? '<input type="number" id="inpCant_' + a.nombre.replace(/[^a-zA-Z0-9]/g, '_') + '" value="0" min="0" onchange="actualizarConfig(\'' + escapeJs(a.nombreExt) + '\', this.value)">' :
+            '<span style="color:#9aa0a6">-</span>';
 
           tr.innerHTML =
             '<td>' + escapeHtml(a.nombre) + '</td>' +

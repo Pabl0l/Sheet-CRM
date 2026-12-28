@@ -168,7 +168,7 @@
     .badge-activo { background: #dcfce7; color: #15803d; }
     .badge-inactivo { background: #fee2e2; color: #dc2626; }
 
-    /* Oficina selector para modo agente específico */
+    /* Oficina tag para modo agente específico */
     .oficina-tag {
       display: inline-flex;
       align-items: center;
@@ -243,6 +243,37 @@
     }
     .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
+    /* Stagger para listas (tarjetas de agente, filas) */
+    .stagger-list > * {
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+      animation-delay: calc(var(--index, 0) * 40ms);
+    }
+    @keyframes stagger-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -250,17 +281,18 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
-      .skeleton-value,
-      .skeleton-cell {
+      .fade-in,
+      .fade-in.show {
         animation: none !important;
-        background: #f1f3f4 !important;
+        opacity: 1 !important;
+        transform: none !important;
       }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <div class="header">
+    <div class="header fade-in show">
       <h1>Limpiar Conectados</h1>
       <p>Elimina filas con Tipificación "Conectado" de las hojas de agentes y actualiza el CRM.</p>
     </div>
@@ -268,7 +300,7 @@
     <div id="divMensaje"></div>
 
     <!-- Paso 1: Modo de selección -->
-    <div id="pasoModo" class="mode-selector">
+    <div id="pasoModo" class="mode-selector fade-in">
       <h2>Seleccionar alcance</h2>
       <div class="mode-options">
         <div class="mode-option active" onclick="seleccionarModo('todos')">
@@ -283,7 +315,7 @@
     </div>
 
     <!-- Paso 2: Filtros de oficina (modo todos) -->
-    <div id="filtrosOficina" class="filters-bar">
+    <div id="filtrosOficina" class="filters-bar fade-in">
       <div class="filter-group">
         <label class="filter-label">Oficina</label>
         <select class="filter-select" id="filtroOficina">
@@ -299,27 +331,27 @@
     </div>
 
     <!-- Paso 3: Lista de agentes -->
-    <div id="seccionAgentes" class="agents-section">
+    <div id="seccionAgentes" class="agents-section fade-in">
       <h2>
         Agentes disponibles
         <span class="agents-count" id="contAgentes">0 agentes</span>
       </h2>
-      <div class="agent-list" id="listaAgentes"></div>
-      <div id="divEmptyAgentes" class="empty-state hidden">
+      <div class="agent-list stagger-list" id="listaAgentes"></div>
+      <div id="divEmptyAgentes" class="empty-state hidden fade-in">
         <h3>No hay agentes disponibles</h3>
         <p>No se encontraron agentes que coincidan con los filtros seleccionados.</p>
       </div>
     </div>
 
     <!-- Resumen de selección -->
-    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;">
+    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;" class="fade-in">
       <div style="background: var(--primary-bg); border: 1px solid #86efac; border-radius: var(--radius); padding: 12px 16px;">
         <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #15803d; margin-bottom: 4px;">Selección actual</div>
         <div style="font-size: 13px; color: var(--text);" id="textoSeleccion"></div>
       </div>
     </div>
 
-    <div class="actions">
+    <div class="actions fade-in">
       <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
       <button class="primary" id="btnEjecutar" onclick="ejecutar()">Limpiar conectados</button>
     </div>
@@ -366,6 +398,7 @@
       // Mostrar/ocultar filtros de oficina según modo
       if (app.modo === 'todos') {
         filtros.style.display = 'flex';
+        if (!filtros.classList.contains('show')) filtros.classList.add('show');
       } else {
         filtros.style.display = 'none';
       }
@@ -389,16 +422,19 @@
       if (filtrados.length === 0) {
         seccion.style.display = 'none';
         empty.classList.remove('hidden');
+        if (!empty.classList.contains('show')) empty.classList.add('show');
         document.getElementById('btnEjecutar').disabled = true;
         return;
       }
 
       seccion.style.display = '';
       empty.classList.add('hidden');
+      if (!seccion.classList.contains('show')) seccion.classList.add('show');
 
-      filtrados.forEach(function(a) {
+      filtrados.forEach(function(a, i) {
         var card = document.createElement('div');
         card.className = 'agent-card' + (a.activo ? '' : ' disabled');
+        card.style.setProperty('--index', i);
         if (app.modo === 'agente' && app.agenteSeleccionado === a.extension) card.classList.add('selected');
 
         var badge = a.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
@@ -480,6 +516,7 @@
       }
 
       resumen.style.display = 'block';
+      if (!resumen.classList.contains('show')) resumen.classList.add('show');
       texto.innerHTML =
         '<strong>' + escapeHtml(agente.nombre) + '</strong> (Ext. ' + escapeHtml(agente.extension) + ')' +
         ' — Oficina: ' + escapeHtml(agente.oficina) +

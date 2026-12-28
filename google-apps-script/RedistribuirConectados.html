@@ -266,6 +266,27 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Fade-in animaciones */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -278,12 +299,18 @@
         animation: none !important;
         background: #f1f3f4 !important;
       }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
     }
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="header">
+      <div class="header fade-in show">
         <h1>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
@@ -296,8 +323,8 @@
       <div id="divMensaje"></div>
 
       <!-- Contenido inicial (antes de ejecutar) -->
-      <div id="contenidoInicial">
-        <div class="oficina-selector">
+      <div id="contenidoInicial" class="fade-in">
+        <div class="oficina-selector fade-in">
           <label>Oficina:</label>
           <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
           <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
@@ -346,11 +373,11 @@
         </div>
 
         <!-- Contenido real (oculto hasta que carga) -->
-        <div id="divContenidoReal" class="oculto">
+        <div id="divContenidoReal" class="oculto fade-in">
           <div id="divResumenAgentes" style="margin-top: 16px;"></div>
 
           <div id="divTablaAgentes">
-            <div class="table-wrap">
+            <div class="table-wrap fade-in">
               <table>
                 <thead>
                   <tr>
@@ -360,7 +387,7 @@
                     <th style="width: 160px;">Acción</th>
                   </tr>
                 </thead>
-                <tbody id="tbodyAgentes"></tbody>
+                <tbody class="stagger-list" id="tbodyAgentes"></tbody>
               </table>
             </div>
             <p style="font-size: 12px; color: #5f6368; margin-top: 8px;">
@@ -373,17 +400,17 @@
           </div>
         </div>
 
-        <div class="actions">
+        <div class="actions fade-in">
           <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
           <button class="primary" id="btnEjecutar" onclick="ejecutar()">Revolver conectados</button>
         </div>
       </div>
 
       <!-- Contenido de resultado (se muestra después de ejecutar) -->
-      <div id="contenidoResultado" class="oculto">
+      <div id="contenidoResultado" class="oculto fade-in">
         <div id="divResultadoMensaje" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;"></div>
 
-        <div class="actions">
+        <div class="actions fade-in">
           <button class="primary" onclick="google.script.host.close()">Cerrar</button>
         </div>
       </div>
@@ -416,7 +443,9 @@
           // Ocultar loader y skeleton, mostrar contenido real
           document.getElementById('loaderCargando').classList.add('oculto');
           document.getElementById('skeletonContenido').classList.add('oculto');
-          document.getElementById('divContenidoReal').classList.remove('oculto');
+          var real = document.getElementById('divContenidoReal');
+          real.classList.remove('oculto');
+          if (!real.classList.contains('show')) real.classList.add('show');
         }).withFailureHandler(function(err) {
           console.error('Error cargando agentes: ' + err);
           document.getElementById('loaderCargando').classList.add('oculto');
@@ -437,6 +466,7 @@
           resumen.innerHTML = '';
           tabla.classList.add('oculto');
           empty.classList.remove('oculto');
+          if (!empty.classList.contains('show')) empty.classList.add('show');
           return;
         }
 
@@ -458,8 +488,9 @@
           '  <div class="label">cliente(s) con "Conectado" en hoja</div>' +
           '</div>';
 
-        agentes.forEach(function(a) {
+        agentes.forEach(function(a, i) {
           var tr = document.createElement('tr');
+          tr.style.setProperty('--index', i);
           tr.innerHTML =
             '<td>' + escapeHtml(a.nombre) + '</td>' +
             '<td>' + escapeHtml(a.extension) + '</td>' +
@@ -488,12 +519,14 @@
             msgDiv.style.fontWeight = '600';
             inicial.classList.add('oculto');
             resultado.classList.remove('oculto');
+            if (!resultado.classList.contains('show')) resultado.classList.add('show');
           } else {
             msgDiv.textContent = 'Error: ' + result.error;
             msgDiv.style.color = '#c62828';
             msgDiv.style.fontWeight = '600';
             inicial.classList.add('oculto');
             resultado.classList.remove('oculto');
+            if (!resultado.classList.contains('show')) resultado.classList.add('show');
           }
         }).withFailureHandler(function(err) {
           btn.textContent = 'Revolver conectados';
@@ -508,6 +541,7 @@
           msgDiv.style.fontWeight = '600';
           inicial.classList.add('oculto');
           resultado.classList.remove('oculto');
+          if (!resultado.classList.contains('show')) resultado.classList.add('show');
         }).ejecutarRevolverConectadosServidor(oficinaSeleccionada);
       }
 

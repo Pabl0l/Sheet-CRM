@@ -22,6 +22,17 @@
       --danger: #dc2626;
       --radius: 6px;
       --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+
+      /* Motion design tokens */
+      --duration-fast: 100ms;
+      --duration-normal: 200ms;
+      --duration-slow: 300ms;
+      --duration-slower: 500ms;
+
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     body {
@@ -46,13 +57,14 @@
     }
     .header p { font-size: 12px; color: var(--text-muted); margin-bottom: 0; }
 
-    /* ===== Animaciones de aparición escalonada ===== */
+    /* ===== Animaciones de aparición escalonada (KPIs y elementos iniciales) ===== */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .fade-in {
-      animation: fadeInUp 0.6s ease-out forwards;
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      opacity: 1;
     }
     .fade-in-1 { animation-delay: 0.1s; }
     .fade-in-2 { animation-delay: 0.2s; }
@@ -66,7 +78,7 @@
       display: none;
       opacity: 0;
       transform: translateY(20px);
-      transition: opacity 0.4s ease, transform 0.4s ease;
+      transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
     }
     .tab-panel.active {
       display: block;
@@ -78,7 +90,7 @@
       transform: translateY(0);
     }
 
-    /* ===== Skeleton placeholders ===== */
+    /* ===== Skeleton placeholders (skill motion-design) ===== */
     .skeleton-grid { display: grid; gap: 12px; }
     .skeleton-kpis { grid-template-columns: repeat(4, 1fr); }
     .skeleton-paises { grid-template-columns: repeat(3, 1fr); }
@@ -90,16 +102,15 @@
     }
     .skeleton-value {
       height: 32px;
-      background: linear-gradient(90deg, #f1f3f4 25%, #e5e7eb 50%, #f1f3f4 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 6px;
+      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
+      animation: shimmer var(--duration-slower) linear infinite;
+      border-radius: var(--radius);
       margin-bottom: 8px;
     }
     .skeleton-label {
       height: 12px;
       background: #f1f3f4;
-      border-radius: 4px;
+      border-radius: var(--radius);
       width: 60%;
       margin: 0 auto;
     }
@@ -110,17 +121,26 @@
     }
     .skeleton-cell {
       height: 16px;
-      background: linear-gradient(90deg, #f1f3f4 25%, #e5e7eb 50%, #f1f3f4 75%);
-      background-size: 200% 100%;
-      animation: shimmer 1.5s infinite;
-      border-radius: 4px;
+      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
+      animation: shimmer var(--duration-slower) linear infinite;
+      border-radius: var(--radius);
     }
     .skeleton-cell.w200 { width: 200px; }
     .skeleton-cell.w100 { width: 100px; }
     .skeleton-cell.w80 { width: 80px; }
     @keyframes shimmer {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+
+    /* ===== Stagger animation para filas de tabla ===== */
+    .stagger-list > * {
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+      animation-delay: calc(var(--index, 0) * 40ms);
+    }
+    @keyframes stagger-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* ===== KPI cards ===== */
@@ -133,7 +153,17 @@
 
     /* ===== Tabs ===== */
     .tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
-    .tab { padding: 10px 16px; font-size: 12px; font-weight: 600; color: var(--text-muted); background: transparent; border: none; border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.15s; }
+    .tab {
+      padding: 10px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+    }
     .tab:hover { color: var(--text); background: #f9fafb; }
     .tab.active { color: var(--primary); border-bottom-color: var(--primary); }
 
@@ -175,7 +205,7 @@
     /* ===== Pagination ===== */
     .pagination { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-top: 1px solid var(--border); background: #f9fafb; font-size: 11px; color: var(--text-muted); }
     .pagination-btns { display: flex; gap: 6px; }
-    .pagination-btn { padding: 6px 10px; font-size: 11px; border: 1px solid var(--border); background: #fff; border-radius: var(--radius); cursor: pointer; }
+    .pagination-btn { padding: 6px 10px; font-size: 11px; border: 1px solid var(--border); background: #fff; border-radius: var(--radius); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-out); }
     .pagination-btn:hover { background: #f1f5f9; }
     .pagination-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -204,16 +234,35 @@
       background: #ffffff;
       color: var(--text);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
     }
-    button:hover { background: #f9fafb; border-color: var(--primary); color: var(--primary); }
-    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    button.primary:hover { background: var(--primary-hover); }
-    button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: var(--border); cursor: not-allowed; }
+    button:hover { background: #f9fafb; border-color: var(--primary); color: var(--primary); box-shadow: 0 4px 12px rgb(22 101 52 / 0.15); }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05); }
+    button.primary:hover { background: var(--primary-hover); box-shadow: 0 4px 12px rgb(21 101 61 / 0.25); }
+    button.primary:active { transform: scale(0.97); }
+    button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: var(--border); cursor: not-allowed; box-shadow: none; }
     button.secondary { background: #ffffff; color: var(--text); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 
     .hidden { display: none !important; }
+
+    /* ===== Reduced motion ===== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .skeleton-value,
+      .skeleton-cell {
+        animation: none !important;
+        background: #f1f3f4 !important;
+      }
+    }
 
     @media (max-width: 900px) {
       .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
@@ -307,7 +356,7 @@
               <th data-col="perfilado" class="cell-num" onclick="ordenarAgentes('perfilado')">Perfilado</th>
             </tr>
           </thead>
-          <tbody id="tbodyAgentes"></tbody>
+          <tbody id="tbodyAgentes" class="stagger-list"></tbody>
         </table>
         <div class="pagination" id="divPaginationAgentes" style="display:none;">
           <div id="spanPaginationInfoAgentes"></div>
@@ -356,7 +405,7 @@
               <th data-col="chile" class="cell-num" onclick="ordenarPaisesTabla('chile')">Chile</th>
             </tr>
           </thead>
-          <tbody id="tbodyPaises"></tbody>
+          <tbody id="tbodyPaises" class="stagger-list"></tbody>
         </table>
       </div>
     </div>
@@ -562,8 +611,10 @@
       pag.style.display = '';
       empty.classList.add('hidden');
 
-      pagina.forEach(function(a) {
+      pagina.forEach(function(a, i) {
         var tr = document.createElement('tr');
+        tr.style.setProperty('--index', i);
+        tr.classList.add('stagger-row');
         var badge = a.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
         tr.innerHTML =
           '<td><span class="cell-main">' + escapeHtml(a.nombre || '') + '</span></td>' +
@@ -630,8 +681,10 @@
       }
       document.getElementById('tablaPaises').style.display = '';
 
-      lista.forEach(function(a) {
+      lista.forEach(function(a, i) {
         var tr = document.createElement('tr');
+        tr.style.setProperty('--index', i);
+        tr.classList.add('stagger-row');
         tr.innerHTML =
           '<td><span class="cell-main">' + escapeHtml(a.nombre || '') + '</span></td>' +
           '<td>' + escapeHtml(a.extension || '—') + '</td>' +

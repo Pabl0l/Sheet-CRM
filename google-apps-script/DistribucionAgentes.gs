@@ -124,14 +124,11 @@ function obtenerDatosDistribucionRapido(pais) {
 
 /**
  * Obtiene conteos de clientes "Nuevo" sin asignar (columna W vacía) por país.
- * Lee columnas E (País), F (Tipificación), W (Asesor) en UNA sola llamada
- * al servidor para ser rápido en hojas grandes.
+ * Lee desde la hoja "Datos" (fórmulas nativas COUNTIFS) para respuesta instantánea.
  * @returns {Object} { total: number, porPais: { Perú: n, México: n, Chile: n } }
  */
 function obtenerConteosNuevosPorPais_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var shCRM = getHojaCRM_(ss);
-  var last = shCRM.getLastRow();
 
   var resultado = {
     total: 0,
@@ -142,42 +139,20 @@ function obtenerConteosNuevosPorPais_() {
     }
   };
 
-  if (last < 2) {
-    return resultado;
-  }
+  // Asegurar que las fórmulas de país existen en la hoja Datos
+  try {
+    var shDatos = getHojaDatos_(ss);
+    asegurarFórmulasPaísesDatos_(shDatos);
+  } catch (e) {}
 
-  // Leer columnas E, F, W en UNA sola llamada al servidor
-  var colStart = COL_CRM.PAIS;      // 5 (E)
-  var colEnd   = COL_CRM.TIPIFICACION; // 6 (F)
-  var colW     = COL_CRM.ASESOR_ASIGNADO; // 23 (W)
-
-  // Leer rango E:F (país, tipi) en una llamada
-  var datosEF = shCRM.getRange(2, colStart, last - 1, colEnd - colStart + 1).getValues();
-  // Leer columna W en una segunda llamada (solo 1 columna)
-  var datosW  = shCRM.getRange(2, colW, last - 1, 1).getValues();
-
-  // Mapa de países normalizados (case-insensitive, sin espacios extra)
-  var paisesValidos = {
-    'perú': 'Perú',
-    'peru': 'Perú',
-    'méxico': 'México',
-    'mexico': 'México',
-    'chile': 'Chile'
-  };
-
-  for (var i = 0; i < datosEF.length; i++) {
-    var tipi = str_(datosEF[i][colEnd - colStart]).toLowerCase(); // índice F dentro de datosEF
-    var asesor = str_(datosW[i][0]);
-    var pais = str_(datosEF[i][0]); // índice E dentro de datosEF
-
-    if (tipi === 'nuevo' && !asesor) {
-      resultado.total++;
-      var paisNorm = pais ? pais.trim().toLowerCase() : '';
-      var paisKey = paisesValidos[paisNorm];
-      if (paisKey) {
-        resultado.porPais[paisKey]++;
-      }
-    }
+  // Leer desde hoja Datos (fórmulas nativas, respuesta instantánea)
+  try {
+    resultado.total = leerResumenCRM_(ss, 'Clientes disponibles (Nuevo + sin asignar)');
+    resultado.porPais['Perú'] = leerResumenCRM_(ss, 'Nuevos Perú');
+    resultado.porPais['México'] = leerResumenCRM_(ss, 'Nuevos México');
+    resultado.porPais['Chile'] = leerResumenCRM_(ss, 'Nuevos Chile');
+  } catch (e) {
+    // Si falla, queda en 0
   }
 
   return resultado;

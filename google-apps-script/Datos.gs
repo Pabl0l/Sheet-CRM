@@ -49,6 +49,9 @@ function configurarResumenCRM_(sh) {
     // [etiqueta, fórmula]
     ['Total clientes CRM', '=' + fCounta + '(CRM!D:D)'],
     ['Clientes disponibles (Nuevo + sin asignar)', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + ')'],
+    ['Nuevos Perú', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"Perú"' + ')'],
+    ['Nuevos México', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"México"' + ')'],
+    ['Nuevos Chile', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"Chile"' + ')'],
     ['Total Conectado', '=' + fCountif + '(CRM!F:F' + sep + '"Conectado"' + ')'],
     ['Total En curso', '=' + fCountif + '(CRM!F:F' + sep + '"En curso"' + ')'],
     ['Total Followup/Perfilado', '=' + fCountif + '(CRM!F:F' + sep + '"Perfilado"' + ')'],
@@ -93,6 +96,42 @@ function leerResumenCRM_(ss, etiqueta) {
     }
   }
   return 0;
+}
+
+/**
+ * Agrega fórmulas de conteo por país a la hoja Datos si aún no existen.
+ * Se llama para asegurar que las fórmulas COUNTIFS por país estén disponibles
+ * en hojas Datos creadas antes de esta actualización.
+ */
+function asegurarFórmulasPaísesDatos_(sh) {
+  var fCountifs = getFuncName_('COUNTIFS');
+  var sep = getFormulaSep_();
+
+  var last = sh.getLastRow();
+  var etiquetasExistentes = {};
+  if (last >= 2) {
+    var datos = sh.getRange(2, 1, last - 1, 1).getValues();
+    for (var i = 0; i < datos.length; i++) {
+      etiquetasExistentes[str_(datos[i][0])] = true;
+    }
+  }
+
+  var filasParaAgregar = [];
+  if (!etiquetasExistentes['Nuevos Perú']) {
+    filasParaAgregar.push(['Nuevos Perú', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"Perú"' + ')']);
+  }
+  if (!etiquetasExistentes['Nuevos México']) {
+    filasParaAgregar.push(['Nuevos México', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"México"' + ')']);
+  }
+  if (!etiquetasExistentes['Nuevos Chile']) {
+    filasParaAgregar.push(['Nuevos Chile', '=' + fCountifs + '(CRM!F:F' + sep + '"Nuevo"' + sep + 'CRM!W:W' + sep + '""' + sep + 'CRM!E:E' + sep + '"Chile"' + ')']);
+  }
+
+  if (filasParaAgregar.length > 0) {
+    var filaInicio = last + 1;
+    sh.getRange(filaInicio, 1, filasParaAgregar.length, 2).setValues(filasParaAgregar);
+    SpreadsheetApp.flush();
+  }
 }
 
 /**

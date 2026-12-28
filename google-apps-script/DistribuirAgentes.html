@@ -622,13 +622,10 @@
     function renderizarResumenPaises(conteos) {
       if (!conteos) return;
       var pp = conteos.porPais || {};
-      // Pequeño retraso para que el usuario vea el skeleton sweep antes de mostrar los datos
-      setTimeout(function() {
-        document.getElementById('valTotal').innerHTML = conteos.total || 0;
-        document.getElementById('valPeru').innerHTML = pp['Perú'] || 0;
-        document.getElementById('valMexico').innerHTML = pp['México'] || 0;
-        document.getElementById('valChile').innerHTML = pp['Chile'] || 0;
-      }, 800);
+      document.getElementById('valTotal').innerHTML = conteos.total || 0;
+      document.getElementById('valPeru').innerHTML = pp['Perú'] || 0;
+      document.getElementById('valMexico').innerHTML = pp['México'] || 0;
+      document.getElementById('valChile').innerHTML = pp['Chile'] || 0;
     }
 
     function renderizarTabla(agentes) {

@@ -634,8 +634,9 @@
         btn.textContent = 'Distribuir';
         btn.disabled = false;
         if (result.ok) {
-          mostrarMensaje('Distribución completada: ' + result.mensaje, 'exito');
-          setTimeout(function() { cargarDatos(); }, 1000);
+          // Cerrar el diálogo y mostrar alert con resumen por agente
+          google.script.host.close();
+          alert(result.mensaje);
         } else {
           mostrarMensaje('Error: ' + result.error, 'error');
         }

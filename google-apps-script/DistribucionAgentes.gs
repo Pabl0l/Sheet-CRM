@@ -237,7 +237,7 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
     var BATCH_SIZE = 2000;
     var filasAsignaciones = [];
     var totalAsignados = 0;
-    var nuevosValoresF, nuevosValoresW; // columnas F y W para reescritura parcial del CRM
+    var resumenPorAgente = []; // { nombre, cantidad }
 
     for (var a = 0; a < asignaciones.length; a++) {
       var ag = asignaciones[a].agente;
@@ -245,6 +245,7 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
       var shAgente = asegurarHojaAgente_(ss, ag.nombre, ag.extension);
 
       var filasAgente = [];
+      var cantidadAgente = 0;
       for (var c = 0; c < asignaciones[a].clientes.length; c++) {
         var cl = asignaciones[a].clientes[c];
         // Leer correo del CRM (columna C) desde datosBase (solo columnas B-F leídas)
@@ -259,27 +260,19 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
           '' // U Comentarios
         ]);
 
-        // Preparar arrays de columnas F y W para escritura final (solo esas 2 columnas se reescriben en CRM)
-        if (!nuevosValoresF) {
-          nuevosValoresF = [];
-          for (var ii = 0; ii < datosBase.length; ii++) {
-            nuevosValoresF.push([str_(datosBase[ii][COL_CRM.TIPIFICACION - colStart])]);
-          }
-          nuevosValoresW = [];
-          for (var ii = 0; ii < datosW.length; ii++) {
-            nuevosValoresW.push([str_(datosW[ii][0])]);
-          }
-        }
-        // columna F -> Nuevo, columna W -> nombre del agente (Title Case, sin extensión)
-        nuevosValoresF[filaIdx][0] = 'Nuevo';
-        nuevosValoresW[filaIdx][0] = toTitleCase(ag.nombre);
+        // Actualizar columna F y W del CRM solo en la fila asignada (setValue individual, no reescribir toda la columna)
+        shCRM.getRange(cl.fila, COL_CRM.TIPIFICACION).setValue('Nuevo');
+        shCRM.getRange(cl.fila, COL_CRM.ASESOR_ASIGNADO).setValue(toTitleCase(ag.nombre));
 
         filasAsignaciones.push([
           cl.numero, ag.nombre, oficina, '', // fecha se llena abajo
           cl.tipi, 'Distribución inicial', ''
         ]);
         totalAsignados++;
+        cantidadAgente++;
       }
+
+      resumenPorAgente.push({ nombre: ag.nombre, extension: ag.extension, cantidad: cantidadAgente });
 
       if (filasAgente.length > 0) {
         var lastAg = shAgente.getLastRow();
@@ -290,10 +283,6 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
         SpreadsheetApp.flush();
       }
     }
-
-    // Escribir solo columnas F y W del CRM (las únicas que cambian en esta operación)
-    shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).setValues(nuevosValoresF);
-    shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).setValues(nuevosValoresW);
 
     // Historial de asignaciones
     if (filasAsignaciones.length > 0) {
@@ -319,9 +308,23 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
     registrarAuditoria_(ss, 'DISTRIBUCION', loteId, 'asistente', '',
       'Distribuidos ' + totalAsignados + ' clientes entre ' + agentesActivos.length + ' agente(s) de oficina ' + oficinaTexto + '.');
 
+    // Construir mensaje de resumen por agente
+    var partesResumen = [];
+    for (var r = 0; r < resumenPorAgente.length; r++) {
+      var ra = resumenPorAgente[r];
+      if (ra.cantidad > 0) {
+        partesResumen.push('• ' + ra.cantidad + ' cliente(s) al agente ' + ra.nombre);
+      }
+    }
+    var mensajeResumen = partesResumen.length > 0
+      ? 'Distribución completada:\n' + partesResumen.join('\n')
+      : 'No se asignaron clientes.';
+
     return {
       ok: true,
-      mensaje: totalAsignados + ' cliente(s) asignado(s) entre ' + agentesActivos.length + ' agente(s) de oficina ' + oficinaSeleccionada + '.'
+      mensaje: mensajeResumen,
+      totalAsignados: totalAsignados,
+      resumenPorAgente: resumenPorAgente
     };
   } catch (err) {
     var msg = registrarErrorDetallado_(ss, 'ejecutarDistribucionServidor', err, {

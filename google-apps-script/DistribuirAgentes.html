@@ -588,15 +588,9 @@
     }
 
     function cargarDatos() {
-      var btn = document.querySelector('button[onclick="cargarDatos()"]');
-      btn.textContent = 'Cargando...';
-      btn.disabled = true;
-
       google.script.run.withSuccessHandler(function(result) {
         datosDistribucion = result;
         renderizarTabla(result.agentes);
-        btn.textContent = 'Refrescar datos';
-        btn.disabled = false;
         mostrarContenido();
 
         var btnDistribuir = document.getElementById('btnDistribuir');
@@ -605,9 +599,6 @@
         btnDistribuir.disabled = !(hayAgentes && hayClientes);
       }).withFailureHandler(function(err) {
         mostrarMensaje('Error al cargar datos: ' + String(err), 'error');
-        btn.textContent = 'Refrescar datos';
-        btn.disabled = false;
-        mostrarContenido();
       }).obtenerDatosDistribucionRapido(paisSeleccionado);
 
       // Cargar conteos de nuevos por país (Total + 4 países)

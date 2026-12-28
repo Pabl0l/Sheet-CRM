@@ -482,19 +482,19 @@
     <!-- Real content (opacity 0 hasta que cargan los datos) -->
     <div class="summary-grid" id="divSummaryGrid">
       <div class="summary-card primary">
-        <div class="value" id="valTotal">0</div>
+        <div class="value" id="valTotal"><div class="skeleton-value"></div></div>
         <div class="label">Nuevos en total CRM</div>
       </div>
       <div class="summary-card">
-        <div class="value" id="valPeru">0</div>
+        <div class="value" id="valPeru"><div class="skeleton-value"></div></div>
         <div class="label">Nuevos Perú</div>
       </div>
       <div class="summary-card">
-        <div class="value" id="valMexico">0</div>
+        <div class="value" id="valMexico"><div class="skeleton-value"></div></div>
         <div class="label">Nuevos México</div>
       </div>
       <div class="summary-card">
-        <div class="value" id="valChile">0</div>
+        <div class="value" id="valChile"><div class="skeleton-value"></div></div>
         <div class="label">Nuevos Chile</div>
       </div>
     </div>
@@ -646,10 +646,10 @@
     function renderizarResumenPaises(conteos) {
       if (!conteos) return;
       var pp = conteos.porPais || {};
-      document.getElementById('valTotal').textContent = conteos.total || 0;
-      document.getElementById('valPeru').textContent = pp['Perú'] || 0;
-      document.getElementById('valMexico').textContent = pp['México'] || 0;
-      document.getElementById('valChile').textContent = pp['Chile'] || 0;
+      document.getElementById('valTotal').innerHTML = conteos.total || 0;
+      document.getElementById('valPeru').innerHTML = pp['Perú'] || 0;
+      document.getElementById('valMexico').innerHTML = pp['México'] || 0;
+      document.getElementById('valChile').innerHTML = pp['Chile'] || 0;
     }
 
     function renderizarTabla(agentes) {

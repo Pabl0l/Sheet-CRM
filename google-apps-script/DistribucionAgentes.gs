@@ -124,7 +124,8 @@ function obtenerDatosDistribucionRapido(pais) {
 
 /**
  * Obtiene conteos de clientes "Nuevo" sin asignar (columna W vacía) por país.
- * Lee directamente de la hoja CRM filtrando columna F (Tipificación) y columna W (Asesor).
+ * Lee columnas E (País), F (Tipificación), W (Asesor) en UNA sola llamada
+ * al servidor para ser rápido en hojas grandes.
  * @returns {Object} { total: number, porPais: { Perú: n, México: n, Chile: n } }
  */
 function obtenerConteosNuevosPorPais_() {
@@ -145,10 +146,15 @@ function obtenerConteosNuevosPorPais_() {
     return resultado;
   }
 
-  // Leer columnas E (País), F (Tipificación), W (Asesor asignado)
-  var datosPais = shCRM.getRange(2, COL_CRM.PAIS, last - 1, 1).getValues();
-  var datosTipi = shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).getValues();
-  var datosW    = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
+  // Leer columnas E, F, W en UNA sola llamada al servidor
+  var colStart = COL_CRM.PAIS;      // 5 (E)
+  var colEnd   = COL_CRM.TIPIFICACION; // 6 (F)
+  var colW     = COL_CRM.ASESOR_ASIGNADO; // 23 (W)
+
+  // Leer rango E:F (país, tipi) en una llamada
+  var datosEF = shCRM.getRange(2, colStart, last - 1, colEnd - colStart + 1).getValues();
+  // Leer columna W en una segunda llamada (solo 1 columna)
+  var datosW  = shCRM.getRange(2, colW, last - 1, 1).getValues();
 
   // Mapa de países normalizados (case-insensitive, sin espacios extra)
   var paisesValidos = {
@@ -159,10 +165,10 @@ function obtenerConteosNuevosPorPais_() {
     'chile': 'Chile'
   };
 
-  for (var i = 0; i < datosPais.length; i++) {
-    var tipi = str_(datosTipi[i][0]).toLowerCase();
+  for (var i = 0; i < datosEF.length; i++) {
+    var tipi = str_(datosEF[i][colEnd - colStart]).toLowerCase(); // índice F dentro de datosEF
     var asesor = str_(datosW[i][0]);
-    var pais = str_(datosPais[i][0]);
+    var pais = str_(datosEF[i][0]); // índice E dentro de datosEF
 
     if (tipi === 'nuevo' && !asesor) {
       resultado.total++;

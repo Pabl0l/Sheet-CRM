@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Limpiar Mal momento y Not interest — Ascend CRM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --duration-fast: 100ms;
+      --duration-normal: 200ms;
+      --duration-slow: 300ms;
+      --duration-slower: 500ms;
+
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --primary: #dc2626;
+      --primary-hover: #b91c1c;
+      --primary-bg: #fef2f2;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --radius: 6px;
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      font-size: 13px;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
+
+    .header {
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.1s;
+    }
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header p { font-size: 12px; color: var(--text-muted); margin-bottom: 0; }
+
+    /* Modo de selección */
+    .mode-selector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.2s;
+    }
+    .mode-selector h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .mode-options {
+      display: flex;
+      gap: 12px;
+    }
+    .mode-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 10px 16px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      transition: all 0.15s ease;
+    }
+    .mode-option:hover { border-color: var(--primary); background: var(--primary-bg); }
+    .mode-option.active { border-color: var(--primary); background: var(--primary-bg); color: var(--primary); }
+    .mode-option input { margin: 0; width: 18px; height: 18px; accent-color: var(--primary); }
+    .mode-option label { font-size: 13px; font-weight: 600; color: var(--text); margin: 0; cursor: pointer; }
+    .mode-option label span { font-weight: 400; color: var(--text-muted); }
+
+    /* Filtros de oficina (solo para modo todos) */
+    .filters-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.3s;
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 6px; }
+    .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+    .filter-select { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; min-width: 150px; }
+    .filter-select:focus { border-color: var(--primary); }
+    .filter-input { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; flex: 1; min-width: 200px; }
+    .filter-input:focus { border-color: var(--primary); }
+
+    /* Lista de agentes - Tabla */
+    .agents-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.4s;
+    }
+    .agents-section h2 {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .agents-count { font-size: 11px; font-weight: 500; color: var(--text-muted); text-transform: none; }
+
+    table.agents-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.agents-table th {
+      background: #f8f9fa;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      user-select: none;
+    }
+    table.agents-table th.center { text-align: center; }
+    table.agents-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+      color: var(--text);
+      vertical-align: middle;
+      font-style: normal;
+    }
+    table.agents-table td.center { text-align: center; }
+    table.agents-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out);
+    }
+    table.agents-table tbody tr:hover {
+      background: #fef2f2;
+    }
+    table.agents-table tr.seleccionada {
+      background: var(--primary-bg);
+      border-left: 3px solid var(--primary);
+    }
+    table.agents-table tr:last-child td { border-bottom: none; }
+
+    .agent-checkbox { width: 40px; text-align: center; }
+    .agent-name { font-weight: 600; color: var(--text); font-size: 13px; }
+    .agent-ext { font-size: 11px; font-weight: 600; color: var(--text-muted); background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+    .agent-office-cell { font-size: 11px; color: var(--text-muted); }
+    .oficina-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #1d4ed8;
+    }
+
+    .agent-stats { display: flex; gap: 12px; font-size: 11px; }
+    .agent-stat { display: flex; flex-direction: column; gap: 2px; }
+    .agent-stat .label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .agent-stat .value { font-weight: 700; color: var(--text); }
+
+    .badge-activo { background: #dcfce7; color: #15803d; }
+    .badge-inactivo { background: #fee2e2; color: #dc2626; }
+
+    /* Messages */
+    #divMensaje {
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      border: 1px solid transparent;
+      animation: slideIn 0.3s ease;
+      line-height: 1.6;
+    }
+    .exito { background: #dcfce7; border: 1px solid #86efac; color: #15803d; }
+    .error { background: #fee2e2; border: 1px solid #fecaca; color: #dc2626; }
+    .info { background: #dbeafe; border: 1px solid #bfdbfe; color: #1d4ed8; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Actions */
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.5s;
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+      transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+    }
+    button:active { transform: scale(0.97); }
+    button:hover { background: #fef2f2; border-color: var(--primary); color: var(--primary); }
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-hover); }
+    button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: var(--border); cursor: not-allowed; }
+    button.secondary { background: #ffffff; color: var(--text); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .hidden { display: none !important; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-muted);
+    }
+    .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+
+    /* Resumen de selección */
+    #divResumenSeleccion {
+      margin-bottom: 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.4s;
+    }
+
+    /* Fade-in genérico */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stagger para filas de tabla */
+    table.agents-table tbody tr {
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+    }
+    @keyframes stagger-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .container { padding: 16px; }
+      .mode-options { flex-direction: column; }
+      .filters-bar { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+  <div id="msg"></div>
+
+  <div class="container">
+    <div class="header">
+      <h1>Limpiar Mal momento y Not interest</h1>
+      <p>Elimina filas con Tipificación "Mal momento" y "Not interest" de las hojas de agentes y actualiza el CRM.</p>
+    </div>
+
+    <div id="divMensaje"></div>
+
+    <!-- Paso 1: Modo de selección -->
+    <div id="pasoModo" class="mode-selector">
+      <h2>Seleccionar alcance</h2>
+      <div class="mode-options">
+        <div class="mode-option active" onclick="seleccionarModo('todos')">
+          <input type="radio" name="modo" value="todos" checked>
+          <label>Todos los agentes <span>(de la oficina seleccionada)</span></label>
+        </div>
+        <div class="mode-option" onclick="seleccionarModo('agente')">
+          <input type="radio" name="modo" value="agente">
+          <label>Un agente específico</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paso 2: Filtros de oficina (modo todos) -->
+    <div id="filtrosOficina" class="filters-bar">
+      <div class="filter-group">
+        <label class="filter-label">Oficina</label>
+        <select class="filter-select" id="filtroOficina">
+          <option value="todas">Todas las oficinas</option>
+          <option value="FTD">FTD</option>
+          <option value="RETE">RETE</option>
+        </select>
+      </div>
+      <div class="filter-group" style="flex: 1;">
+        <label class="filter-label">Buscar agente</label>
+        <input type="text" class="filter-input" id="filtroBuscar" placeholder="Nombre o extensión...">
+      </div>
+    </div>
+
+    <!-- Paso 3: Lista de agentes -->
+    <div id="seccionAgentes" class="agents-section">
+      <h2>
+        Agentes disponibles
+        <span class="agents-count" id="contAgentes">0 agentes</span>
+      </h2>
+      <table class="agents-table stagger-list" id="listaAgentes">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th class="center">Extensión</th>
+            <th class="center">Oficina</th>
+            <th>Estado</th>
+            <th class="center">Clientes CRM</th>
+            <th class="center">Mal momento</th>
+            <th class="center">Not interest</th>
+          </tr>
+        </thead>
+        <tbody id="tbodyAgentes"></tbody>
+      </table>
+      <div id="divEmptyAgentes" class="empty-state hidden">
+        <h3>No hay agentes disponibles</h3>
+        <p>No se encontraron agentes que coincidan con los filtros seleccionados.</p>
+      </div>
+    </div>
+
+    <!-- Resumen de selección -->
+    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;">
+      <div style="background: var(--primary-bg); border: 1px solid #fecaca; border-radius: var(--radius); padding: 12px 16px;">
+        <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #dc2626; margin-bottom: 4px;">Selección actual</div>
+        <div style="font-size: 13px; color: var(--text);" id="textoSeleccion"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
+      <button class="primary" id="btnEjecutar" onclick="ejecutar()">Limpiar Mal momento y Not interest</button>
+    </div>
+  </div>
+
+  <script>
+    /* Estado */
+    var app = {
+      modo: 'todos',
+      oficina: 'todas',
+      buscar: '',
+      agentes: [],
+      agenteSeleccionado: null
+    };
+
+    function mostrarMensaje(texto, tipo) {
+      var el = document.getElementById('divMensaje');
+      el.textContent = texto;
+      el.className = tipo === 'exito' ? 'exito' : (tipo === 'error' ? 'error' : 'info');
+      el.style.display = 'block';
+      if (tipo === 'exito' || tipo === 'error') setTimeout(function() { el.style.display = 'none'; }, 8000);
+    }
+
+    function escapeHtml(t) { if (!t) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
+
+    /* Carga inicial */
+    function cargarDatos() {
+      google.script.run.withSuccessHandler(function(agentes) {
+        app.agentes = agentes;
+        renderizarLista();
+        actualizarResumenSeleccion();
+      }).withFailureHandler(function(err) {
+        mostrarMensaje('Error al cargar agentes: ' + String(err), 'error');
+      }).obtenerListaAgentesParaSeleccionar();
+    }
+
+    function renderizarLista() {
+      var tbody = document.getElementById('tbodyAgentes');
+      var empty = document.getElementById('divEmptyAgentes');
+      var cont = document.getElementById('contAgentes');
+      var seccion = document.getElementById('seccionAgentes');
+      var filtros = document.getElementById('filtrosOficina');
+
+      if (app.modo === 'todos') {
+        filtros.style.display = 'flex';
+      } else {
+        filtros.style.display = 'none';
+      }
+
+      var filtrados = app.agentes.filter(function(a) {
+        if (app.modo === 'todos' && app.oficina !== 'todas' && a.oficina !== app.oficina) return false;
+        if (app.buscar) {
+          var q = app.buscar.toLowerCase();
+          if ((a.nombre || '').toLowerCase().indexOf(q) === -1 && (a.extension || '').toLowerCase().indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      cont.textContent = filtrados.length + ' agente' + (filtrados.length !== 1 ? 's' : '');
+
+      tbody.innerHTML = '';
+
+      if (filtrados.length === 0) {
+        seccion.style.display = 'none';
+        empty.classList.remove('hidden');
+        document.getElementById('btnEjecutar').disabled = true;
+        return;
+      }
+
+      seccion.style.display = '';
+      empty.classList.add('hidden');
+
+      filtrados.forEach(function(a, i) {
+        var estaSeleccionado = (app.modo === 'agente' && app.agenteSeleccionado === a.extension);
+        var claseSeleccionada = estaSeleccionado ? 'seleccionada' : '';
+
+        var badge = a.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
+        var oficinaTag = '<span class="oficina-tag">' + escapeHtml(a.oficina) + '</span>';
+
+        var tr = document.createElement('tr');
+        tr.className = claseSeleccionada;
+        if (app.modo === 'agente' && a.activo) {
+          tr.onclick = function() { seleccionarAgente(a.extension); };
+          tr.style.cursor = 'pointer';
+        } else {
+          tr.style.cursor = 'default';
+        }
+
+        tr.innerHTML =
+          '<td><span class="agent-name">' + escapeHtml(a.nombre) + '</span></td>' +
+          '<td class="center"><span class="agent-ext">' + escapeHtml(a.extension) + '</span></td>' +
+          '<td class="agent-office-cell">' + oficinaTag + '</td>' +
+          '<td>' + badge + '</td>' +
+          '<td class="center"><span class="value">' + a.clientesCRM + '</span></td>' +
+          '<td class="center"><span class="value" style="color:#dc2626">' + (a.malMomento || 0) + '</span></td>' +
+          '<td class="center"><span class="value" style="color:#dc2626">' + (a.notInterest || 0) + '</span></td>';
+
+        tbody.appendChild(tr);
+      });
+
+      var btn = document.getElementById('btnEjecutar');
+      if (app.modo === 'agente' && !app.agenteSeleccionado) {
+        btn.disabled = true;
+      } else {
+        btn.disabled = false;
+      }
+
+      actualizarResumenSeleccion();
+    }
+
+    function seleccionarModo(modo) {
+      app.modo = modo;
+      app.agenteSeleccionado = null;
+      document.querySelectorAll('.mode-option').forEach(function(opt) {
+        opt.classList.remove('active');
+        var input = opt.querySelector('input');
+        if (input.value === modo) { opt.classList.add('active'); input.checked = true; }
+      });
+      renderizarLista();
+    }
+
+    function seleccionarAgente(extension) {
+      app.agenteSeleccionado = extension;
+      renderizarLista();
+    }
+
+    document.getElementById('filtroOficina').addEventListener('change', function() {
+      app.oficina = this.value;
+      renderizarLista();
+    });
+    document.getElementById('filtroBuscar').addEventListener('input', function() {
+      app.buscar = this.value.trim().toLowerCase();
+      renderizarLista();
+    });
+
+    function actualizarResumenSeleccion() {
+      var resumen = document.getElementById('divResumenSeleccion');
+      var texto = document.getElementById('textoSeleccion');
+
+      if (app.modo === 'todos') {
+        resumen.style.display = 'none';
+        return;
+      }
+
+      var agente = app.agentes.find(function(a) { return a.extension === app.agenteSeleccionado; });
+      if (!agente) {
+        resumen.style.display = 'none';
+        return;
+      }
+
+      resumen.style.display = 'block';
+      texto.innerHTML =
+        '<strong>' + escapeHtml(agente.nombre) + '</strong> (Ext. ' + escapeHtml(agente.extension) + ')' +
+        ' — Oficina: ' + escapeHtml(agente.oficina) +
+        ' — Clientes CRM: ' + agente.clientesCRM +
+        ' | Mal momento: <strong style="color:#dc2626">' + agente.malMomento + '</strong>' +
+        ' | Not interest: <strong style="color:#dc2626">' + agente.notInterest + '</strong>';
+    }
+
+    /* Ejecutar */
+    function ejecutar() {
+      var btn = document.getElementById('btnEjecutar');
+      btn.textContent = 'Procesando...';
+      btn.disabled = true;
+
+      var extension = app.modo === 'agente' ? app.agenteSeleccionado : null;
+      var oficina = app.modo === 'todos' ? app.oficina : null;
+
+      google.script.run.withSuccessHandler(function(result) {
+        btn.textContent = 'Limpiar Mal momento y Not interest';
+        btn.disabled = false;
+        if (result.ok) {
+          google.script.host.close();
+        } else {
+          mostrarMensaje('Error: ' + result.error, 'error');
+        }
+      }).withFailureHandler(function(err) {
+        btn.textContent = 'Limpiar Mal momento y Not interest';
+        btn.disabled = false;
+        mostrarMensaje('Error del servidor: ' + String(err), 'error');
+      }).limpiarMalMomentoYNotInterest(oficina, extension);
+    }
+
+    // Cargar al abrir
+    window.addEventListener('DOMContentLoaded', cargarDatos);
+  </script>
+</body>
+</html>

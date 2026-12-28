@@ -171,11 +171,21 @@ function seleccionarOficinaYEjecutar_distribuir() {
 }
 
 /**
- * Wrapper: ejecuta limpiarMalMomentoYNotInterestMenu directamente.
- * No requiere seleccionar oficina (se ejecuta en ambas oficinas).
+ * Wrapper: abre el diálogo HTML para seleccionar oficina y ejecutar limpiarMalMomentoYNotInterest.
  */
 function seleccionarOficinaYEjecutar_limpiarMalMomento() {
-  limpiarMalMomentoYNotInterestMenu();
+  var ui = SpreadsheetApp.getUi();
+  try {
+    var html = HtmlService.createHtmlOutputFromFile('SeleccionarOficina_LimpiarMalMomento')
+      .setWidth(950)
+      .setHeight(650);
+    ui.showModalDialog(html, 'Limpiar Mal momento y Not interest');
+  } catch (err) {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    throw new Error(registrarErrorDetallado_(ss, 'seleccionarOficinaYEjecutar_limpiarMalMomento', err, {
+      archivoHTML: 'SeleccionarOficina_LimpiarMalMomento.html'
+    }));
+  }
 }
 
 /**

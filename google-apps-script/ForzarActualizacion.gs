@@ -221,7 +221,7 @@ function limpiarConectadosMenu(oficina, extension) {
   }
 }
 
-function limpiarMalMomentoYNotInterestMenu() {
+function limpiarMalMomentoYNotInterestMenu(oficina, extension) {
   var ui = SpreadsheetApp.getUi();
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var hojasAgente = null;
@@ -244,9 +244,29 @@ function limpiarMalMomentoYNotInterestMenu() {
     var totalBorradoMalMomento = 0;
     var totalBorradoNotInterest = 0;
 
-    // Obtener hojas de agente dinámicamente (no hardcodeado a AGENTES_EXTENSIONES).
-    // Así, al agregar una hoja nueva "Nombre - EXTENSION" se procesa automáticamente.
+    // Obtener hojas de agente dinámicamente
     hojasAgente = obtenerHojasAgente_(ss);
+
+    // Filtrar por oficina si se especifica
+    if (oficina) {
+      var oficinaInterna = oficinaMapaOficina(oficina);
+      hojasAgente = hojasAgente.filter(function(h) {
+        var idx = h.sheet.getName().lastIndexOf(' - ');
+        if (idx === -1) return false;
+        var ext = str_(h.sheet.getName().substring(idx + 3));
+        return obtenerOficinaPorExtension(ext) === oficinaInterna;
+      });
+    }
+
+    // Filtrar por agente específico si se especifica
+    if (extension) {
+      hojasAgente = hojasAgente.filter(function(h) {
+        var idx = h.sheet.getName().lastIndexOf(' - ');
+        if (idx === -1) return false;
+        var ext = str_(h.sheet.getName().substring(idx + 3));
+        return ext === extension;
+      });
+    }
 
     // Acumular cambios de CRM en memoria para escritura en lotes
     var cambiosCRM = []; // { fila, valores: [...] }
@@ -394,25 +414,30 @@ function limpiarMalMomentoYNotInterestMenu() {
     // Rellenar países vacíos automáticamente (país basado en prefijo del teléfono)
     var paisResultMalMomento = rellenarPaisesVacios_(ss);
 
-    ui.alert('Limpiar Mal momento y Not interest completado.\n\n' +
-      'Filas actualizadas en CRM (columnas F a U): ' + totalActualizados + '\n' +
-      'No encontrados en CRM: ' + totalNoEncontrados + '\n' +
-      'Filas sin número de teléfono: ' + totalSinNumero + '\n' +
-      'Perfilados respetados (no actualizados): ' + totalPerfiladosRespetados + '\n\n' +
-      'Filas borradas de hojas de agente:\n' +
-      '- Mal momento: ' + totalBorradoMalMomento + '\n' +
-      '- Not interest: ' + totalBorradoNotInterest + '\n' +
-      '- Total borradas: ' + totalFilasBorradas + '\n' +
-      'Hojas de agente procesadas: ' + hojasAgente.length + '\n' +
-      'Hojas de agente con filas borradas: ' + hojasConBorrado + '\n\n' +
-      'Países rellenados automáticamente: ' + paisResultMalMomento.rellenados +
-      ' (desconocidos: ' + paisResultMalMomento.desconocidos + ').');
+    var mensajeResumido = 'Limpiar Mal momento y Not interest completado:\n'
+      + '• ' + (totalBorradoMalMomento + totalBorradoNotInterest) + ' fila(s) eliminada(s) de la(s) hoja(s) de agente.\n'
+      + '• ' + totalActualizados + ' cliente(s) actualizado(s) en el CRM.';
+
+    // Alert nativo de Sheets (aparece sobre el HTML, luego el HTML se cierra)
+    try { ui.alert(mensajeResumido); } catch (e) {}
+
+    return {
+      ok: true,
+      mensaje: mensajeResumido
+    };
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'limpiarMalMomentoYNotInterestMenu', err, {
       hojasAgente: hojasAgente ? hojasAgente.length : 0,
       filasCRM: lastCRM ? lastCRM - 1 : 0
     }));
   }
+}
+
+/**
+ * Wrapper para llamada desde HTML: limpiarMalMomentoYNotInterest(oficina, extension).
+ */
+function limpiarMalMomentoYNotInterest(oficina, extension) {
+  return limpiarMalMomentoYNotInterestMenu(oficina, extension);
 }
 
 /**

@@ -316,6 +316,9 @@ function ejecutarDistribucionServidor(config, equitativo, pais) {
       ? 'Distribución completada:\n' + partesResumen.join('\n')
       : 'No se asignaron clientes.';
 
+    // Alert nativo de Sheets (no alert del navegador)
+    try { ui.alert(mensajeResumen); } catch (e) {}
+
     return {
       ok: true,
       mensaje: mensajeResumen,

@@ -634,9 +634,8 @@
         btn.textContent = 'Distribuir';
         btn.disabled = false;
         if (result.ok) {
-          // Cerrar el diálogo y mostrar alert con resumen por agente
+          // Cerrar el diálogo; el alert nativo de Sheets ya se mostró desde el servidor
           google.script.host.close();
-          alert(result.mensaje);
         } else {
           mostrarMensaje('Error: ' + result.error, 'error');
         }

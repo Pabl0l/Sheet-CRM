@@ -85,8 +85,9 @@ function obtenerDatosDistribucion() {
  * Se lee directamente desde ConfigAgentes (columna G "Clientes CRM") para mostrar
  * los valores inmediatamente sin depender de sincronizaciones previas.
  */
-function obtenerDatosDistribucionRapido_() {
+function obtenerDatosDistribucionRapido_(pais) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
+  pais = pais || 'TODOS';
 
   // Usar ConfigAgentes (rápido) como fuente de verdad — lee directamente
   // la columna G "Clientes CRM" que ya contiene los valores actualizados.
@@ -101,12 +102,25 @@ function obtenerDatosDistribucionRapido_() {
   var last = shCRM.getLastRow();
   var clientesDisponibles = 0;
 
-  // Leer clientes disponibles desde la hoja Datos (sección RESUMEN CRM)
+  if (pais !== 'TODOS' && last >= 2) {
+    var ucol = shCRM.getLastColumn();
+    var datos = shCRM.getRange(2, 1, last - 1, ucol).getValues();
+    for (var i = 0; i < datos.length; i++) {
+      var tipi = str_(datos[i][COL_CRM.TIPIFICACION - 1]);
+      var asesor = str_(datos[i][COL_CRM.ASESOR_ASIGNADO - 1]);
+      var p = str_(datos[i][COL_CRM.PAIS - 1]);
+      if (tipi.toLowerCase() === 'nuevo' && !asesor && p === pais) {
+        clientesDisponibles++;
+      }
+    }
+  } else {
+    // Leer clientes disponibles desde la hoja Datos (sección RESUMEN CRM)
   // (fórmula nativa: COUNTIFS(CRM!F:F;"Nuevo";CRM!W:W;""))
   try {
     clientesDisponibles = leerResumenCRM_(ss, 'Clientes disponibles (Nuevo + sin asignar)');
   } catch (e) {
     // Si no se puede leer, queda en 0
+  }
   }
 
   return {
@@ -115,8 +129,8 @@ function obtenerDatosDistribucionRapido_() {
   };
 }
 
-function obtenerDatosDistribucionRapido() {
-  return obtenerDatosDistribucionRapido_();
+function obtenerDatosDistribucionRapido(pais) {
+  return obtenerDatosDistribucionRapido_(pais);
 }
 
 /**
@@ -124,7 +138,7 @@ function obtenerDatosDistribucionRapido() {
  * @param {Array} config - Array de {nombre, extension, cantidad} para distribución manual
  * @param {boolean} equitativo - Si true, distribuye equitativamente ignorando config
  */
-function ejecutarDistribucionServidor(config, equitativo) {
+function ejecutarDistribucionServidor(config, equitativo, pais) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var ui = SpreadsheetApp.getUi();
 
@@ -166,7 +180,8 @@ function ejecutarDistribucionServidor(config, equitativo) {
     var tipi = str_(datosBase[i][COL_CRM.TIPIFICACION - colStart]); // índice dentro de datosBase
     var asesor = str_(datosW[i][0]);
     var numero = normNumero(str_(datosBase[i][COL_CRM.NUMERO - colStart]));
-    if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero)) {
+    var p = str_(datosBase[i][COL_CRM.PAIS - colStart]);
+    if (tipi.toLowerCase() === 'nuevo' && !asesor && !numerosPerfilados.hasOwnProperty(numero) && (!pais || pais === 'TODOS' || p === pais)) {
       clientesDisponibles.push({
         fila: 2 + i,
         nombre: str_(datosBase[i][COL_CRM.NOMBRE - colStart]),

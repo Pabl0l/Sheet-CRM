@@ -190,7 +190,17 @@
       font-style: normal;
     }
     table.agents-table td.center { text-align: center; }
-    table.agents-table tr:hover td { background: #e8f0fe; }
+    table.agents-table tbody tr {
+      cursor: pointer;
+      transition: background-color var(--duration-fast) var(--ease-out);
+    }
+    table.agents-table tbody tr:hover {
+      background: #e8f0fe;
+    }
+    table.agents-table tr.seleccionada {
+      background: var(--primary-bg);
+      border-left: 3px solid var(--primary);
+    }
     table.agents-table tr:last-child td { border-bottom: none; }
 
     .agent-checkbox { width: 40px; text-align: center; }
@@ -381,7 +391,6 @@
       <table class="agents-table stagger-list" id="listaAgentes">
         <thead>
           <tr>
-            <th class="center agent-checkbox"></th>
             <th>Nombre</th>
             <th class="center">Extensión</th>
             <th class="center">Oficina</th>
@@ -480,16 +489,19 @@
       empty.classList.add('hidden');
 
       filtrados.forEach(function(a, i) {
-        var tr = document.createElement('tr');
-        tr.style.setProperty('--index', i);
+        var estaSeleccionado = (app.modo === 'agente' && app.agenteSeleccionado === a.extension);
+        var claseSeleccionada = estaSeleccionado ? 'seleccionada' : '';
+        var disabled = (app.modo === 'agente' && !a.activo) ? true : false;
+
         var badge = a.activo ? '<span class="badge badge-activo">Activo</span>' : '<span class="badge badge-inactivo">Inactivo</span>';
         var oficinaTag = '<span class="oficina-tag">' + escapeHtml(a.oficina) + '</span>';
-        var seleccionado = (app.modo === 'agente' && app.agenteSeleccionado === a.extension) ? 'checked' : '';
-        var disabled = (app.modo === 'agente' && !a.activo) ? 'disabled' : '';
-        var onclick = (app.modo === 'agente' && a.activo) ? ' onclick="seleccionarAgente(\'' + a.extension + '\')"' : '';
 
+        var tr = document.createElement('tr');
+        tr.className = claseSeleccionada;
+        if (a.activo) {
+          tr.onclick = function() { seleccionarAgente(a.extension); };
+        }
         tr.innerHTML =
-          '<td class="center agent-checkbox"><input type="radio" name="agente" value="' + escapeHtml(a.extension) + '" ' + seleccionado + ' ' + disabled + '></td>' +
           '<td><span class="agent-name">' + escapeHtml(a.nombre) + '</span></td>' +
           '<td class="center"><span class="agent-ext">' + escapeHtml(a.extension) + '</span></td>' +
           '<td class="agent-office-cell">' + oficinaTag + '</td>' +
@@ -533,14 +545,6 @@
     document.getElementById('filtroBuscar').addEventListener('input', function() {
       app.buscar = this.value.trim().toLowerCase();
       renderizarLista();
-    });
-
-    // Seleccionar agente al hacer clic en el radio
-    document.getElementById('tbodyAgentes').addEventListener('change', function(e) {
-      if (e.target.type === 'radio' && e.target.name === 'agente') {
-        app.agenteSeleccionado = e.target.value;
-        renderizarLista();
-      }
     });
 
     function actualizarResumenSeleccion() {

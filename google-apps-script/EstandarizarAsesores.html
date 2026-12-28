@@ -27,7 +27,12 @@
         overflow-x: hidden;
       }
       .container { max-width: 720px; margin: 0 auto; overflow-x: hidden; }
-      .header { margin-bottom: 24px; }
+      .header {
+        margin-bottom: 24px;
+        opacity: 0;
+        animation: fadeInUp 0.6s var(--ease-out) forwards;
+        animation-delay: 0.1s;
+      }
       .header h1 {
         font-size: 20px; font-weight: 600; color: #202124;
         margin-bottom: 6px; display: flex; align-items: center; gap: 8px;
@@ -39,6 +44,9 @@
         background: #ffffff; border: 1px solid #dadce0; border-left: 3px solid #4CAF50;
         border-radius: 4px; padding: 14px 18px; margin-bottom: 20px; font-size: 13px;
         color: #5f6368; line-height: 1.7;
+        opacity: 0;
+        animation: fadeInUp 0.6s var(--ease-out) forwards;
+        animation-delay: 0.2s;
       }
       .info-box b { color: #202124; }
 
@@ -62,6 +70,9 @@
 
       .actions {
         display: flex; gap: 10px; justify-content: flex-start; margin-top: 4px;
+        opacity: 0;
+        animation: fadeInUp 0.6s var(--ease-out) forwards;
+        animation-delay: 0.5s;
       }
       button {
         padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
@@ -74,6 +85,7 @@
       button.primary { background: #4CAF50; color: #ffffff; border-color: #4CAF50; }
       button.primary:hover { background: #43a047; }
       button.secondary { background: #ffffff; color: #202124; }
+      button:disabled { opacity: 0.5; cursor: not-allowed; }
 
       #divMensaje {
         margin-top: 16px; padding: 12px 16px; border-radius: 4px;
@@ -89,100 +101,108 @@
       .hidden { display: none !important; }
       .empty { color: #5f6368; font-style: italic; text-align: center; padding: 20px; }
 
-    .skeleton-grid { display: grid; gap: 12px; }
-    .skeleton-kpis { grid-template-columns: repeat(4, 1fr); }
-    .skeleton-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .skeleton-value {
-      height: 32px;
-      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
-      animation: shimmer var(--duration-slower) linear infinite;
-      border-radius: var(--radius);
-      margin-bottom: 8px;
-    }
-    .skeleton-label {
-      height: 12px;
-      background: #f1f3f4;
-      border-radius: var(--radius);
-      width: 60%;
-      margin: 0 auto;
-    }
-    .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .skeleton-table td {
-      padding: 10px 14px;
-      border-bottom: 1px solid #f1f3f4;
-    }
-    .skeleton-cell {
-      height: 16px;
-      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
-      animation: shimmer var(--duration-slower) linear infinite;
-      border-radius: var(--radius);
-    }
-    .skeleton-cell.w200 { width: 200px; }
-    .skeleton-cell.w100 { width: 100px; }
-    .skeleton-cell.w80 { width: 80px; }
-    @keyframes shimmer {
-      from { transform: translateX(-100%); }
-      to { transform: translateX(100%); }
-    }
-    .stagger-list > * {
-      animation: stagger-in var(--duration-normal) var(--ease-out) both;
-      animation-delay: calc(var(--index, 0) * 40ms);
-    }
-    @keyframes stagger-in {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Fade-in animaciones */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-in {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    .fade-in.show {
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .fade-in-1 { animation-delay: 0.1s; }
-    .fade-in-2 { animation-delay: 0.2s; }
-    .fade-in-3 { animation-delay: 0.3s; }
-    .fade-in-4 { animation-delay: 0.4s; }
-    .fade-in-5 { animation-delay: 0.5s; }
-    .fade-in-6 { animation-delay: 0.6s; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
+      .skeleton-grid { display: grid; gap: 12px; }
+      .skeleton-kpis { grid-template-columns: repeat(4, 1fr); }
+      .skeleton-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
       }
-      .skeleton-value,
+      .skeleton-value {
+        height: 32px;
+        background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
+        animation: shimmer var(--duration-slower) linear infinite;
+        border-radius: var(--radius);
+        margin-bottom: 8px;
+      }
+      .skeleton-label {
+        height: 12px;
+        background: #f1f3f4;
+        border-radius: var(--radius);
+        width: 60%;
+        margin: 0 auto;
+      }
+      .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .skeleton-table td {
+        padding: 10px 14px;
+        border-bottom: 1px solid #f1f3f4;
+      }
       .skeleton-cell {
-        animation: none !important;
-        background: #f1f3f4 !important;
+        height: 16px;
+        background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
+        animation: shimmer var(--duration-slower) linear infinite;
+        border-radius: var(--radius);
       }
-      .fade-in,
+      .skeleton-cell.w200 { width: 200px; }
+      .skeleton-cell.w100 { width: 100px; }
+      .skeleton-cell.w80 { width: 80px; }
+      @keyframes shimmer {
+        from { transform: translateX(-100%); }
+        to { transform: translateX(100%); }
+      }
+      .stagger-list > * {
+        animation: stagger-in var(--duration-normal) var(--ease-out) both;
+        animation-delay: calc(var(--index, 0) * 40ms);
+      }
+      @keyframes stagger-in {
+        from { opacity: 0; transform: translateY(12px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      /* Fade-in animaciones */
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .fade-in {
+        opacity: 0;
+        transform: translateY(20px);
+      }
       .fade-in.show {
-        animation: none !important;
-        opacity: 1 !important;
-        transform: none !important;
+        animation: fadeInUp 0.6s var(--ease-out) forwards;
+        opacity: 1;
+        transform: translateY(0);
       }
-    }
+
+      /* Contenedor dinámico (tabla) - aparece con fade-in cuando hay datos */
+      #contenedor {
+        opacity: 0;
+        transform: translateY(20px);
+        animation: fadeInUp 0.6s var(--ease-out) forwards;
+        animation-delay: 0.4s;
+      }
+      #contenedor.show {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+        .skeleton-value,
+        .skeleton-cell {
+          animation: none !important;
+          background: #f1f3f4 !important;
+        }
+        .fade-in,
+        .fade-in.show,
+        #contenedor,
+        #contenedor.show {
+          animation: none !important;
+          opacity: 1 !important;
+          transform: none !important;
+        }
+      }
     </style>
   </head>
   <body>
     <div class="container">
-      <div class="header fade-in show">
+      <div class="header">
         <h1>
           <svg class="sheet-icon" viewBox="0 0 24 24">
             <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10H7v-6h10v6z"/>
@@ -193,7 +213,7 @@
         <p>Revisa los nombres no estándar en la columna W (Asesor asignado) del CRM y elige por cuál nombre estándar reemplazar cada uno.</p>
       </div>
 
-      <div class="info-box fade-in">
+      <div class="info-box">
         <b>Cómo funciona:</b><br>
         • El sistema lee los nombres de la columna W del CRM que <b>no coinciden</b> con los nombres estándar de ConfigAgentes.<br>
         • Cada nombre no estándar aparece con un desplegable para elegir su reemplazo.<br>
@@ -201,11 +221,11 @@
         • Los cambios se escriben en masa en la columna W y se registran en la Auditoría.
       </div>
 
-      <div id="contenedor" class="fade-in">
+      <div id="contenedor">
         <p class="empty">Cargando nombres no estándar...</p>
       </div>
 
-      <div class="actions fade-in" id="botones" style="display:none;">
+      <div class="actions" id="botones" style="display:none;">
         <button class="primary" onclick="aplicarCambios()">Aplicar cambios seleccionados</button>
         <button class="secondary" onclick="google.script.host.close()">Cerrar</button>
       </div>
@@ -233,6 +253,8 @@
           cont.innerHTML = '<p class="empty">No hay nombres no estándar en la columna W.</p>';
           botones.style.display = 'none';
           badge.textContent = '';
+          cont.classList.add('show');
+          if (!botones.classList.contains('show')) botones.classList.add('show');
           return;
         }
 
@@ -260,6 +282,7 @@
         }
         html += '</tbody></table>';
         cont.innerHTML = html;
+        cont.classList.add('show');
       }
 
       function opcionesEstandar(valorActual) {

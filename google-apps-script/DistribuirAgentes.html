@@ -193,7 +193,7 @@
     /* ===== Summary cards ===== */
     .summary-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
       margin-bottom: 24px;
     }
@@ -583,8 +583,11 @@
       var tw = document.getElementById('divTableWrap');
       var empty = document.getElementById('divEmpty');
 
-      // Mostrar resumen de países
-      sg.classList.add('summary-show');
+      // Mostrar resumen de países - agregar clase a cada card individualmente
+      var cards = sg.querySelectorAll('.summary-card');
+      for (var c = 0; c < cards.length; c++) {
+        cards[c].classList.add('summary-show');
+      }
 
       // Mostrar toolbar
       var tb = document.getElementById('divToolbar');

@@ -434,7 +434,6 @@
       <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
       <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
       <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
-      <div class="skeleton-card"><div class="skeleton-value"></div><div class="skeleton-label"></div></div>
     </div>
 
     <!-- Skeleton table (se muestra mientras carga) -->
@@ -466,10 +465,6 @@
       <div class="summary-card">
         <div class="value" id="valChile">0</div>
         <div class="label">Nuevos Chile</div>
-      </div>
-      <div class="summary-card">
-        <div class="value" id="valOtros">0</div>
-        <div class="label">Nuevos Otros</div>
       </div>
     </div>
 
@@ -591,7 +586,6 @@
       document.getElementById('valPeru').textContent = pp['Perú'] || 0;
       document.getElementById('valMexico').textContent = pp['México'] || 0;
       document.getElementById('valChile').textContent = pp['Chile'] || 0;
-      document.getElementById('valOtros').textContent = pp['Otros'] || 0;
     }
 
     function renderizarTabla(agentes) {

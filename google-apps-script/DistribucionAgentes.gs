@@ -125,7 +125,7 @@ function obtenerDatosDistribucionRapido(pais) {
 /**
  * Obtiene conteos de clientes "Nuevo" sin asignar (columna W vacía) por país.
  * Lee directamente de la hoja CRM filtrando columna F (Tipificación) y columna W (Asesor).
- * @returns {Object} { total: number, porPais: { Perú: n, México: n, Chile: n, Otros: n } }
+ * @returns {Object} { total: number, porPais: { Perú: n, México: n, Chile: n } }
  */
 function obtenerConteosNuevosPorPais_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -137,8 +137,7 @@ function obtenerConteosNuevosPorPais_() {
     porPais: {
       Perú: 0,
       México: 0,
-      Chile: 0,
-      Otros: 0
+      Chile: 0
     }
   };
 
@@ -151,6 +150,15 @@ function obtenerConteosNuevosPorPais_() {
   var datosTipi = shCRM.getRange(2, COL_CRM.TIPIFICACION, last - 1, 1).getValues();
   var datosW    = shCRM.getRange(2, COL_CRM.ASESOR_ASIGNADO, last - 1, 1).getValues();
 
+  // Mapa de países normalizados (case-insensitive, sin espacios extra)
+  var paisesValidos = {
+    'perú': 'Perú',
+    'peru': 'Perú',
+    'méxico': 'México',
+    'mexico': 'México',
+    'chile': 'Chile'
+  };
+
   for (var i = 0; i < datosPais.length; i++) {
     var tipi = str_(datosTipi[i][0]).toLowerCase();
     var asesor = str_(datosW[i][0]);
@@ -158,11 +166,10 @@ function obtenerConteosNuevosPorPais_() {
 
     if (tipi === 'nuevo' && !asesor) {
       resultado.total++;
-      var paisNorm = pais ? pais.trim() : 'Otros';
-      if (resultado.porPais.hasOwnProperty(paisNorm)) {
-        resultado.porPais[paisNorm]++;
-      } else {
-        resultado.porPais['Otros']++;
+      var paisNorm = pais ? pais.trim().toLowerCase() : '';
+      var paisKey = paisesValidos[paisNorm];
+      if (paisKey) {
+        resultado.porPais[paisKey]++;
       }
     }
   }

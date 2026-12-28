@@ -7,9 +7,23 @@
   <title>Limpiar Conectados — Ascend CRM</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     :root {
+      --duration-fast: 100ms;
+      --duration-normal: 200ms;
+      --duration-slow: 300ms;
+      --duration-slower: 500ms;
+
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
       --bg: #f3f4f6;
       --surface: #ffffff;
       --border: #e5e7eb;
@@ -22,16 +36,6 @@
       --danger-bg: #fef2f2;
       --radius: 6px;
       --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-
-      --duration-fast: 100ms;
-      --duration-normal: 200ms;
-      --duration-slow: 300ms;
-      --duration-slower: 500ms;
-
-      --ease-out: cubic-bezier(0, 0, 0.2, 1);
-      --ease-in: cubic-bezier(0.4, 0, 1, 1);
-      --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     body {
@@ -43,9 +47,19 @@
       overflow-x: hidden;
     }
 
-    .container { max-width: 920px; margin: 0 auto; overflow-x: hidden; }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      overflow-x: hidden;
+    }
 
-    .header { margin-bottom: 24px; }
+    .header {
+      margin-bottom: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.1s;
+    }
     .header h1 {
       font-size: 18px;
       font-weight: 700;
@@ -65,6 +79,10 @@
       padding: 16px;
       margin-bottom: 20px;
       box-shadow: var(--shadow);
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.2s;
     }
     .mode-selector h2 {
       font-size: 13px;
@@ -107,11 +125,17 @@
       gap: 16px;
       align-items: center;
       flex-wrap: wrap;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.3s;
     }
     .filter-group { display: flex; flex-direction: column; gap: 6px; }
     .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
     .filter-select { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; min-width: 150px; }
     .filter-select:focus { border-color: var(--primary); }
+    .filter-input { padding: 8px 10px; font-size: 12px; font-family: inherit; color: var(--text); background: #f9fafb; border: 1px solid var(--border); border-radius: var(--radius); outline: none; flex: 1; min-width: 200px; }
+    .filter-input:focus { border-color: var(--primary); }
 
     /* Lista de agentes */
     .agents-section {
@@ -121,6 +145,10 @@
       padding: 16px;
       box-shadow: var(--shadow);
       margin-bottom: 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.4s;
     }
     .agents-section h2 {
       font-size: 13px;
@@ -151,6 +179,9 @@
       display: flex;
       flex-direction: column;
       gap: 8px;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
     }
     .agent-card:hover { border-color: var(--primary); background: var(--primary-bg); }
     .agent-card.selected { border-color: var(--primary); background: var(--primary-bg); }
@@ -189,7 +220,7 @@
       padding: 12px 16px;
       border-radius: var(--radius);
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       display: none;
       border: 1px solid transparent;
       animation: slideIn 0.3s ease;
@@ -209,6 +240,10 @@
       justify-content: flex-end;
       gap: 10px;
       margin-top: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.5s;
     }
 
     button {
@@ -222,6 +257,7 @@
       color: var(--text);
       cursor: pointer;
       transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
     }
     button:active { transform: scale(0.97); }
     button:hover { background: #f9fafb; border-color: var(--primary); color: var(--primary); }
@@ -244,28 +280,22 @@
     }
     .empty-state h3 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
 
-    /* Fade-in animaciones */
+    /* Resumen de selección */
+    #divResumenSeleccion {
+      margin-bottom: 20px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeInUp 0.6s var(--ease-out) forwards;
+      animation-delay: 0.4s;
+    }
+
+    /* Fade-in genérico */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .fade-in {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    .fade-in.show {
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .fade-in-1 { animation-delay: 0.1s; }
-    .fade-in-2 { animation-delay: 0.2s; }
-    .fade-in-3 { animation-delay: 0.3s; }
-    .fade-in-4 { animation-delay: 0.4s; }
-    .fade-in-5 { animation-delay: 0.5s; }
-    .fade-in-6 { animation-delay: 0.6s; }
 
-    /* Stagger para listas (tarjetas de agente, filas) */
+    /* Stagger para listas */
     .stagger-list > * {
       animation: stagger-in var(--duration-normal) var(--ease-out) both;
       animation-delay: calc(var(--index, 0) * 40ms);
@@ -289,11 +319,19 @@
         transform: none !important;
       }
     }
+
+    @media (max-width: 900px) {
+      .container { padding: 16px; }
+      .mode-options { flex-direction: column; }
+      .filters-bar { flex-direction: column; align-items: stretch; }
+    }
   </style>
 </head>
 <body>
+  <div id="msg"></div>
+
   <div class="container">
-    <div class="header fade-in show">
+    <div class="header">
       <h1>Limpiar Conectados</h1>
       <p>Elimina filas con Tipificación "Conectado" de las hojas de agentes y actualiza el CRM.</p>
     </div>
@@ -301,7 +339,7 @@
     <div id="divMensaje"></div>
 
     <!-- Paso 1: Modo de selección -->
-    <div id="pasoModo" class="mode-selector fade-in">
+    <div id="pasoModo" class="mode-selector">
       <h2>Seleccionar alcance</h2>
       <div class="mode-options">
         <div class="mode-option active" onclick="seleccionarModo('todos')">
@@ -316,7 +354,7 @@
     </div>
 
     <!-- Paso 2: Filtros de oficina (modo todos) -->
-    <div id="filtrosOficina" class="filters-bar fade-in">
+    <div id="filtrosOficina" class="filters-bar">
       <div class="filter-group">
         <label class="filter-label">Oficina</label>
         <select class="filter-select" id="filtroOficina">
@@ -327,32 +365,32 @@
       </div>
       <div class="filter-group" style="flex: 1;">
         <label class="filter-label">Buscar agente</label>
-        <input type="text" class="filter-select" id="filtroBuscar" placeholder="Nombre o extensión...">
+        <input type="text" class="filter-input" id="filtroBuscar" placeholder="Nombre o extensión...">
       </div>
     </div>
 
     <!-- Paso 3: Lista de agentes -->
-    <div id="seccionAgentes" class="agents-section fade-in">
+    <div id="seccionAgentes" class="agents-section">
       <h2>
         Agentes disponibles
         <span class="agents-count" id="contAgentes">0 agentes</span>
       </h2>
       <div class="agent-list stagger-list" id="listaAgentes"></div>
-      <div id="divEmptyAgentes" class="empty-state hidden fade-in">
+      <div id="divEmptyAgentes" class="empty-state hidden">
         <h3>No hay agentes disponibles</h3>
         <p>No se encontraron agentes que coincidan con los filtros seleccionados.</p>
       </div>
     </div>
 
     <!-- Resumen de selección -->
-    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;" class="fade-in">
+    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;">
       <div style="background: var(--primary-bg); border: 1px solid #86efac; border-radius: var(--radius); padding: 12px 16px;">
         <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #15803d; margin-bottom: 4px;">Selección actual</div>
         <div style="font-size: 13px; color: var(--text);" id="textoSeleccion"></div>
       </div>
     </div>
 
-    <div class="actions fade-in">
+    <div class="actions">
       <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
       <button class="primary" id="btnEjecutar" onclick="ejecutar()">Limpiar conectados</button>
     </div>
@@ -361,11 +399,11 @@
   <script>
     /* Estado */
     var app = {
-      modo: 'todos',           // 'todos' | 'agente'
-      oficina: 'todas',        // 'todas' | 'Oficina 1' | 'Oficina 2'
+      modo: 'todos',
+      oficina: 'todas',
       buscar: '',
-      agentes: [],             // lista completa desde servidor
-      agenteSeleccionado: null // extensión del agente seleccionado en modo 'agente'
+      agentes: [],
+      agenteSeleccionado: null
     };
 
     function mostrarMensaje(texto, tipo) {
@@ -396,19 +434,14 @@
       var seccion = document.getElementById('seccionAgentes');
       var filtros = document.getElementById('filtrosOficina');
 
-      // Mostrar/ocultar filtros de oficina según modo
       if (app.modo === 'todos') {
         filtros.style.display = 'flex';
-        if (!filtros.classList.contains('show')) filtros.classList.add('show');
       } else {
         filtros.style.display = 'none';
       }
 
-      // Filtrar agentes
       var filtrados = app.agentes.filter(function(a) {
-        // Modo oficina
         if (app.modo === 'todos' && app.oficina !== 'todas' && a.oficina !== app.oficina) return false;
-        // Búsqueda
         if (app.buscar) {
           var q = app.buscar.toLowerCase();
           if ((a.nombre || '').toLowerCase().indexOf(q) === -1 && (a.extension || '').toLowerCase().indexOf(q) === -1) return false;
@@ -423,14 +456,12 @@
       if (filtrados.length === 0) {
         seccion.style.display = 'none';
         empty.classList.remove('hidden');
-        if (!empty.classList.contains('show')) empty.classList.add('show');
         document.getElementById('btnEjecutar').disabled = true;
         return;
       }
 
       seccion.style.display = '';
       empty.classList.add('hidden');
-      if (!seccion.classList.contains('show')) seccion.classList.add('show');
 
       filtrados.forEach(function(a, i) {
         var card = document.createElement('div');
@@ -459,7 +490,6 @@
         lista.appendChild(card);
       });
 
-      // Habilitar/deshabilitar botón ejecutar
       var btn = document.getElementById('btnEjecutar');
       if (app.modo === 'agente' && !app.agenteSeleccionado) {
         btn.disabled = true;
@@ -473,15 +503,11 @@
     function seleccionarModo(modo) {
       app.modo = modo;
       app.agenteSeleccionado = null;
-      app.pagina = 1;
-
-      // Actualizar UI de modo
       document.querySelectorAll('.mode-option').forEach(function(opt) {
         opt.classList.remove('active');
         var input = opt.querySelector('input');
         if (input.value === modo) { opt.classList.add('active'); input.checked = true; }
       });
-
       renderizarLista();
     }
 
@@ -490,12 +516,10 @@
       renderizarLista();
     }
 
-    /* Filtros */
     document.getElementById('filtroOficina').addEventListener('change', function() {
       app.oficina = this.value;
       renderizarLista();
     });
-
     document.getElementById('filtroBuscar').addEventListener('input', function() {
       app.buscar = this.value.trim().toLowerCase();
       renderizarLista();
@@ -517,7 +541,6 @@
       }
 
       resumen.style.display = 'block';
-      if (!resumen.classList.contains('show')) resumen.classList.add('show');
       texto.innerHTML =
         '<strong>' + escapeHtml(agente.nombre) + '</strong> (Ext. ' + escapeHtml(agente.extension) + ')' +
         ' — Oficina: ' + escapeHtml(agente.oficina) +
@@ -537,7 +560,6 @@
       google.script.run.withSuccessHandler(function(result) {
         btn.textContent = 'Limpiar conectados';
         btn.disabled = false;
-
         if (result.ok) {
           mostrarMensaje(result.mensaje, 'exito');
           setTimeout(function() { google.script.host.close(); }, 1500);

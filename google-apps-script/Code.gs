@@ -185,8 +185,8 @@ function seleccionarOficinaYEjecutar_limpiarConectados() {
   var ui = SpreadsheetApp.getUi();
   try {
     var html = HtmlService.createHtmlOutputFromFile('SeleccionarOficina_LimpiarConectados')
-      .setWidth(520)
-      .setHeight(340);
+      .setWidth(950)
+      .setHeight(650);
     ui.showModalDialog(html, 'Limpiar Conectados');
   } catch (err) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();

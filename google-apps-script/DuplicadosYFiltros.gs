@@ -93,8 +93,19 @@ function organizarListaMenu() {
       datosOrdenados.push(datos[filasVacias[v]]);
     }
 
-    // 6. Escribir todo de golpe (1 llamada a la API) solo sobre columnas B..W
-    hoja.getRange(2, COL_INICIO, datosOrdenados.length, numCols).setValues(datosOrdenados);
+    // 6. Escribir en lotes pequeños para evitar el timeout de 30s de Apps Script.
+    //    Un setValues de 44k+ filas x 22 columnas en una sola llamada supera el límite.
+    var TAMANO_LOTE = 3000; // filas por llamada API
+    var filasEscritas = 0;
+    for (var loteIni = 0; loteIni < datosOrdenados.length; loteIni += TAMANO_LOTE) {
+      var loteFin = Math.min(loteIni + TAMANO_LOTE, datosOrdenados.length);
+      var loteDatos = datosOrdenados.slice(loteIni, loteFin);
+      var filaInicioHoja = 2 + loteIni;
+      hoja.getRange(filaInicioHoja, COL_INICIO, loteDatos.length, numCols).setValues(loteDatos);
+      filasEscritas += loteDatos.length;
+      // Liberar memoria entre lotes para evitar acumulación
+      SpreadsheetApp.flush();
+    }
 
     // 7. Limpiar filas sobrantes (quedaban entre medio y ahora todas las vacías van al final)
     var filasOcupadas = datosOrdenados.length;
@@ -104,7 +115,7 @@ function organizarListaMenu() {
     }
 
     SpreadsheetApp.flush();
-    ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
+    ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nEscritas en lotes de ' + TAMANO_LOTE + '.\nHoja: ' + nombreHoja);
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'organizarListaMenu', err, {
       hoja: hoja ? hoja.getName() : 'desconocida',

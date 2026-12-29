@@ -495,15 +495,17 @@
       agentes.forEach(function(a) { totalConectados += a.conectadosEnHoja; });
 
       resumen.innerHTML =
-        '<div class="summary-card">' +
-        '  <h3>Agentes de la oficina ' + oficinaSeleccionada + '</h3>' +
-        '  <div class="valor">' + agentes.length + '</div>' +
-        '  <div class="label">agente(s) activo(s)</div>' +
-        '</div>' +
-        '<div class="summary-card" style="margin-left: 12px;">' +
-        '  <h3>Conectados totales</h3>' +
-        '  <div class="valor">' + totalConectados + '</div>' +
-        '  <div class="label">cliente(s) con "Conectado" en hoja</div>' +
+        '<div class="summary-grid fade-in fade-in-4">' +
+        '  <div class="summary-card">' +
+        '    <h3>Agentes de la oficina ' + oficinaSeleccionada + '</h3>' +
+        '    <div class="valor">' + agentes.length + '</div>' +
+        '    <div class="label">agente(s) activo(s)</div>' +
+        '  </div>' +
+        '  <div class="summary-card">' +
+        '    <h3>Conectados totales</h3>' +
+        '    <div class="valor">' + totalConectados + '</div>' +
+        '    <div class="label">cliente(s) con "Conectado" en hoja</div>' +
+        '  </div>' +
         '</div>';
 
       agentes.forEach(function(a, i) {

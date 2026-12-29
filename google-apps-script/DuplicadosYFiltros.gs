@@ -23,43 +23,88 @@ function organizarListaMenu() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   try {
     var hoja = ss.getActiveSheet();
+    var nombreHoja = hoja.getName();
 
-    // Se puede organizar desde cualquier hoja (CRM, hojas de agentes, etc.)
+    // No organizar hojas del sistema ni de resumen (no tienen filas de clientes).
+    if (nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
+        || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES
+        || nombreHoja === HOJA_ERRORES || nombreHoja === HOJA_DATOS) {
+      ui.alert('No se puede organizar la hoja "' + nombreHoja + '".\n\nUsa esta opción desde la hoja CRM o desde una hoja de agente ("Nombre - EXTENSION").');
+      return;
+    }
 
     var ultimaFila = hoja.getLastRow();
-    if (ultimaFila < 2) return;
+    if (ultimaFila < 2) {
+      ui.alert('La hoja "' + nombreHoja + '" no tiene datos para organizar.');
+      return;
+    }
 
-    var ultimaColumna = hoja.getLastColumn();
+    // Columnas reales de datos: B(2)..W(23). Columna A (1) se ignora.
+    // Usar un rango fijo evita leer columnas vacías lejanas (getLastColumn)
+    // que hincharían el rango y causarían timeout en CRMs grandes (44k+ filas).
+    var COL_INICIO = 2;   // B
+    var COL_FIN = COL_CRM.ASESOR_ASIGNADO; // W = 23
+    var numCols = COL_FIN - COL_INICIO + 1; // 22 columnas
     var n = ultimaFila - 1;
 
     // 1. Leer todos los datos de una sola vez (1 llamada a la API)
-    var datos = hoja.getRange(2, 1, n, ultimaColumna).getValues();
+    var datos = hoja.getRange(2, COL_INICIO, n, numCols).getValues();
 
-    // 2. Calcular orden de prioridad para cada fila según el estado (columna F)
-    var idxEstado = COL_CRM.TIPIFICACION - 1;
-    var filasConOrden = [];
+    // 2. Separar filas con datos (tienen número en columna D -> índice 2 dentro del rango B..W)
+    //    de las filas vacías. Las vacías se dejan al final y no se reordenan.
+    var idxNumero = COL_CRM.NUMERO - COL_INICIO;   // 4 - 2 = 2
+    var idxEstado = COL_CRM.TIPIFICACION - COL_INICIO; // 6 - 2 = 4
+
+    var filasConDatos = [];
+    var filasVacias = [];
     for (var i = 0; i < n; i++) {
+      var numero = str_(datos[i][idxNumero]);
+      if (numero) {
+        filasConDatos.push(i);
+      } else {
+        filasVacias.push(i);
+      }
+    }
+
+    if (filasConDatos.length === 0) {
+      ui.alert('No hay filas con datos para organizar en la hoja "' + nombreHoja + '".');
+      return;
+    }
+
+    // 3. Calcular orden de prioridad para cada fila según el estado (columna F)
+    var filasConOrden = [];
+    for (var x = 0; x < filasConDatos.length; x++) {
+      var i = filasConDatos[x];
       var valorF = String(datos[i][idxEstado] || '').toLowerCase();
       var orden = ORDEN_ORGANIZAR.indexOf(valorF);
       if (orden === -1) orden = 999; // estados desconocidos van al final
       filasConOrden.push({ orden: orden, indice: i });
     }
 
-    // 3. Ordenar por prioridad (menor número = primero)
+    // 4. Ordenar por prioridad (menor número = primero)
     filasConOrden.sort(function (a, b) { return a.orden - b.orden; });
 
-    // 4. Construir array reordenado en memoria
+    // 5. Construir array reordenado en memoria: datos ordenados + filas vacías al final
     var datosOrdenados = [];
-    for (var k = 0; k < n; k++) {
+    for (var k = 0; k < filasConOrden.length; k++) {
       datosOrdenados.push(datos[filasConOrden[k].indice]);
     }
+    for (var v = 0; v < filasVacias.length; v++) {
+      datosOrdenados.push(datos[filasVacias[v]]);
+    }
 
-    // 5. Escribir todo de golpe (1 llamada a la API)
-    // Es eficiente incluso con 40k+ filas: solo 2 llamadas totales (getValues + setValues)
-    hoja.getRange(2, 1, n, ultimaColumna).setValues(datosOrdenados);
+    // 6. Escribir todo de golpe (1 llamada a la API) solo sobre columnas B..W
+    hoja.getRange(2, COL_INICIO, datosOrdenados.length, numCols).setValues(datosOrdenados);
+
+    // 7. Limpiar filas sobrantes (quedaban entre medio y ahora todas las vacías van al final)
+    var filasOcupadas = datosOrdenados.length;
+    var filasSobrantes = n - filasOcupadas;
+    if (filasSobrantes > 0) {
+      hoja.getRange(2 + filasOcupadas, COL_INICIO, filasSobrantes, numCols).clearContent();
+    }
 
     SpreadsheetApp.flush();
-    ui.alert('Lista organizada por prioridad de estado.');
+    ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'organizarListaMenu', err, {
       hoja: hoja ? hoja.getName() : 'desconocida',

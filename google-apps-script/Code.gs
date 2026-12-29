@@ -22,6 +22,13 @@ var crearHojaDatosMenu;                      // Definida en Datos.gs
 var estadisticasMenu;                        // Definida en Datos.gs
 var obtenerClientesCRM;                      // Definida en Datos.gs
 var obtenerListaAgentesParaSeleccionar;      // Definida en PanelControlYAgentes.gs
+var obtenerAgentesParaSeleccionarRapido;     // Definida en PanelControlYAgentes.gs
+var obtenerAgentesOficinaConConectadosUI;    // Definida en RedistribucionConectados.gs
+var ejecutarRevolverConectadosServidor;      // Definida en RedistribucionConectados.gs
+var obtenerDatosEstadisticas;                // Definida en Datos.gs
+var obtenerNombresEstandarConfigAgentes;     // Definida en ExportacionYEstandarizacion.gs
+var obtenerNombresNoEstandarEnCRM;           // Definida en ExportacionYEstandarizacion.gs
+var obtenerNombresNoEstandarEnPerfilados;    // Definida en ExportacionYEstandarizacion.gs
 
 // =========================================================================
 // onEdit: hoja de agente (sincroniza tipificación/comentarios a CRM)

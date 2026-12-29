@@ -53,12 +53,65 @@
       overflow-x: hidden;
     }
 
-    .header {
-      margin-bottom: 24px;
+    /* ===== Fade-in genérico (lento y suave) ===== */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
       opacity: 0;
       transform: translateY(20px);
+    }
+    .fade-in.show {
       animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.1s;
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .fade-in-1 { animation-delay: 0.1s; }
+    .fade-in-2 { animation-delay: 0.2s; }
+    .fade-in-3 { animation-delay: 0.3s; }
+    .fade-in-4 { animation-delay: 0.4s; }
+    .fade-in-5 { animation-delay: 0.5s; }
+    .fade-in-6 { animation-delay: 0.6s; }
+
+    /* ===== Stagger para filas de tabla ===== */
+    .stagger-list > * {
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+      animation-delay: calc(var(--index, 0) * 40ms);
+    }
+    @keyframes stagger-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Skeleton placeholders ===== */
+    .skeleton-cell {
+      height: 16px;
+      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
+      animation: shimmer var(--duration-slower) linear infinite;
+      border-radius: var(--radius);
+    }
+    .skeleton-cell.w260 { width: 260px; }
+    .skeleton-cell.w120 { width: 120px; }
+    .skeleton-cell.w140 { width: 140px; }
+    .skeleton-cell.w100 { width: 100px; }
+    @keyframes shimmer {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+    .skeleton-row {
+      height: 40px;
+      display: table-row;
+    }
+    .skeleton-row td {
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f4;
+    }
+    .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+
+    /* ===== Header ===== */
+    .header {
+      margin-bottom: 24px;
     }
     .header h1 {
       font-size: 18px;
@@ -79,10 +132,6 @@
       padding: 16px;
       margin-bottom: 20px;
       box-shadow: var(--shadow);
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.2s;
     }
     .mode-selector h2 {
       font-size: 13px;
@@ -125,10 +174,6 @@
       gap: 16px;
       align-items: center;
       flex-wrap: wrap;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.3s;
     }
     .filter-group { display: flex; flex-direction: column; gap: 6px; }
     .filter-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
@@ -145,10 +190,6 @@
       padding: 16px;
       box-shadow: var(--shadow);
       margin-bottom: 20px;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.4s;
     }
     .agents-section h2 {
       font-size: 13px;
@@ -220,11 +261,6 @@
       color: #1d4ed8;
     }
 
-    .agent-stats { display: flex; gap: 12px; font-size: 11px; }
-    .agent-stat { display: flex; flex-direction: column; gap: 2px; }
-    .agent-stat .label { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-    .agent-stat .value { font-weight: 700; color: var(--text); }
-
     .badge-activo { background: #dcfce7; color: #15803d; }
     .badge-inactivo { background: #fee2e2; color: #dc2626; }
 
@@ -254,10 +290,6 @@
       justify-content: flex-end;
       gap: 10px;
       margin-top: 24px;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.5s;
     }
 
     button {
@@ -297,25 +329,6 @@
     /* Resumen de selección */
     #divResumenSeleccion {
       margin-bottom: 20px;
-      opacity: 0;
-      transform: translateY(20px);
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      animation-delay: 0.4s;
-    }
-
-    /* Fade-in genérico */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Stagger para filas de tabla */
-    table.agents-table tbody tr {
-      animation: stagger-in var(--duration-normal) var(--ease-out) both;
-    }
-    @keyframes stagger-in {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -331,6 +344,10 @@
         opacity: 1 !important;
         transform: none !important;
       }
+      .skeleton-cell {
+        animation: none !important;
+        background: #f1f3f4 !important;
+      }
     }
 
     @media (max-width: 900px) {
@@ -344,7 +361,7 @@
   <div id="msg"></div>
 
   <div class="container">
-    <div class="header">
+    <div class="header fade-in fade-in-1">
       <h1>Limpiar Mal momento y Not interest</h1>
       <p>Elimina filas con Tipificación "Mal momento" y "Not interest" de las hojas de agentes y actualiza el CRM.</p>
     </div>
@@ -352,7 +369,7 @@
     <div id="divMensaje"></div>
 
     <!-- Paso 1: Modo de selección -->
-    <div id="pasoModo" class="mode-selector">
+    <div id="pasoModo" class="mode-selector fade-in fade-in-2">
       <h2>Seleccionar alcance</h2>
       <div class="mode-options">
         <div class="mode-option active" onclick="seleccionarModo('todos')">
@@ -367,7 +384,7 @@
     </div>
 
     <!-- Paso 2: Filtros de oficina (modo todos) -->
-    <div id="filtrosOficina" class="filters-bar">
+    <div id="filtrosOficina" class="filters-bar fade-in fade-in-3">
       <div class="filter-group">
         <label class="filter-label">Oficina</label>
         <select class="filter-select" id="filtroOficina">
@@ -383,7 +400,7 @@
     </div>
 
     <!-- Paso 3: Lista de agentes -->
-    <div id="seccionAgentes" class="agents-section">
+    <div id="seccionAgentes" class="agents-section fade-in fade-in-4">
       <h2>
         Agentes disponibles
         <span class="agents-count" id="contAgentes">0 agentes</span>
@@ -400,7 +417,12 @@
             <th class="center">Not interest</th>
           </tr>
         </thead>
-        <tbody id="tbodyAgentes"></tbody>
+        <tbody id="tbodyAgentes">
+          <!-- Skeleton sweep mientras cargan los datos -->
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td></tr>
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td></tr>
+          <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td><td><div class="skeleton-cell w100"></div></td></tr>
+        </tbody>
       </table>
       <div id="divEmptyAgentes" class="empty-state hidden">
         <h3>No hay agentes disponibles</h3>
@@ -409,14 +431,14 @@
     </div>
 
     <!-- Resumen de selección -->
-    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;">
+    <div id="divResumenSeleccion" style="margin-bottom: 20px; display: none;" class="fade-in fade-in-5">
       <div style="background: var(--primary-bg); border: 1px solid #fecaca; border-radius: var(--radius); padding: 12px 16px;">
         <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #dc2626; margin-bottom: 4px;">Selección actual</div>
         <div style="font-size: 13px; color: var(--text);" id="textoSeleccion"></div>
       </div>
     </div>
 
-    <div class="actions">
+    <div class="actions fade-in fade-in-6">
       <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
       <button class="primary" id="btnEjecutar" onclick="ejecutar()">Limpiar Mal momento y Not interest</button>
     </div>
@@ -429,7 +451,8 @@
       oficina: 'todas',
       buscar: '',
       agentes: [],
-      agenteSeleccionado: null
+      agenteSeleccionado: null,
+      cargado: false
     };
 
     function mostrarMensaje(texto, tipo) {
@@ -442,15 +465,25 @@
 
     function escapeHtml(t) { if (!t) return ''; return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;'); }
 
-    /* Carga inicial */
+    /* Carga inicial - datos de ConfigAgentes (instantáneo) */
     function cargarDatos() {
       google.script.run.withSuccessHandler(function(agentes) {
         app.agentes = agentes;
+        app.cargado = true;
         renderizarLista();
         actualizarResumenSeleccion();
+        mostrarContenido();
       }).withFailureHandler(function(err) {
         mostrarMensaje('Error al cargar agentes: ' + String(err), 'error');
-      }).obtenerListaAgentesParaSeleccionar();
+        mostrarContenido();
+      }).obtenerAgentesParaSeleccionarRapido();
+    }
+
+    function mostrarContenido() {
+      var elems = document.querySelectorAll('.fade-in');
+      for (var i = 0; i < elems.length; i++) {
+        elems[i].classList.add('show');
+      }
     }
 
     function renderizarLista() {
@@ -497,6 +530,7 @@
         var oficinaTag = '<span class="oficina-tag">' + escapeHtml(a.oficina) + '</span>';
 
         var tr = document.createElement('tr');
+        tr.style.setProperty('--index', i);
         tr.className = claseSeleccionada;
         if (app.modo === 'agente' && a.activo) {
           tr.onclick = function() { seleccionarAgente(a.extension); };

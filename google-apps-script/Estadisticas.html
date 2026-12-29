@@ -64,8 +64,13 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    .fade-in.show {
       animation: fadeInUp 0.6s var(--ease-out) forwards;
       opacity: 1;
+      transform: translateY(0);
     }
     .fade-in-1 { animation-delay: 0.1s; }
     .fade-in-2 { animation-delay: 0.2s; }
@@ -470,6 +475,12 @@
         // Ocultar skeletons, mostrar valores reales
         todosSkeleton.forEach(function(s) { s.style.display = 'none'; });
         todosReal.forEach(function(r) { r.style.display = 'block'; });
+
+        // Mostrar elementos con fade-in (lento y suave)
+        var fadeElems = document.querySelectorAll('.fade-in');
+        for (var i = 0; i < fadeElems.length; i++) {
+          fadeElems[i].classList.add('show');
+        }
 
         renderizarKPIs();
         inicializarFiltrosOficina();

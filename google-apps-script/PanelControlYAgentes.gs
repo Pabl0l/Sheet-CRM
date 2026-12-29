@@ -805,3 +805,129 @@ function obtenerListaAgentesParaSeleccionar() {
   return agentes;
 }
 
+/**
+ * Obtiene lista de agentes para selección en diálogos HTML.
+ * Lee ÚNICAMENTE de la hoja ConfigAgentes (fórmulas nativas pre-cargadas) para
+ * respuesta instantánea, sin leer 44k+ filas del CRM ni leer cada hoja de agente.
+ * Si faltan fórmulas en filas existentes, se generan al menos una vez.
+ *
+ * @returns {Array<{nombre, extension, oficina, activo, tieneHoja, clientesCRM,
+ *   conectados, malMomento, notInterest, nuevo, encurso, abierto, perfilado,
+ *   peru, mexico, chile, otros, nombreExt, capacidad}>}
+ */
+function obtenerAgentesParaSeleccionarRapido() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var shConfig = getHojaConfigAgentes_(ss);
+  var last = shConfig.getLastRow();
+  var agentes = [];
+
+  if (last < 2) return agentes;
+
+  // --- Asegurar que todas las filas de agente tengan fórmulas (generar una vez) ---
+  try {
+    var fCountif = getFuncName_('COUNTIF');
+    var fCountifs = getFuncName_('COUNTIFS');
+    var sep = getFormulaSep_();
+    var filasSinFormula = [];
+    var datosCheck = shConfig.getRange(2, 1, last - 1, 6).getValues();
+    for (var i = 0; i < datosCheck.length; i++) {
+      var nombre = str_(datosCheck[i][0]);
+      if (!nombre || nombre === 'TOTAL' || nombre === 'TOTAL DISPONIBLE' || nombre === 'RESUMEN CRM') continue;
+      var colF = shConfig.getRange(i + 2, 6).getValue();
+      if (colF === '' || colF === null) {
+        filasSinFormula.push(i + 2);
+      }
+    }
+    if (filasSinFormula.length > 0) {
+      for (var f = 0; f < filasSinFormula.length; f++) {
+        agregarFormulasFilaConfigAgentes_(shConfig, filasSinFormula[f]);
+      }
+      SpreadsheetApp.flush();
+    }
+  } catch (e) {
+    // Si falla la generación de fórmulas, continuar con los datos que haya
+  }
+
+  // --- Leer toda ConfigAgentes de una sola vez (columnas A-Q = 17 columnas) ---
+  var datos = shConfig.getRange(2, 1, last - 1, 17).getValues();
+
+  // Índice de extensiones que tienen hoja propia
+  var hojasConExtension = {};
+  var hojasSistema = [HOJA_CRM, HOJA_CONFIG_AGENTES, HOJA_LOTES, HOJA_AUDITORIA, HOJA_ASIGNACIONES];
+  var sheets = ss.getSheets();
+  for (var s = 0; s < sheets.length; s++) {
+    var nombreHoja = sheets[s].getName();
+    if (hojasSistema.indexOf(nombreHoja) !== -1) continue;
+    var idx = nombreHoja.lastIndexOf(' - ');
+    if (idx !== -1) {
+      var ext = str_(nombreHoja.substring(idx + 3));
+      if (ext) hojasConExtension[ext] = true;
+    }
+  }
+
+  var estadosNombres = ['Nuevo', 'Conectado', 'En curso', 'Abierto', 'Mal momento', 'Not interest', 'Perfilado'];
+  var paisesNombres = ['Perú', 'México', 'Chile', 'Otros'];
+
+  for (var i = 0; i < datos.length; i++) {
+    var f = datos[i];
+    var nombre = str_(f[0]);
+    if (!nombre || nombre === 'TOTAL' || nombre === 'TOTAL DISPONIBLE' || nombre === 'RESUMEN CRM') continue;
+
+    var extension = str_(f[1]);
+    var oficina = str_(f[2]);
+    var hojaDestino = str_(f[3]);
+    var activoStr = str_(f[4]);
+    var clientesCRM = parseInt(str_(f[5]), 10) || 0;
+
+    // Estados desde columnas G-M (índices 6-12)
+    var estados = {};
+    for (var s = 0; s < estadosNombres.length; s++) {
+      estados[estadosNombres[s]] = parseInt(str_(f[6 + s]), 10) || 0;
+    }
+
+    // Países desde columnas N-Q (índices 13-16)
+    var paises = {};
+    for (var p = 0; p < paisesNombres.length; p++) {
+      paises[paisesNombres[p]] = parseInt(str_(f[13 + p]), 10) || 0;
+    }
+
+    var activo = (activoStr.toLowerCase() === 'sí' || activoStr.toLowerCase() === 'si' ||
+                  activoStr.toLowerCase() === 'yes' || activoStr === '1' || activoStr.toLowerCase() === 'true');
+    var tieneHoja = hojasConExtension[extension] === true;
+
+    agentes.push({
+      nombre: toTitleCase(nombre),
+      extension: extension,
+      nombreExt: nombre + ' - ' + extension,
+      oficina: oficina || '—',
+      hojaDestino: hojaDestino,
+      clientesCRM: clientesCRM,
+      conectados: estados['Conectado'] || 0,
+      malMomento: estados['Mal momento'] || 0,
+      notInterest: estados['Not interest'] || 0,
+      nuevo: estados['Nuevo'] || 0,
+      encurso: estados['En curso'] || 0,
+      abierto: estados['Abierto'] || 0,
+      perfilado: estados['Perfilado'] || 0,
+      peru: paises['Perú'] || 0,
+      mexico: paises['México'] || 0,
+      chile: paises['Chile'] || 0,
+      otros: paises['Otros'] || 0,
+      tieneHoja: tieneHoja,
+      activo: activo,
+      capacidad: 50
+    });
+  }
+
+  // Ordenar por nombre
+  agentes.sort(function(a, b) {
+    var na = (a.nombre || '').toLowerCase();
+    var nb = (b.nombre || '').toLowerCase();
+    if (na < nb) return -1;
+    if (na > nb) return 1;
+    return 0;
+  });
+
+  return agentes;
+}
+

@@ -255,6 +255,7 @@
           badge.textContent = '';
           cont.classList.add('show');
           if (!botones.classList.contains('show')) botones.classList.add('show');
+          mostrarContenido();
           return;
         }
 
@@ -283,6 +284,14 @@
         html += '</tbody></table>';
         cont.innerHTML = html;
         cont.classList.add('show');
+        mostrarContenido();
+      }
+
+      function mostrarContenido() {
+        var elems = document.querySelectorAll('.fade-in');
+        for (var i = 0; i < elems.length; i++) {
+          elems[i].classList.add('show');
+        }
       }
 
       function opcionesEstandar(valorActual) {

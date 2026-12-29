@@ -1,273 +1,41 @@
 <!DOCTYPE html>
-<html>
-  <head>
-    <base target="_top">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-    <style>
-      * { box-sizing: border-box; margin: 0; padding: 0; }
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Revolver conectados — Ascend CRM</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
-      :root {
-        --duration-fast: 100ms;
-        --duration-normal: 200ms;
-        --duration-slow: 300ms;
-        --duration-slower: 500ms;
+    :root {
+      --duration-fast: 100ms;
+      --duration-normal: 200ms;
+      --duration-slow: 300ms;
+      --duration-slower: 500ms;
 
-        --ease-out: cubic-bezier(0, 0, 0.2, 1);
-        --ease-in: cubic-bezier(0.4, 0, 1, 1);
-        --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-        --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-      }
-
-      body {
-        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        background: #f8f9fa;
-        color: #202124;
-        padding: 24px;
-        min-height: 500px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        overflow-x: hidden;
-      }
-
-      .container { max-width: 800px; width: 100%; overflow-x: hidden; }
-
-      .header { margin-bottom: 24px; }
-
-      .header h1 {
-        font-size: 20px;
-        font-weight: 600;
-        color: #202124;
-        margin-bottom: 6px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-
-      .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
-
-      /* Oficina selector integrado */
-      .oficina-selector {
-        margin: 16px 0;
-        padding: 14px 18px;
-        background: #ffffff;
-        border: 1px solid #dadce0;
-        border-radius: 6px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        justify-content: center;
-      }
-      .oficina-selector label {
-        font-size: 12px;
-        color: #5f6368;
-        font-weight: 500;
-        margin: 0;
-      }
-      .oficina-selector button.office {
-        padding: 8px 14px;
-        border-radius: 4px;
-        border: 2px solid #dadce0;
-        background: #ffffff;
-        color: #202124;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        font-family: inherit;
-        margin: 0;
-      }
-      .oficina-selector button.office:hover { border-color: #1a73e8; background: #f8f9fa; }
-      .oficina-selector button.office.selected {
-        border-color: #4CAF50;
-        background: #e8f5e9;
-        color: #2e7d32;
-      }
-
-      /* Summary card */
-      .summary-card {
-        background: #ffffff;
-        border: 1px solid #dadce0;
-        border-radius: 6px;
-        padding: 16px 18px;
-        margin-bottom: 16px;
-      }
-      .summary-card h3 {
-        font-size: 13px;
-        font-weight: 600;
-        color: #202124;
-        margin-bottom: 8px;
-      }
-      .summary-card .valor {
-        font-size: 24px;
-        font-weight: 700;
-        color: #4CAF50;
-      }
-      .summary-card .label {
-        font-size: 11px;
-        color: #5f6368;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-      }
-
-      /* Table */
-      .table-wrap {
-        border: 1px solid #dadce0;
-        border-radius: 6px;
-        background: #ffffff;
-        overflow: hidden;
-        margin-bottom: 24px;
-      }
-      table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      th {
-        background: #f8f9fa;
-        color: #5f6368;
-        font-weight: 600;
-        padding: 12px 14px;
-        text-align: left;
-        border-bottom: 1px solid #dadce0;
-        white-space: nowrap;
-      }
-      td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
-      tr:last-child td { border-bottom: none; }
-      tr:hover td { background: #e8f0fe; }
-
-      .badge {
-        display: inline-block;
-        padding: 2px 8px;
-        border-radius: 10px;
-        font-size: 11px;
-        font-weight: 600;
-        text-transform: uppercase;
-      }
-      .badge-conectados { background: #e8f0fe; color: #1565c0; }
-
-      /* Loader overlay */
-      #loaderOverlay {
-        position: fixed;
-        top: 0; left: 0; width: 100%; height: 100%;
-        background: rgba(248, 249, 250, 0.9); z-index: 1000;
-        display: flex; align-items: center; justify-content: center;
-        flex-direction: column;
-      }
-      .loader-spinner {
-        width: 40px; height: 40px; border: 4px solid #e0e0e0;
-        border-top: 4px solid #4CAF50; border-radius: 50%;
-        animation: spin 1s linear infinite; margin-bottom: 12px;
-      }
-      @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-      .loader-text { font-size: 14px; color: #5f6368; font-weight: 500; }
-
-      /* Skeleton summary card */
-      .skeleton-card {
-        background: #ffffff; border: 1px solid #dadce0; border-radius: 6px;
-        padding: 16px 18px; margin-bottom: 16px;
-      }
-      .skeleton-title { height: 14px; background: #f1f3f4; border-radius: 4px; width: 70%; margin-bottom: 8px; }
-      .skeleton-value { height: 32px; background: #f1f3f4; border-radius: 6px; width: 60px; margin-bottom: 8px; animation: pulse 1.5s ease-in-out infinite; }
-      .skeleton-label { height: 12px; background: #f1f3f4; border-radius: 4px; width: 100px; animation: pulse 1.5s ease-in-out infinite; }
-      @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
-
-      /* Skeleton table */
-      .skeleton-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      .skeleton-table td {
-        padding: 12px 14px; border-bottom: 1px solid #f1f3f4;
-      }
-      .skeleton-cell { height: 16px; background: #f1f3f4; border-radius: 4px; animation: pulse 1.5s ease-in-out infinite; }
-      .skeleton-cell.w260 { width: 260px; }
-      .skeleton-cell.w120 { width: 120px; }
-      .skeleton-cell.w140 { width: 140px; }
-      .skeleton-cell.w160 { width: 160px; }
-
-      /* Messages */
-      #divMensaje {
-        margin-top: 16px; padding: 14px 18px; border-radius: 6px;
-        font-size: 13px; display: none; border: 1px solid transparent;
-        animation: slideIn 0.3s ease; line-height: 1.6; text-align: left;
-      }
-      .exito { background: #e8f5e9; border-color: #4CAF50; color: #2e7d32; }
-      .error { background: #ffebee; border-color: #f44336; color: #c62828; }
-      .info { background: #e3f2fd; border-color: #2196f3; color: #1565c0; }
-      @keyframes slideIn {
-        from { opacity: 0; transform: translateY(-8px); }
-        to { opacity: 1; transform: translateY(0); }
-      }
-
-      /* Actions */
-      .actions {
-        display: flex; gap: 10px; justify-content: center; margin-top: 24px;
-      }
-
-      button {
-        padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
-        font-size: 13px; font-weight: 500; cursor: pointer;
-        font-family: inherit; background: #ffffff; color: #202124;
-        transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
-      }
-      button:active { transform: scale(0.97); }
-      button:hover { background: #f8f9fa; border-color: #dadce0; }
-      button.primary {
-        background: #4CAF50; color: #ffffff; border-color: #4CAF50;
-      }
-      button.primary:hover { background: #43a047; }
-      button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
-      button.secondary { background: #ffffff; color: #202124; }
-
-      .oculto { display: none !important; }
-      .empty-state {
-        text-align: center; padding: 40px; color: #5f6368;
-      }
-
-    .skeleton-grid { display: grid; gap: 12px; }
-    .skeleton-kpis { grid-template-columns: repeat(4, 1fr); }
-    .skeleton-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-    }
-    .skeleton-value {
-      height: 32px;
-      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
-      animation: shimmer var(--duration-slower) linear infinite;
-      border-radius: var(--radius);
-      margin-bottom: 8px;
-    }
-    .skeleton-label {
-      height: 12px;
-      background: #f1f3f4;
-      border-radius: var(--radius);
-      width: 60%;
-      margin: 0 auto;
-    }
-    .skeleton-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .skeleton-table td {
-      padding: 10px 14px;
-      border-bottom: 1px solid #f1f3f4;
-    }
-    .skeleton-cell {
-      height: 16px;
-      background: linear-gradient(90deg, transparent, oklch(1 0 0 / 0.4), transparent);
-      animation: shimmer var(--duration-slower) linear infinite;
-      border-radius: var(--radius);
-    }
-    .skeleton-cell.w200 { width: 200px; }
-    .skeleton-cell.w100 { width: 100px; }
-    .skeleton-cell.w80 { width: 80px; }
-    @keyframes shimmer {
-      from { transform: translateX(-100%); }
-      to { transform: translateX(100%); }
-    }
-    .stagger-list > * {
-      animation: stagger-in var(--duration-normal) var(--ease-out) both;
-      animation-delay: calc(var(--index, 0) * 40ms);
-    }
-    @keyframes stagger-in {
-      from { opacity: 0; transform: translateY(12px); }
-      to { opacity: 1; transform: translateY(0); }
+      --ease-out: cubic-bezier(0, 0, 0.2, 1);
+      --ease-in: cubic-bezier(0.4, 0, 1, 1);
+      --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    /* Fade-in animaciones */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f8f9fa;
+      color: #202124;
+      padding: 24px;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 800px; width: 100%; overflow-x: hidden; }
+
+    /* ===== Fade-in genérico (lento y suave) ===== */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
@@ -288,6 +56,189 @@
     .fade-in-5 { animation-delay: 0.5s; }
     .fade-in-6 { animation-delay: 0.6s; }
 
+    /* ===== Stagger para filas ===== */
+    .stagger-list > * {
+      animation: stagger-in var(--duration-normal) var(--ease-out) both;
+      animation-delay: calc(var(--index, 0) * 40ms);
+    }
+    @keyframes stagger-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ===== Skeleton ===== */
+    .skeleton-cell {
+      height: 16px;
+      background: #f1f3f4;
+      border-radius: 4px;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .skeleton-cell.w260 { width: 260px; }
+    .skeleton-cell.w120 { width: 120px; }
+    .skeleton-cell.w140 { width: 140px; }
+    .skeleton-cell.w160 { width: 160px; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .skeleton-row { height: 44px; display: table-row; }
+    .skeleton-row td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; }
+    .skeleton-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+    .header { margin-bottom: 24px; }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #202124;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .header p { font-size: 13px; color: #5f6368; margin-bottom: 0; }
+
+    .oficina-selector {
+      margin: 16px 0;
+      padding: 14px 18px;
+      background: #ffffff;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      justify-content: center;
+    }
+    .oficina-selector label {
+      font-size: 12px;
+      color: #5f6368;
+      font-weight: 500;
+      margin: 0;
+    }
+    .oficina-selector button.office {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 2px solid #dadce0;
+      background: #ffffff;
+      color: #202124;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+      margin: 0;
+    }
+    .oficina-selector button.office:hover { border-color: #1a73e8; background: #f8f9fa; }
+    .oficina-selector button.office.selected {
+      border-color: #4CAF50;
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .summary-card h3 {
+      font-size: 13px;
+      font-weight: 600;
+      color: #202124;
+      margin-bottom: 8px;
+    }
+    .summary-card .valor {
+      font-size: 24px;
+      font-weight: 700;
+      color: #4CAF50;
+    }
+    .summary-card .label {
+      font-size: 11px;
+      color: #5f6368;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .table-wrap {
+      border: 1px solid #dadce0;
+      border-radius: 6px;
+      background: #ffffff;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      background: #f8f9fa;
+      color: #5f6368;
+      font-weight: 600;
+      padding: 12px 14px;
+      text-align: left;
+      border-bottom: 1px solid #dadce0;
+      white-space: nowrap;
+    }
+    td { padding: 12px 14px; border-bottom: 1px solid #f1f3f4; color: #202124; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #e8f0fe; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .badge-conectados { background: #e8f0fe; color: #1565c0; }
+
+    #loaderOverlay {
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(248, 249, 250, 0.9); z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+    }
+    .loader-spinner {
+      width: 40px; height: 40px; border: 4px solid #e0e0e0;
+      border-top: 4px solid #4CAF50; border-radius: 50%;
+      animation: spin 1s linear infinite; margin-bottom: 12px;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .loader-text { font-size: 14px; color: #5f6368; font-weight: 500; }
+
+    #divMensaje {
+      margin-top: 16px; padding: 14px 18px; border-radius: 6px;
+      font-size: 13px; display: none; border: 1px solid transparent;
+      animation: slideIn 0.3s ease; line-height: 1.6; text-align: left;
+    }
+    .exito { background: #e8f5e9; border-color: #4CAF50; color: #2e7d32; }
+    .error { background: #ffebee; border-color: #f44336; color: #c62828; }
+    .info { background: #e3f2fd; border-color: #2196f3; color: #1565c0; }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .actions {
+      display: flex; gap: 10px; justify-content: center; margin-top: 24px;
+    }
+
+    button {
+      padding: 10px 20px; border-radius: 4px; border: 1px solid #dadce0;
+      font-size: 13px; font-weight: 500; cursor: pointer;
+      font-family: inherit; background: #ffffff; color: #202124;
+      transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+    }
+    button:active { transform: scale(0.97); }
+    button:hover { background: #f8f9fa; border-color: #dadce0; }
+    button.primary {
+      background: #4CAF50; color: #ffffff; border-color: #4CAF50;
+    }
+    button.primary:hover { background: #43a047; }
+    button.primary:disabled { background: #f1f3f4; color: #9aa0a6; border-color: #dadce0; cursor: not-allowed; }
+    button.secondary { background: #ffffff; color: #202124; }
+
+    .oculto { display: none !important; }
+    .empty-state {
+      text-align: center; padding: 40px; color: #5f6368;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -295,271 +246,251 @@
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
       }
-      .skeleton-value,
-      .skeleton-cell {
-        animation: none !important;
-        background: #f1f3f4 !important;
-      }
       .fade-in,
       .fade-in.show {
         animation: none !important;
         opacity: 1 !important;
         transform: none !important;
       }
+      .skeleton-cell { animation: none !important; background: #f1f3f4 !important; }
     }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <div class="header fade-in show">
-        <h1>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
-          </svg>
-          Revolver conectados entre agentes
-        </h1>
-        <p>Reparte equitativamente los clientes con Tipificación <b>"Conectado"</b> entre los agentes activos de una oficina.</p>
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header fade-in fade-in-1">
+      <h1>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4CAF50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+        </svg>
+        Revolver conectados entre agentes
+      </h1>
+      <p>Reparte equitativamente los clientes con Tipificación <b>"Conectado"</b> entre los agentes activos de una oficina.</p>
+    </div>
+
+    <div id="divMensaje"></div>
+
+    <!-- Contenido inicial (antes de ejecutar) -->
+    <div id="contenidoInicial" class="fade-in fade-in-2">
+      <div class="oficina-selector fade-in fade-in-3">
+        <label>Oficina:</label>
+        <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
+        <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
       </div>
 
-      <div id="divMensaje"></div>
+      <!-- Loader mientras carga -->
+      <div id="loaderCargando" class="oculto">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Cargando agentes...</div>
+      </div>
 
-      <!-- Contenido inicial (antes de ejecutar) -->
-      <div id="contenidoInicial" class="fade-in">
-        <div class="oficina-selector fade-in">
-          <label>Oficina:</label>
-          <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
-          <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
+      <!-- Skeleton mientras carga -->
+      <div id="skeletonContenido" class="oculto">
+        <div class="skeleton-card">
+          <div class="skeleton-title" style="height:14px;background:#f1f3f4;border-radius:4px;width:70%;margin-bottom:8px;"></div>
+          <div class="skeleton-value" style="height:32px;background:#f1f3f4;border-radius:6px;width:60px;margin-bottom:8px;animation:pulse 1.5s ease-in-out infinite;"></div>
+          <div class="skeleton-label" style="height:12px;background:#f1f3f4;border-radius:4px;width:100px;animation:pulse 1.5s ease-in-out infinite;"></div>
+        </div>
+        <div class="skeleton-card">
+          <div class="skeleton-title" style="height:14px;background:#f1f3f4;border-radius:4px;width:70%;margin-bottom:8px;"></div>
+          <div class="skeleton-value" style="height:32px;background:#f1f3f4;border-radius:6px;width:60px;margin-bottom:8px;animation:pulse 1.5s ease-in-out infinite;"></div>
+          <div class="skeleton-label" style="height:12px;background:#f1f3f4;border-radius:4px;width:100px;animation:pulse 1.5s ease-in-out infinite;"></div>
+        </div>
+        <table class="skeleton-table">
+          <tbody>
+            <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w160"></div></td></tr>
+            <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w160"></div></td></tr>
+            <tr class="skeleton-row"><td><div class="skeleton-cell w260"></div></td><td><div class="skeleton-cell w120"></div></td><td><div class="skeleton-cell w140"></div></td><td><div class="skeleton-cell w160"></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Contenido real (oculto hasta que carga) -->
+      <div id="divContenidoReal" class="oculto fade-in fade-in-5">
+        <div id="divResumenAgentes" style="margin-top: 16px;"></div>
+
+        <div id="divTablaAgentes">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 260px;">Agente</th>
+                  <th style="width: 120px;">Extensión</th>
+                  <th style="width: 140px;">Conectados en hoja</th>
+                  <th style="width: 160px;">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="stagger-list" id="tbodyAgentes"></tbody>
+            </table>
+          </div>
+          <p style="font-size: 12px; color: #5f6368; margin-top: 8px;">
+            Se moverán los conectados de forma equitativa entre estos agentes.
+          </p>
         </div>
 
-        <!-- Loader mientras carga -->
-        <div id="loaderCargando" class="oculto">
-          <div class="loader-spinner"></div>
-          <div class="loader-text">Cargando agentes...</div>
-        </div>
-
-        <!-- Skeleton mientras carga -->
-        <div id="skeletonContenido" class="oculto">
-          <div class="skeleton-card">
-            <div class="skeleton-title"></div>
-            <div class="skeleton-value"></div>
-            <div class="skeleton-label"></div>
-          </div>
-          <div class="skeleton-card">
-            <div class="skeleton-title"></div>
-            <div class="skeleton-value"></div>
-            <div class="skeleton-label"></div>
-          </div>
-          <table class="skeleton-table">
-            <tbody>
-              <tr>
-                <td><div class="skeleton-cell w260"></div></td>
-                <td><div class="skeleton-cell w120"></div></td>
-                <td><div class="skeleton-cell w140"></div></td>
-                <td><div class="skeleton-cell w160"></div></td>
-              </tr>
-              <tr>
-                <td><div class="skeleton-cell w260"></div></td>
-                <td><div class="skeleton-cell w120"></div></td>
-                <td><div class="skeleton-cell w140"></div></td>
-                <td><div class="skeleton-cell w160"></div></td>
-              </tr>
-              <tr>
-                <td><div class="skeleton-cell w260"></div></td>
-                <td><div class="skeleton-cell w120"></div></td>
-                <td><div class="skeleton-cell w140"></div></td>
-                <td><div class="skeleton-cell w160"></div></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- Contenido real (oculto hasta que carga) -->
-        <div id="divContenidoReal" class="oculto fade-in">
-          <div id="divResumenAgentes" style="margin-top: 16px;"></div>
-
-          <div id="divTablaAgentes">
-            <div class="table-wrap fade-in">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width: 260px;">Agente</th>
-                    <th style="width: 120px;">Extensión</th>
-                    <th style="width: 140px;">Conectados en hoja</th>
-                    <th style="width: 160px;">Acción</th>
-                  </tr>
-                </thead>
-                <tbody class="stagger-list" id="tbodyAgentes"></tbody>
-              </table>
-            </div>
-            <p style="font-size: 12px; color: #5f6368; margin-top: 8px;">
-              Se moverán los conectados de forma equitativa entre estos agentes.
-            </p>
-          </div>
-
-          <div id="divEmpty" class="empty-state oculto">
-            <p>No hay agentes activos en esta oficina.<br>Asegúrate de que existan hojas de agente creadas para esta oficina.</p>
-          </div>
-        </div>
-
-        <div class="actions fade-in">
-          <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
-          <button class="primary" id="btnEjecutar" onclick="ejecutar()">Revolver conectados</button>
+        <div id="divEmpty" class="empty-state oculto">
+          <p>No hay agentes activos en esta oficina.<br>Asegúrate de que existan hojas de agente creadas para esta oficina.</p>
         </div>
       </div>
 
-      <!-- Contenido de resultado (se muestra después de ejecutar) -->
-      <div id="contenidoResultado" class="oculto fade-in">
-        <div id="divResultadoMensaje" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;"></div>
-
-        <div class="actions fade-in">
-          <button class="primary" onclick="google.script.host.close()">Cerrar</button>
-        </div>
+      <div class="actions fade-in fade-in-6">
+        <button class="secondary" onclick="google.script.host.close()">Cancelar</button>
+        <button class="primary" id="btnEjecutar" onclick="ejecutar()">Revolver conectados</button>
       </div>
     </div>
 
-    <script>
-      var oficinaSeleccionada = 'FTD';
-      var agentesOficina = [];
+    <!-- Contenido de resultado (se muestra después de ejecutar) -->
+    <div id="contenidoResultado" class="oculto fade-in">
+      <div id="divResultadoMensaje" style="font-size: 14px; margin-bottom: 24px; line-height: 1.6;"></div>
 
-      function seleccionarOficina(oficina) {
-        oficinaSeleccionada = oficina;
-        var b1 = document.getElementById('btnOficinaFTD');
-        var b2 = document.getElementById('btnOficinaRETE');
-        if (oficina === 'FTD') { b1.classList.add('selected'); b2.classList.remove('selected'); }
-        else { b2.classList.add('selected'); b1.classList.remove('selected'); }
-        cargarAgentesOficina(oficina);
+      <div class="actions fade-in">
+        <button class="primary" onclick="google.script.host.close()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var oficinaSeleccionada = 'FTD';
+    var agentesOficina = [];
+
+    function seleccionarOficina(oficina) {
+      oficinaSeleccionada = oficina;
+      var b1 = document.getElementById('btnOficinaFTD');
+      var b2 = document.getElementById('btnOficinaRETE');
+      if (oficina === 'FTD') { b1.classList.add('selected'); b2.classList.remove('selected'); }
+      else { b2.classList.add('selected'); b1.classList.remove('selected'); }
+      cargarAgentesOficina(oficina);
+    }
+
+    function cargarAgentesOficina(oficina) {
+      // Mostrar loader y skeleton, ocultar contenido real
+      document.getElementById('loaderCargando').classList.remove('oculto');
+      document.getElementById('skeletonContenido').classList.remove('oculto');
+      document.getElementById('divContenidoReal').classList.add('oculto');
+      document.getElementById('divEmpty').classList.add('oculto');
+
+      google.script.run.withSuccessHandler(function(result) {
+        agentesOficina = result || [];
+        renderizarTablaAgentes(result);
+
+        // Ocultar loader y skeleton, mostrar contenido real con fade-in
+        document.getElementById('loaderCargando').classList.add('oculto');
+        document.getElementById('skeletonContenido').classList.add('oculto');
+        var real = document.getElementById('divContenidoReal');
+        real.classList.remove('oculto');
+        if (!real.classList.contains('show')) real.classList.add('show');
+      }).withFailureHandler(function(err) {
+        console.error('Error cargando agentes: ' + err);
+        document.getElementById('loaderCargando').classList.add('oculto');
+        document.getElementById('skeletonContenido').classList.add('oculto');
+        document.getElementById('divEmpty').classList.remove('oculto');
+      }).obtenerAgentesOficinaConConectadosUI(oficina);
+    }
+
+    function renderizarTablaAgentes(agentes) {
+      var resumen = document.getElementById('divResumenAgentes');
+      var tabla = document.getElementById('divTablaAgentes');
+      var empty = document.getElementById('divEmpty');
+      var tbody = document.getElementById('tbodyAgentes');
+
+      tbody.innerHTML = '';
+
+      if (!agentes || agentes.length === 0) {
+        resumen.innerHTML = '';
+        tabla.classList.add('oculto');
+        empty.classList.remove('oculto');
+        return;
       }
 
-      function cargarAgentesOficina(oficina) {
-        // Mostrar loader y skeleton, ocultar contenido real
-        document.getElementById('loaderCargando').classList.remove('oculto');
-        document.getElementById('skeletonContenido').classList.remove('oculto');
-        document.getElementById('divContenidoReal').classList.add('oculto');
-        document.getElementById('divEmpty').classList.add('oculto');
+      tabla.classList.remove('oculto');
+      empty.classList.add('oculto');
 
-        google.script.run.withSuccessHandler(function(result) {
-          agentesOficina = result || [];
-          renderizarTablaAgentes(result);
+      var totalConectados = 0;
+      agentes.forEach(function(a) { totalConectados += a.conectadosEnHoja; });
 
-          // Ocultar loader y skeleton, mostrar contenido real
-          document.getElementById('loaderCargando').classList.add('oculto');
-          document.getElementById('skeletonContenido').classList.add('oculto');
-          var real = document.getElementById('divContenidoReal');
-          real.classList.remove('oculto');
-          if (!real.classList.contains('show')) real.classList.add('show');
-        }).withFailureHandler(function(err) {
-          console.error('Error cargando agentes: ' + err);
-          document.getElementById('loaderCargando').classList.add('oculto');
-          document.getElementById('skeletonContenido').classList.add('oculto');
-          document.getElementById('divEmpty').classList.remove('oculto');
-        }).obtenerAgentesOficinaConConectadosUI(oficina);
-      }
+      resumen.innerHTML =
+        '<div class="summary-card">' +
+        '  <h3>Agentes de la oficina ' + oficinaSeleccionada + '</h3>' +
+        '  <div class="valor">' + agentes.length + '</div>' +
+        '  <div class="label">agente(s) activo(s)</div>' +
+        '</div>' +
+        '<div class="summary-card" style="margin-left: 12px;">' +
+        '  <h3>Conectados totales</h3>' +
+        '  <div class="valor">' + totalConectados + '</div>' +
+        '  <div class="label">cliente(s) con "Conectado" en hoja</div>' +
+        '</div>';
 
-      function renderizarTablaAgentes(agentes) {
-        var resumen = document.getElementById('divResumenAgentes');
-        var tabla = document.getElementById('divTablaAgentes');
-        var empty = document.getElementById('divEmpty');
-        var tbody = document.getElementById('tbodyAgentes');
+      agentes.forEach(function(a, i) {
+        var tr = document.createElement('tr');
+        tr.style.setProperty('--index', i);
+        tr.innerHTML =
+          '<td>' + escapeHtml(a.nombre) + '</td>' +
+          '<td>' + escapeHtml(a.extension) + '</td>' +
+          '<td><span class="badge badge-conectados">' + a.conectadosEnHoja + ' conectado(s)</span></td>' +
+          '<td>Recibirá conectados</td>';
+        tbody.appendChild(tr);
+      });
+    }
 
-        tbody.innerHTML = '';
+    function ejecutar() {
+      var btn = document.getElementById('btnEjecutar');
+      btn.textContent = 'Procesando...';
+      btn.disabled = true;
 
-        if (!agentes || agentes.length === 0) {
-          resumen.innerHTML = '';
-          tabla.classList.add('oculto');
-          empty.classList.remove('oculto');
-          if (!empty.classList.contains('show')) empty.classList.add('show');
-          return;
-        }
+      google.script.run.withSuccessHandler(function(result) {
+        btn.textContent = 'Revolver conectados';
+        btn.disabled = false;
 
-        tabla.classList.remove('oculto');
-        empty.classList.add('oculto');
+        var msgDiv = document.getElementById('divResultadoMensaje');
+        var inicial = document.getElementById('contenidoInicial');
+        var resultado = document.getElementById('contenidoResultado');
 
-        var totalConectados = 0;
-        agentes.forEach(function(a) { totalConectados += a.conectadosEnHoja; });
-
-        resumen.innerHTML =
-          '<div class="summary-card">' +
-          '  <h3>Agentes de la oficina ' + oficinaSeleccionada + '</h3>' +
-          '  <div class="valor">' + agentes.length + '</div>' +
-          '  <div class="label">agente(s) activo(s)</div>' +
-          '</div>' +
-          '<div class="summary-card" style="margin-left: 12px;">' +
-          '  <h3>Conectados totales</h3>' +
-          '  <div class="valor">' + totalConectados + '</div>' +
-          '  <div class="label">cliente(s) con "Conectado" en hoja</div>' +
-          '</div>';
-
-        agentes.forEach(function(a, i) {
-          var tr = document.createElement('tr');
-          tr.style.setProperty('--index', i);
-          tr.innerHTML =
-            '<td>' + escapeHtml(a.nombre) + '</td>' +
-            '<td>' + escapeHtml(a.extension) + '</td>' +
-            '<td><span class="badge badge-conectados">' + a.conectadosEnHoja + ' conectado(s)</span></td>' +
-            '<td>Recibirá conectados</td>';
-          tbody.appendChild(tr);
-        });
-      }
-
-      function ejecutar() {
-        var btn = document.getElementById('btnEjecutar');
-        btn.textContent = 'Procesando...';
-        btn.disabled = true;
-
-        google.script.run.withSuccessHandler(function(result) {
-          btn.textContent = 'Revolver conectados';
-          btn.disabled = false;
-
-          var msgDiv = document.getElementById('divResultadoMensaje');
-          var inicial = document.getElementById('contenidoInicial');
-          var resultado = document.getElementById('contenidoResultado');
-
-          if (result.ok) {
-            msgDiv.textContent = result.mensaje;
-            msgDiv.style.color = '#2e7d32';
-            msgDiv.style.fontWeight = '600';
-            inicial.classList.add('oculto');
-            resultado.classList.remove('oculto');
-            if (!resultado.classList.contains('show')) resultado.classList.add('show');
-          } else {
-            msgDiv.textContent = 'Error: ' + result.error;
-            msgDiv.style.color = '#c62828';
-            msgDiv.style.fontWeight = '600';
-            inicial.classList.add('oculto');
-            resultado.classList.remove('oculto');
-            if (!resultado.classList.contains('show')) resultado.classList.add('show');
-          }
-        }).withFailureHandler(function(err) {
-          btn.textContent = 'Revolver conectados';
-          btn.disabled = false;
-
-          var msgDiv = document.getElementById('divResultadoMensaje');
-          var inicial = document.getElementById('contenidoInicial');
-          var resultado = document.getElementById('contenidoResultado');
-
-          msgDiv.textContent = 'Error del servidor: ' + String(err);
+        if (result.ok) {
+          msgDiv.textContent = result.mensaje;
+          msgDiv.style.color = '#2e7d32';
+          msgDiv.style.fontWeight = '600';
+          inicial.classList.add('oculto');
+          resultado.classList.remove('oculto');
+          if (!resultado.classList.contains('show')) resultado.classList.add('show');
+        } else {
+          msgDiv.textContent = 'Error: ' + result.error;
           msgDiv.style.color = '#c62828';
           msgDiv.style.fontWeight = '600';
           inicial.classList.add('oculto');
           resultado.classList.remove('oculto');
           if (!resultado.classList.contains('show')) resultado.classList.add('show');
-        }).ejecutarRevolverConectadosServidor(oficinaSeleccionada);
-      }
+        }
+      }).withFailureHandler(function(err) {
+        btn.textContent = 'Revolver conectados';
+        btn.disabled = false;
 
-      function escapeHtml(text) {
-        if (!text) return '';
-        return String(text)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#039;');
-      }
+        var msgDiv = document.getElementById('divResultadoMensaje');
+        var inicial = document.getElementById('contenidoInicial');
+        var resultado = document.getElementById('contenidoResultado');
 
-      // Cargar al abrir
-      window.addEventListener('DOMContentLoaded', function() {
-        cargarAgentesOficina('FTD');
-      });
-    </script>
-  </body>
+        msgDiv.textContent = 'Error del servidor: ' + String(err);
+        msgDiv.style.color = '#c62828';
+        msgDiv.style.fontWeight = '600';
+        inicial.classList.add('oculto');
+        resultado.classList.remove('oculto');
+        if (!resultado.classList.contains('show')) resultado.classList.add('show');
+      }).ejecutarRevolverConectadosServidor(oficinaSeleccionada);
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Cargar al abrir
+    window.addEventListener('DOMContentLoaded', function() {
+      cargarAgentesOficina('FTD');
+    });
+  </script>
+</body>
 </html>

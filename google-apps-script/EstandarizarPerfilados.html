@@ -233,6 +233,7 @@
           cont.innerHTML = '<p class="empty">No hay nombres no estándar en la columna C de PERFILADOS.</p>';
           botones.style.display = 'none';
           badge.textContent = '';
+          mostrarContenido();
           return;
         }
 
@@ -260,6 +261,14 @@
         }
         html += '</tbody></table>';
         cont.innerHTML = html;
+        mostrarContenido();
+      }
+
+      function mostrarContenido() {
+        var elems = document.querySelectorAll('.fade-in');
+        for (var i = 0; i < elems.length; i++) {
+          elems[i].classList.add('show');
+        }
       }
 
       function opcionesEstandar(valorActual) {

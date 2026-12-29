@@ -256,7 +256,7 @@ function obtenerDatosEstadisticas() {
     }
   }
 
-  return { resumen: resumen, agentes: agentes, clientes: obtenerClientesCRM() };
+  return { resumen: resumen, agentes: agentes };
 }
 
 /**

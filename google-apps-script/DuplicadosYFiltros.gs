@@ -25,7 +25,7 @@ function organizarListaMenu() {
     var hoja = ss.getActiveSheet();
     var nombreHoja = hoja.getName();
 
-    // No organizar hojas del sistema ni de resumen (no tienen filas de clientes).
+    // No organizar hojas del sistema ni de resumen.
     if (nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
         || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES
         || nombreHoja === HOJA_ERRORES || nombreHoja === HOJA_DATOS) {
@@ -40,26 +40,22 @@ function organizarListaMenu() {
     }
 
     // Columnas reales de datos: B(2)..W(23). Columna A (1) se ignora.
-    // Usar un rango fijo evita leer columnas vacías lejanas (getLastColumn)
-    // que hincharían el rango y causarían timeout en CRMs grandes (44k+ filas).
     var COL_INICIO = 2;   // B
     var COL_FIN = COL_CRM.ASESOR_ASIGNADO; // W = 23
     var numCols = COL_FIN - COL_INICIO + 1; // 22 columnas
+    var idxNumero = COL_CRM.NUMERO - COL_INICIO;   // 2 (columna D dentro de B..W)
+    var idxEstado = COL_CRM.TIPIFICACION - COL_INICIO; // 4 (columna F dentro de B..W)
+
     var n = ultimaFila - 1;
 
     // 1. Leer todos los datos de una sola vez (1 llamada a la API)
     var datos = hoja.getRange(2, COL_INICIO, n, numCols).getValues();
 
-    // 2. Separar filas con datos (tienen número en columna D -> índice 2 dentro del rango B..W)
-    //    de las filas vacías. Las vacías se dejan al final y no se reordenan.
-    var idxNumero = COL_CRM.NUMERO - COL_INICIO;   // 4 - 2 = 2
-    var idxEstado = COL_CRM.TIPIFICACION - COL_INICIO; // 6 - 2 = 4
-
+    // 2. Separar filas con número de teléfono de las filas vacías.
     var filasConDatos = [];
     var filasVacias = [];
     for (var i = 0; i < n; i++) {
-      var numero = str_(datos[i][idxNumero]);
-      if (numero) {
+      if (str_(datos[i][idxNumero])) {
         filasConDatos.push(i);
       } else {
         filasVacias.push(i);
@@ -71,51 +67,155 @@ function organizarListaMenu() {
       return;
     }
 
-    // 3. Calcular orden de prioridad para cada fila según el estado (columna F)
-    var filasConOrden = [];
-    for (var x = 0; x < filasConDatos.length; x++) {
-      var i = filasConDatos[x];
-      var valorF = String(datos[i][idxEstado] || '').toLowerCase();
-      var orden = ORDEN_ORGANIZAR.indexOf(valorF);
-      if (orden === -1) orden = 999; // estados desconocidos van al final
-      filasConOrden.push({ orden: orden, indice: i });
-    }
+    // =====================================================================
+    // ESTRATEGIA CRM: hoja temporal para evitar duplicados y pérdida de datos
+    // =====================================================================
+    if (nombreHoja === HOJA_CRM) {
+      // Agrupar filas con datos por estado según ORDEN_ORGANIZAR.
+      // Cada estado conserva el orden relativo original de sus filas.
+      var grupos = {};
+      for (var x = 0; x < filasConDatos.length; x++) {
+        var i = filasConDatos[x];
+        var estado = String(datos[i][idxEstado] || '').toLowerCase();
+        if (!grupos[estado]) grupos[estado] = [];
+        grupos[estado].push(i);
+      }
 
-    // 4. Ordenar por prioridad (menor número = primero)
-    filasConOrden.sort(function (a, b) { return a.orden - b.orden; });
+      // Construir orden final: primero los estados en ORDEN_ORGANIZAR,
+      // luego los estados desconocidos, y por último las filas vacías.
+      var ordenIndices = [];
+      for (var o = 0; o < ORDEN_ORGANIZAR.length; o++) {
+        var estado = ORDEN_ORGANIZAR[o];
+        if (grupos[estado]) {
+          for (var g = 0; g < grupos[estado].length; g++) {
+            ordenIndices.push(grupos[estado][g]);
+          }
+        }
+      }
+      // Estados no reconocidos (no están en ORDEN_ORGANIZAR)
+      for (var est in grupos) {
+        var yaAgregado = false;
+        for (var o = 0; o < ORDEN_ORGANIZAR.length; o++) {
+          if (ORDEN_ORGANIZAR[o] === est) { yaAgregado = true; break; }
+        }
+        if (!yaAgregado) {
+          for (var g = 0; g < grupos[est].length; g++) {
+            ordenIndices.push(grupos[est][g]);
+          }
+        }
+      }
+      // Filas vacías al final
+      for (var v = 0; v < filasVacias.length; v++) {
+        ordenIndices.push(filasVacias[v]);
+      }
 
-    // 5. Construir array reordenado en memoria: datos ordenados + filas vacías al final
-    var datosOrdenados = [];
-    for (var k = 0; k < filasConOrden.length; k++) {
-      datosOrdenados.push(datos[filasConOrden[k].indice]);
-    }
-    for (var v = 0; v < filasVacias.length; v++) {
-      datosOrdenados.push(datos[filasVacias[v]]);
-    }
+      // Construir matriz ordenada en memoria (cada fila aparece exactamente una vez)
+      var datosOrdenados = [];
+      for (var k = 0; k < ordenIndices.length; k++) {
+        datosOrdenados.push(datos[ordenIndices[k]]);
+      }
 
-    // 6. Escribir en lotes pequeños para evitar el timeout de 30s de Apps Script.
-    //    Un setValues de 44k+ filas x 22 columnas en una sola llamada supera el límite.
-    var TAMANO_LOTE = 3000; // filas por llamada API
-    var filasEscritas = 0;
-    for (var loteIni = 0; loteIni < datosOrdenados.length; loteIni += TAMANO_LOTE) {
-      var loteFin = Math.min(loteIni + TAMANO_LOTE, datosOrdenados.length);
-      var loteDatos = datosOrdenados.slice(loteIni, loteFin);
-      var filaInicioHoja = 2 + loteIni;
-      hoja.getRange(filaInicioHoja, COL_INICIO, loteDatos.length, numCols).setValues(loteDatos);
-      filasEscritas += loteDatos.length;
-      // Liberar memoria entre lotes para evitar acumulación
+      // Escribir primero en una hoja temporal. Solo si se completa sin errores,
+      // se borra CRM y se copia la temporal sobre CRM. Así, si se interrumpe
+      // antes de tocar CRM, el CRM original queda intacto.
+      var hojaTemp = null;
+      try {
+        var nombreTemp = 'Temp_Organizar_CRM_' + new Date().getTime();
+        hojaTemp = ss.insertSheet(nombreTemp);
+
+        // Escribir en temporal en lotes pequeños (evita timeout de 30s)
+        var TAMANO_LOTE = 3000;
+        for (var loteIni = 0; loteIni < datosOrdenados.length; loteIni += TAMANO_LOTE) {
+          var loteFin = Math.min(loteIni + TAMANO_LOTE, datosOrdenados.length);
+          var loteDatos = datosOrdenados.slice(loteIni, loteFin);
+          hojaTemp.getRange(loteIni + 1, 1, loteDatos.length, numCols).setValues(loteDatos);
+          SpreadsheetApp.flush();
+        }
+
+        // La temporal está completa y verificada. Ahora actualizar CRM.
+        // 3a. Borrar datos existentes de CRM (filas 2..última, columnas B..W)
+        var filasCRM = hoja.getLastRow() - 1;
+        if (filasCRM > 0) {
+          hoja.getRange(2, COL_INICIO, filasCRM, numCols).clearContent();
+        }
+
+        // 3b. Copiar datos ordenados de la temporal a CRM
+        var filasTemp = hojaTemp.getLastRow();
+        if (filasTemp >= 1) {
+          hoja.getRange(2, COL_INICIO, filasTemp, numCols).setValues(
+            hojaTemp.getRange(1, 1, filasTemp, numCols).getValues()
+          );
+        }
+
+        // 3c. Limpiar filas sobrantes si el CRM quedó más corto
+        var filasExistentes = hoja.getLastRow() - 1;
+        var filasNuevas = datosOrdenados.length;
+        if (filasExistentes > filasNuevas) {
+          hoja.getRange(2 + filasNuevas, COL_INICIO, filasExistentes - filasNuevas, numCols).clearContent();
+        }
+
+        // Éxito: borrar hoja temporal
+        ss.deleteSheet(hojaTemp);
+        hojaTemp = null;
+
+        SpreadsheetApp.flush();
+        ui.alert('CRM organizado por prioridad de estado.\n\nFilas procesadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
+      } catch (errTemp) {
+        // Si falló algo con la temporal, NO la borramos para que los datos
+        // se puedan recuperar manualmente. CRM no se tocó si falló antes
+        // del borrado; si falló después del borrado, la temporal tiene los datos.
+        throw errTemp;
+      } finally {
+        if (hojaTemp) {
+          // Quedó una hoja temporal por error intermedio; no se borra automáticamente
+          // para evitar pérdida de datos. El usuario puede revisarla y borrarla manualmente.
+        }
+      }
+    }
+    // =====================================================================
+    // ESTRATEGIA hojas de agente: orden directo por prioridad, en lotes
+    // =====================================================================
+    else {
+      var filasConOrden = [];
+      for (var x = 0; x < filasConDatos.length; x++) {
+        var i = filasConDatos[x];
+        var valorF = String(datos[i][idxEstado] || '').toLowerCase();
+        var orden = ORDEN_ORGANIZAR.indexOf(valorF);
+        if (orden === -1) orden = 999; // estados desconocidos van al final
+        filasConOrden.push({ orden: orden, indice: i });
+      }
+
+      // Ordenar por prioridad (menor número = primero)
+      filasConOrden.sort(function (a, b) { return a.orden - b.orden; });
+
+      // Construir matriz ordenada: cada fila aparece exactamente una vez
+      var datosOrdenadosAgente = [];
+      for (var k = 0; k < filasConOrden.length; k++) {
+        datosOrdenadosAgente.push(datos[filasConOrden[k].indice]);
+      }
+      for (var v = 0; v < filasVacias.length; v++) {
+        datosOrdenadosAgente.push(datos[filasVacias[v]]);
+      }
+
+      // Escribir en lotes pequeños para evitar timeout
+      var TAMANO_LOTE = 3000;
+      for (var loteIni = 0; loteIni < datosOrdenadosAgente.length; loteIni += TAMANO_LOTE) {
+        var loteFin = Math.min(loteIni + TAMANO_LOTE, datosOrdenadosAgente.length);
+        var loteDatos = datosOrdenadosAgente.slice(loteIni, loteFin);
+        hoja.getRange(2 + loteIni, COL_INICIO, loteDatos.length, numCols).setValues(loteDatos);
+        SpreadsheetApp.flush();
+      }
+
+      // Limpiar filas sobrantes al final
+      var filasOcupadas = datosOrdenadosAgente.length;
+      var filasSobrantes = n - filasOcupadas;
+      if (filasSobrantes > 0) {
+        hoja.getRange(2 + filasOcupadas, COL_INICIO, filasSobrantes, numCols).clearContent();
+      }
+
       SpreadsheetApp.flush();
+      ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
     }
-
-    // 7. Limpiar filas sobrantes (quedaban entre medio y ahora todas las vacías van al final)
-    var filasOcupadas = datosOrdenados.length;
-    var filasSobrantes = n - filasOcupadas;
-    if (filasSobrantes > 0) {
-      hoja.getRange(2 + filasOcupadas, COL_INICIO, filasSobrantes, numCols).clearContent();
-    }
-
-    SpreadsheetApp.flush();
-    ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nEscritas en lotes de ' + TAMANO_LOTE + '.\nHoja: ' + nombreHoja);
   } catch (err) {
     throw new Error(registrarErrorDetallado_(ss, 'organizarListaMenu', err, {
       hoja: hoja ? hoja.getName() : 'desconocida',

@@ -27,13 +27,10 @@
       color: #202124;
       padding: 24px;
       min-height: 500px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
-    .container { max-width: 800px; width: 100%; overflow-x: hidden; }
+    .container { max-width: 800px; width: 100%; }
 
     /* ===== Fade-in genérico (lento y suave) ===== */
     @keyframes fadeInUp {
@@ -187,12 +184,12 @@
     }
     .badge-conectados { background: #e8f0fe; color: #1565c0; }
 
-    #loaderOverlay {
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(248, 249, 250, 0.9); z-index: 1000;
-      display: flex; align-items: center; justify-content: center;
+    #loaderCargando {
+      display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 0;
     }
     .loader-spinner {
       width: 40px; height: 40px; border: 4px solid #e0e0e0;
@@ -271,8 +268,8 @@
     <div id="divMensaje"></div>
 
     <!-- Contenido inicial (antes de ejecutar) -->
-    <div id="contenidoInicial" class="fade-in fade-in-2">
-      <div class="oficina-selector fade-in fade-in-3">
+    <div id="contenidoInicial">
+      <div class="oficina-selector fade-in fade-in-2">
         <label>Oficina:</label>
         <button class="office selected" id="btnOficinaFTD" onclick="seleccionarOficina('FTD')">FTD</button>
         <button class="office" id="btnOficinaRETE" onclick="seleccionarOficina('RETE')">RETE</button>
@@ -352,6 +349,13 @@
   <script>
     var oficinaSeleccionada = 'FTD';
     var agentesOficina = [];
+
+    function mostrarContenido() {
+      var elems = document.querySelectorAll('.fade-in');
+      for (var i = 0; i < elems.length; i++) {
+        elems[i].classList.add('show');
+      }
+    }
 
     function seleccionarOficina(oficina) {
       oficinaSeleccionada = oficina;
@@ -489,6 +493,7 @@
 
     // Cargar al abrir
     window.addEventListener('DOMContentLoaded', function() {
+      mostrarContenido();
       cargarAgentesOficina('FTD');
     });
   </script>

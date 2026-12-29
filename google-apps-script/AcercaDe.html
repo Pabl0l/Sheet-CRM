@@ -25,6 +25,7 @@
         padding: 24px;
         min-height: 600px;
         overflow-x: hidden;
+        overflow-y: auto;
       }
       .container { max-width: 720px; margin: 0 auto; overflow-x: hidden; }
       .header { margin-bottom: 28px; }
@@ -344,6 +345,13 @@
     <div id="divMensaje" class="exito"></div>
 
     <script>
+      function mostrarContenido() {
+        var elems = document.querySelectorAll('.fade-in');
+        for (var i = 0; i < elems.length; i++) {
+          elems[i].classList.add('show');
+        }
+      }
+
       function escapeHtml(text) {
         if (!text) return '';
         return String(text)
@@ -353,6 +361,8 @@
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#039;');
       }
+
+      window.addEventListener('DOMContentLoaded', mostrarContenido);
     </script>
   </body>
 </html>

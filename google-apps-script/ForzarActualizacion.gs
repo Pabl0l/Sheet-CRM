@@ -45,8 +45,8 @@ function limpiarConectadosMenu(oficina, extension) {
     // Obtener hojas de agente dinámicamente
     hojasAgente = obtenerHojasAgente_(ss);
 
-    // Filtrar por oficina si se especifica
-    if (oficina) {
+    // Filtrar por oficina si se especifica (y no es 'todas')
+    if (oficina && oficina !== 'todas') {
       var oficinaInterna = oficinaMapaOficina(oficina);
       hojasAgente = hojasAgente.filter(function(h) {
         var idx = h.sheet.getName().lastIndexOf(' - ');
@@ -247,8 +247,8 @@ function limpiarMalMomentoYNotInterestMenu(oficina, extension) {
     // Obtener hojas de agente dinámicamente
     hojasAgente = obtenerHojasAgente_(ss);
 
-    // Filtrar por oficina si se especifica
-    if (oficina) {
+    // Filtrar por oficina si se especifica (y no es 'todas')
+    if (oficina && oficina !== 'todas') {
       var oficinaInterna = oficinaMapaOficina(oficina);
       hojasAgente = hojasAgente.filter(function(h) {
         var idx = h.sheet.getName().lastIndexOf(' - ');

@@ -23,16 +23,21 @@
       --radius: 6px;
       --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 
-      /* Motion design tokens */
-      --duration-fast: 100ms;
-      --duration-normal: 200ms;
-      --duration-slow: 300ms;
-      --duration-slower: 500ms;
+      /* Motion design tokens — transiciones exageradas para suavidad */
+      --duration-fast: 250ms;
+      --duration-normal: 500ms;
+      --duration-slow: 900ms;
+      --duration-slower: 1400ms;
 
       --ease-out: cubic-bezier(0, 0, 0.2, 1);
       --ease-in: cubic-bezier(0.4, 0, 1, 1);
       --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
       --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    html {
+      overflow: hidden;
+      height: 100%;
     }
 
     body {
@@ -41,10 +46,19 @@
       color: var(--text);
       padding: 24px;
       font-size: 13px;
-      overflow-x: hidden;
+      overflow: hidden;
+      height: 100%;
+      margin: 0;
     }
 
     .container { max-width: 1100px; margin: 0 auto; overflow-x: hidden; }
+
+    #contenidoPrincipal {
+      overflow-y: auto;
+      height: calc(100vh - 48px);
+      max-height: calc(100vh - 48px);
+      padding-right: 4px;
+    }
 
     .header { margin-bottom: 24px; }
     .header h1 {
@@ -65,26 +79,21 @@
     }
     .fade-in {
       opacity: 0;
+      visibility: hidden;
       transform: translateY(20px);
     }
     .fade-in.show {
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      opacity: 1;
-      transform: translateY(0);
+      animation: fadeInUp 1.4s var(--ease-out) forwards;
+      visibility: visible;
     }
-    .fade-in-1 { animation-delay: 0.1s; }
-    .fade-in-2 { animation-delay: 0.2s; }
-    .fade-in-3 { animation-delay: 0.3s; }
-    .fade-in-4 { animation-delay: 0.4s; }
-    .fade-in-5 { animation-delay: 0.5s; }
-    .fade-in-6 { animation-delay: 0.6s; }
+    /* Los delays de fade-in se calculan por JS en función de la posición vertical (cascada arriba→abajo) */
 
     /* ===== Paneles de pestañas (ocultos hasta mostrar con transición) ===== */
     .tab-panel {
       display: none;
       opacity: 0;
       transform: translateY(20px);
-      transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
+      transition: opacity var(--duration-slow) var(--ease-out), transform var(--duration-slow) var(--ease-out);
     }
     .tab-panel.active {
       display: block;
@@ -282,13 +291,13 @@
   <div id="msg"></div>
 
   <div class="container" id="contenidoPrincipal">
-    <div class="header fade-in fade-in-1">
+    <div class="header fade-in">
       <h1>Estadísticas CRM</h1>
       <p>Resumen general y detalle de clientes por agente y por país.</p>
     </div>
 
     <!-- KPIs principales con skeletons -->
-    <div class="kpi-grid kpi-grid-4 fade-in fade-in-2">
+    <div class="kpi-grid kpi-grid-4 fade-in">
       <div class="kpi-card">
         <div class="kpi-label">Total clientes CRM</div>
         <div class="kpi-value skeleton-value" id="skelKpiTotal"></div>
@@ -312,7 +321,7 @@
     </div>
 
     <!-- Tabs -->
-    <div class="tabs fade-in fade-in-3">
+    <div class="tabs fade-in">
       <button class="tab active" onclick="cargarPestana('agentes')">Resumen por agente</button>
       <button class="tab" onclick="cargarPestana('paises')">Resumen por país</button>
       <button class="tab" onclick="cargarPestana('graficos')">Gráficos</button>
@@ -320,7 +329,7 @@
 
     <!-- Tab: Resumen por agente -->
     <div class="tab-panel active show" id="tabAgentes" data-cargado="false">
-      <div class="filters">
+      <div class="filters fade-in">
         <div class="filter-group">
           <label class="filter-label">Estado</label>
           <select class="filter-select" id="filtroEstadoAgente">
@@ -342,7 +351,7 @@
         <button class="btn-sm" onclick="limpiarFiltrosAgentes()">Limpiar filtros</button>
       </div>
 
-      <div class="table-wrap">
+      <div class="table-wrap fade-in">
         <div class="table-header">
           <div class="table-title">Agentes</div>
         </div>
@@ -476,11 +485,18 @@
         todosSkeleton.forEach(function(s) { s.style.display = 'none'; });
         todosReal.forEach(function(r) { r.style.display = 'block'; });
 
-        // Mostrar elementos con fade-in (lento y suave)
-        var fadeElems = document.querySelectorAll('.fade-in');
-        for (var i = 0; i < fadeElems.length; i++) {
-          fadeElems[i].classList.add('show');
-        }
+        // Mostrar elementos con fade-in en cascada de arriba hacia abajo
+        var fadeElems = Array.from(document.querySelectorAll('.fade-in'));
+        // Ordenar por posición vertical (offsetTop): los de arriba primero
+        fadeElems.sort(function(a, b) {
+          return a.offsetTop - b.offsetTop;
+        });
+        var delayInicio = 0.15;   // retraso del primer elemento (segundos)
+        var delayPaso = 0.14;     // incremento entre cada elemento (segundos)
+        fadeElems.forEach(function(el, i) {
+          el.style.animationDelay = (delayInicio + i * delayPaso) + 's';
+          el.classList.add('show');
+        });
 
         renderizarKPIs();
         inicializarFiltrosOficina();

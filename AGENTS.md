@@ -111,7 +111,7 @@ Ascend Sheets CRM/
 | `HojasAgentes.gs` | `asegurarHojaAgente_`, `findSheetByExtension_`, `obtenerHojasAgente_` — crea/obtiene hojas por agente |
 | `DistribucionAgentes.gs` | `distribuirMenu`, `obtenerDatosDistribucion`, `obtenerDatosDistribucionRapido_()`, `ejecutarDistribucionServidor` |
 | `CargaExcel.gs` | `cargarExcelMenu`, `procesarDatosArchivoMultHoja_`, `rellenarPaisesVacios_` integrado en flujo de importación |
-| `DuplicadosYFiltros.gs` | `detectarDuplicadosMenu`, `marcarDuplicadosMenu`, `organizarListaMenu`, `limpiarHojasAgentesMenu` (limpia W en CRM para huérfanos) |
+| `DuplicadosYFiltros.gs` | `detectarDuplicadosMenu`, `marcarDuplicadosMenu`, `organizarListaHojaActualMenu`, `organizarListaTodosAgentesMenu`, `organizarListaCRMMenu`, `limpiarHojasAgentesMenu` (limpia W en CRM para huérfanos) |
 | `PanelControlYAgentes.gs` | `obtenerAgentesDesdeHojas()`, `obtenerAgentesDesdeConfigAgentes_()`, `contarClientesCRMporAgente_()`, `actualizarConteosAgentes()`, `renombrarAgente`, `crearAgente`, `sincronizarConfigAgentesConHojas` |
 | `ForzarActualizacion.gs` | `limpiarConectadosMenu()`, `limpiarMalMomentoYNotInterestMenu()`, `limpiarConectadosConOficina()` |
 | `Auditoria.gs` | `registrarAuditoria_`, `registrarCambioEstado_`, `getHojaErrores_()`, `registrarError_()` |
@@ -359,7 +359,9 @@ La hoja `Errores` registra errores del sistema con las siguientes columnas:
 | Limpiar Mal momento y Not interest | `seleccionarOficinaYEjecutar_limpiarMalMomento` → `limpiarMalMomentoYNotInterestMenu` | No |
 | Limpiar Conectados | `seleccionarOficinaYEjecutar_limpiarConectados` (diálogo HTML) | Sí |
 | Revolver conectados entre agentes | `seleccionarOficinaYEjecutar_revolverConectados` (diálogo HTML) | Sí |
-| Organizar lista por estado | `organizarListaMenu` | No |
+| Organizar lista por estado > Hoja actual | `organizarListaHojaActualMenu` | No |
+| Organizar lista por estado > Todos los agentes | `organizarListaTodosAgentesMenu` | No |
+| Organizar lista por estado > CRM | `organizarListaCRMMenu` | No |
 | Estadísticas | `estadisticasMenu` | No |
 | Verificar Agentes (submenú) | `estandarizarPerfiladosMenu`, `estandarizarNombresAsesoresMenu` | No |
 | Ver auditoría | `verAuditoriaMenu` | No |

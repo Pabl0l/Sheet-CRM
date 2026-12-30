@@ -73,9 +73,10 @@ function limpiarComentarios(contenido) {
 
 // Extrae declaraciones de función: function nombre( ... )
 // También detecta funciones anidadas: var/const/let nombre = function( ... )
+// Soporta identificadores Unicode (letras acentuadas, p.ej. asegurarFórmulasPaísesDatos_)
 function extraerFuncionesDefinidas(contenido) {
   const definiciones = new Map();
-  const regex = /(?:function\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*\(|(?:var|const|let)\s+([A-Za-z_$][A-Za-z0-9_$]*)\s*=\s*function\s*\()/g;
+  const regex = /(?:function\s+([\p{L}\p{N}_$][\p{L}\p{N}_$]*)\s*\(|(?:var|const|let)\s+([\p{L}\p{N}_$][\p{L}\p{N}_$]*)\s*=\s*function\s*\()/gu;
   let m;
   while ((m = regex.exec(contenido)) !== null) {
     const nombre = m[1] || m[2];
@@ -86,11 +87,13 @@ function extraerFuncionesDefinidas(contenido) {
 }
 
 // Extrae llamadas: identificador seguido de (, no precedido por punto ni por otra palabra reservada
+// Soporta identificadores Unicode (letras acentuadas). El límite de palabra también
+// debe ser Unicode-aware ([^\p{L}\p{N}_$.]) para no "partir" nombres con acentos.
 function extraerLlamadas(contenido) {
   const llamadas = new Set();
   const sinStrings = eliminarStrings(contenido);
   const limpio = limpiarComentarios(sinStrings);
-  const regex = /(?:^|[^\w$.])([A-Za-z_$][A-Za-z0-9_$]*)\s*\(/g;
+  const regex = /(?:^|[^\p{L}\p{N}_$.])([\p{L}\p{N}_$][\p{L}\p{N}_$]*)\s*\(/gu;
   let m;
   const palabrasReservadas = new Set([
     'if', 'for', 'while', 'switch', 'function', 'return', 'new', 'typeof', 'instanceof',

@@ -61,7 +61,9 @@ Consulta `docs/SETUP.md` para los pasos detallados:
 | Limpiar Mal momento y Not interest | `limpiarMalMomentoYNotInterestMenu` | No |
 | Limpiar Conectados | `limpiarConectadosMenu` (diálogo) | Sí |
 | Revolver conectados entre agentes | `revolverConectadosEntreAgentesMenu` (diálogo) | Sí |
-| Organizar lista por estado | `organizarListaMenu` | No |
+| Organizar lista por estado > Hoja actual | `organizarListaHojaActualMenu` | No |
+| Organizar lista por estado > Todos los agentes | `organizarListaTodosAgentesMenu` | No |
+| Organizar lista por estado > CRM | `organizarListaCRMMenu` | No |
 | Rellenar países vacíos | `rellenarPaisesVaciosMenu` | No |
 | Verificar Agentes (submenú) | `estandarizarPerfiladosMenu`, `estandarizarNombresAsesoresMenu`, `configurarAgentesMenu` | No |
 | Ver auditoría | `verAuditoriaMenu` | No |

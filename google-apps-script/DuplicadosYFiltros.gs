@@ -18,26 +18,18 @@ var ORDEN_ORGANIZAR = ['perfilado', 'followup', 'abierto', 'en curso', 'conectad
 var ESTADOS_MAL_MOMENTO = ['mal momento', 'not interest', 'not interes'];
 var ESTADO_CONECTADO = 'conectado';
 
-function organizarListaMenu() {
-  var ui = SpreadsheetApp.getUi();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  try {
-    var hoja = ss.getActiveSheet();
+// =========================================================================
+// 9.x. ORGANIZAR LISTA POR ESTADO (submenú: Hoja actual / Todos los agentes / CRM)
+// =========================================================================
+
+/**
+ * Helper central: organiza UNA hoja por prioridad de estado (ORDEN_ORGANIZAR).
+ * No muestra alertas; devuelve { filasOrdenadas } o lanza error.
+ * - Si la hoja es CRM, usa hoja temporal para evitar pérdida de datos.
+ * - Si no, reescribe en directo por lotes.
+ */
+function _organizarHojaPorEstado_(ss, hoja) {
     var nombreHoja = hoja.getName();
-
-    // No organizar hojas del sistema ni de resumen.
-    if (nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
-        || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES
-        || nombreHoja === HOJA_ERRORES || nombreHoja === HOJA_DATOS) {
-      ui.alert('No se puede organizar la hoja "' + nombreHoja + '".\n\nUsa esta opción desde la hoja CRM o desde una hoja de agente ("Nombre - EXTENSION").');
-      return;
-    }
-
-    var ultimaFila = hoja.getLastRow();
-    if (ultimaFila < 2) {
-      ui.alert('La hoja "' + nombreHoja + '" no tiene datos para organizar.');
-      return;
-    }
 
     // Columnas reales de datos: B(2)..W(23). Columna A (1) se ignora.
     var COL_INICIO = 2;   // B
@@ -46,7 +38,7 @@ function organizarListaMenu() {
     var idxNumero = COL_CRM.NUMERO - COL_INICIO;   // 2 (columna D dentro de B..W)
     var idxEstado = COL_CRM.TIPIFICACION - COL_INICIO; // 4 (columna F dentro de B..W)
 
-    var n = ultimaFila - 1;
+    var n = hoja.getLastRow() - 1;
 
     // 1. Leer todos los datos de una sola vez (1 llamada a la API)
     var datos = hoja.getRange(2, COL_INICIO, n, numCols).getValues();
@@ -63,8 +55,7 @@ function organizarListaMenu() {
     }
 
     if (filasConDatos.length === 0) {
-      ui.alert('No hay filas con datos para organizar en la hoja "' + nombreHoja + '".');
-      return;
+      return { filasOrdenadas: 0 };
     }
 
     // =====================================================================
@@ -161,7 +152,7 @@ function organizarListaMenu() {
         hojaTemp = null;
 
         SpreadsheetApp.flush();
-        ui.alert('CRM organizado por prioridad de estado.\n\nFilas procesadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
+        return { filasOrdenadas: filasConDatos.length };
       } catch (errTemp) {
         // Si falló algo con la temporal, NO la borramos para que los datos
         // se puedan recuperar manualmente. CRM no se tocó si falló antes
@@ -216,13 +207,141 @@ function organizarListaMenu() {
       }
 
       SpreadsheetApp.flush();
-      ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + filasConDatos.length + '\nHoja: ' + nombreHoja);
+      return { filasOrdenadas: filasConDatos.length };
     }
+}
+
+/**
+ * Menú: Organizar lista por estado > Hoja actual.
+ * Organiza la hoja activa por prioridad de estado.
+ */
+function organizarListaHojaActualMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var hoja = ss.getActiveSheet();
+  var nombreHoja = hoja.getName();
+  try {
+    // No organizar hojas del sistema ni de resumen.
+    if (nombreHoja === HOJA_CONFIG_AGENTES || nombreHoja === HOJA_LOTES
+        || nombreHoja === HOJA_AUDITORIA || nombreHoja === HOJA_ASIGNACIONES
+        || nombreHoja === HOJA_ERRORES || nombreHoja === HOJA_DATOS) {
+      ui.alert('No se puede organizar la hoja "' + nombreHoja + '".\n\nUsa esta opción desde la hoja CRM, una hoja de agente ("Nombre - EXTENSION") o "Todos los agentes".');
+      return;
+    }
+
+    if (hoja.getLastRow() < 2) {
+      ui.alert('La hoja "' + nombreHoja + '" no tiene datos para organizar.');
+      return;
+    }
+
+    var res = _organizarHojaPorEstado_(ss, hoja);
+    if (res.filasOrdenadas === 0) {
+      ui.alert('No hay filas con datos para organizar en la hoja "' + nombreHoja + '".');
+      return;
+    }
+
+    SpreadsheetApp.flush();
+    registrarAuditoria_(ss, 'ORGANIZAR_LISTA', '', 'asistente', '',
+      'Hoja "' + nombreHoja + '" organizada por prioridad de estado (' + res.filasOrdenadas + ' fila(s)).');
+    ui.alert('Lista organizada por prioridad de estado.\n\nFilas ordenadas: ' + res.filasOrdenadas + '\nHoja: ' + nombreHoja);
   } catch (err) {
-    throw new Error(registrarErrorDetallado_(ss, 'organizarListaMenu', err, {
-      hoja: hoja ? hoja.getName() : 'desconocida',
-      ultimaFila: ultimaFila ? ultimaFila : 0
+    throw new Error(registrarErrorDetallado_(ss, 'organizarListaHojaActualMenu', err, {
+      hoja: nombreHoja,
+      ultimaFila: hoja.getLastRow()
     }));
+  }
+}
+
+/**
+ * Menú: Organizar lista por estado > Todos los agentes.
+ * Organiza todas las hojas de agente ("Nombre - EXTENSION") por prioridad de estado.
+ */
+function organizarListaTodosAgentesMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    // Detectar hojas de agente (patrón "Nombre - EXTENSION" con extensión no vacía)
+    var hojas = ss.getSheets();
+    var hojasAgente = [];
+    for (var s = 0; s < hojas.length; s++) {
+      var sh = hojas[s];
+      var nombreHoja = sh.getName();
+      var idx = nombreHoja.lastIndexOf(' - ');
+      if (idx !== -1) {
+        var ext = str_(nombreHoja.substring(idx + 3));
+        if (ext) hojasAgente.push(sh);
+      }
+    }
+
+    if (hojasAgente.length === 0) {
+      ui.alert('No se encontraron hojas de agente ("Nombre - EXTENSION") en este spreadsheet.');
+      return;
+    }
+
+    var organizadas = 0;
+    var filasTotales = 0;
+    var omitidas = [];
+
+    for (var h = 0; h < hojasAgente.length; h++) {
+      var hojaA = hojasAgente[h];
+      var nombreA = hojaA.getName();
+      if (hojaA.getLastRow() < 2) {
+        omitidas.push(nombreA + ' (sin datos)');
+        continue;
+      }
+      var res = _organizarHojaPorEstado_(ss, hojaA);
+      if (res.filasOrdenadas > 0) {
+        organizadas++;
+        filasTotales += res.filasOrdenadas;
+      } else {
+        omitidas.push(nombreA + ' (sin filas con teléfono)');
+      }
+      SpreadsheetApp.flush();
+    }
+
+    registrarAuditoria_(ss, 'ORGANIZAR_LISTA_AGENTES', '', 'asistente', '',
+      'Hojas de agente organizadas: ' + organizadas + ' (' + filasTotales + ' fila(s) en total).');
+
+    var msg = 'Hojas de agente organizadas: ' + organizadas + ' de ' + hojasAgente.length + '\nFilas ordenadas en total: ' + filasTotales;
+    if (omitidas.length > 0) {
+      msg += '\n\nOmitidas:\n• ' + omitidas.join('\n• ');
+    }
+    ui.alert(msg);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'organizarListaTodosAgentesMenu', err, {}));
+  }
+}
+
+/**
+ * Menú: Organizar lista por estado > CRM.
+ * Organiza la hoja CRM por prioridad de estado (usa hoja temporal por seguridad).
+ */
+function organizarListaCRMMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    var hojaCRM = ss.getSheetByName(HOJA_CRM);
+    if (!hojaCRM) {
+      ui.alert('No existe la hoja "' + HOJA_CRM + '" en este spreadsheet.');
+      return;
+    }
+    if (hojaCRM.getLastRow() < 2) {
+      ui.alert('La hoja "' + HOJA_CRM + '" no tiene datos para organizar.');
+      return;
+    }
+
+    var res = _organizarHojaPorEstado_(ss, hojaCRM);
+    if (res.filasOrdenadas === 0) {
+      ui.alert('No hay filas con datos para organizar en la hoja "' + HOJA_CRM + '".');
+      return;
+    }
+
+    SpreadsheetApp.flush();
+    registrarAuditoria_(ss, 'ORGANIZAR_CRM', '', 'asistente', '',
+      'CRM organizado por prioridad de estado (' + res.filasOrdenadas + ' fila(s)).');
+    ui.alert('CRM organizado por prioridad de estado.\n\nFilas procesadas: ' + res.filasOrdenadas + '\nHoja: ' + HOJA_CRM);
+  } catch (err) {
+    throw new Error(registrarErrorDetallado_(ss, 'organizarListaCRMMenu', err, {}));
   }
 }
 

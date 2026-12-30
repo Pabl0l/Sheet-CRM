@@ -14,61 +14,77 @@
     }
 
     :root {
-      --duration-fast: 100ms;
-      --duration-normal: 200ms;
-      --duration-slow: 300ms;
-      --duration-slower: 500ms;
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --text-muted: #6b7280;
+      --primary: #166534;
+      --primary-hover: #15803d;
+      --primary-bg: #ecfdf5;
+      --danger: #dc2626;
+      --radius: 6px;
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+
+      /* Motion design tokens — transiciones exageradas para suavidad */
+      --duration-fast: 250ms;
+      --duration-normal: 500ms;
+      --duration-slow: 900ms;
+      --duration-slower: 1400ms;
 
       --ease-out: cubic-bezier(0, 0, 0.2, 1);
       --ease-in: cubic-bezier(0.4, 0, 1, 1);
       --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
       --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
 
-      --bg: #f8f9fa;
-      --surface: #ffffff;
-      --border: #dadce0;
-      --text: #202124;
-      --text-muted: #5f6368;
-      --primary: #4CAF50;
-      --primary-hover: #155ecb;
-      --radius: 6px;
-      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+    html {
+      overflow: hidden;
+      height: 100%;
     }
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background:
-        linear-gradient(#e8eaed 1px, transparent 1px),
-        linear-gradient(90deg, #e8eaed 1px, transparent 1px);
-      background-size: 40px 40px;
-      background-color: var(--bg);
+      background: var(--bg);
       color: var(--text);
       padding: 24px;
-      min-height: 600px;
-      overflow-x: hidden;
+      font-size: 13px;
+      overflow-y: auto;
+      height: 100%;
+      margin: 0;
     }
 
     .container {
-      max-width: 720px;
-      margin: 0 auto;
-      overflow-x: hidden;
-    }
+        max-width: 1100px;
+        margin: 0 auto;
+        overflow-x: hidden;
+        overflow-y: auto;
+        height: calc(100vh - 48px);
+        max-height: calc(100vh - 48px);
+        padding-right: 4px;
+      }
 
-    /* ===== Animaciones de aparición escalonada ===== */
+    /* ===== Animaciones de aparición escalonada (cascada arriba→abajo) ===== */
     @keyframes fadeInUp {
       from { opacity: 0; transform: translateY(20px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .fade-in {
-      animation: fadeInUp 0.6s var(--ease-out) forwards;
-      opacity: 1;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(20px);
     }
-    .fade-in-1 { animation-delay: 0.1s; }
-    .fade-in-2 { animation-delay: 0.2s; }
-    .fade-in-3 { animation-delay: 0.3s; }
-    .fade-in-4 { animation-delay: 0.4s; }
-    .fade-in-5 { animation-delay: 0.5s; }
-    .fade-in-6 { animation-delay: 0.6s; }
+    .fade-in.show {
+      animation: fadeInUp 1.4s var(--ease-out) forwards;
+      visibility: visible;
+    }
+    /* Los delays de fade-in se calculan por JS en función de la posición vertical */
+    .fade-in-1 { animation-delay: 0.15s; }
+    .fade-in-2 { animation-delay: 0.29s; }
+    .fade-in-3 { animation-delay: 0.43s; }
+    .fade-in-4 { animation-delay: 0.57s; }
+    .fade-in-5 { animation-delay: 0.71s; }
+    .fade-in-6 { animation-delay: 0.85s; }
 
     /* ===== Skeleton placeholders ===== */
     .skeleton-grid { display: grid; gap: 12px; }
@@ -121,61 +137,28 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* ===== Paneles de pestañas (ocultos hasta mostrar con transición) ===== */
-    .tab-panel {
-      display: none;
-      opacity: 0;
-      transform: translateY(20px);
-      transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
-    }
-    .tab-panel.active {
-      display: block;
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    .tab-panel.active.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* ===== Reduced motion ===== */
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-      }
-      .skeleton-value,
-      .skeleton-cell {
-        animation: none !important;
-        background: #f1f3f4 !important;
-      }
-    }
-
     /* ===== Header ===== */
-    .header { margin-bottom: 28px; }
+    .header { margin-bottom: 24px; }
     .header h1 {
-      font-size: 20px;
-      font-weight: 600;
+      font-size: 18px;
+      font-weight: 700;
       color: var(--text);
       margin-bottom: 6px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
-
     .sheet-icon {
       width: 20px;
       height: 20px;
-      fill: #4CAF50;
+      fill: var(--primary);
     }
 
     /* Instrucciones */
     .instructions {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-left: 3px solid #4CAF50;
+      border-left: 3px solid var(--primary);
       border-radius: var(--radius);
       padding: 14px 18px;
       margin-bottom: 24px;
@@ -184,7 +167,7 @@
     .instructions h2 {
       font-size: 13px;
       font-weight: 600;
-      color: #3c4043;
+      color: var(--text-muted);
       margin-bottom: 8px;
       display: flex;
       align-items: center;
@@ -194,7 +177,7 @@
     .instructions h2 .info-icon {
       width: 14px;
       height: 14px;
-      fill: #5f6368;
+      fill: var(--text-muted);
     }
 
     .instructions ol {
@@ -243,13 +226,13 @@
     }
 
     .drop-zone:hover {
-      border-color: #4CAF50;
-      background: #f8f9fa;
+      border-color: var(--primary);
+      background: #f9fafb;
     }
 
     .drop-zone.drag-over {
-      border-color: #4CAF50;
-      background: #e8f0fe;
+      border-color: var(--primary);
+      background: var(--primary-bg);
       transform: scale(1.01);
     }
 
@@ -269,7 +252,7 @@
       width: 20px;
       height: 20px;
       border: 3px solid #e0e0e0;
-      border-top: 3px solid #4CAF50;
+      border-top: 3px solid var(--primary);
       border-radius: 50%;
       animation: spin 1s linear infinite;
     }
@@ -287,7 +270,7 @@
     .drop-icon {
       width: 44px;
       height: 44px;
-      fill: #4CAF50;
+      fill: var(--primary);
       margin: 0 auto 14px auto;
       display: block;
     }
@@ -307,7 +290,7 @@
     }
 
     .drop-hint b {
-      color: #4CAF50;
+      color: var(--primary);
     }
 
     .file-info {
@@ -350,8 +333,8 @@
       text-align: center;
     }
 
-    .summary-card.primary { border-top: 2px solid #4CAF50; }
-    .summary-card.success { border-top: 2px solid #4CAF50; }
+    .summary-card.primary { border-top: 2px solid var(--primary); }
+    .summary-card.success { border-top: 2px solid var(--primary); }
     .summary-card.warning { border-top: 2px solid #fbbc05; }
 
     .summary-card .value {
@@ -380,9 +363,7 @@
       align-items: center;
     }
 
-    .sheet-info {
-      flex: 1;
-    }
+    .sheet-info { flex: 1; }
 
     .sheet-name {
       font-weight: 500;
@@ -404,7 +385,7 @@
       white-space: nowrap;
     }
 
-    .badge-state { background: #e8f0fe; color: #4CAF50; }
+    .badge-state { background: #e8f0fe; color: var(--primary); }
     .badge-count { background: #f1f3f4; color: var(--text-muted); margin-left: 6px; }
     .badge-dup { background: #fff3e0; color: #f57c00; margin-left: 6px; }
 
@@ -415,10 +396,11 @@
       border-radius: var(--radius);
       overflow: hidden;
       background: var(--surface);
+      box-shadow: var(--shadow);
     }
 
     .preview-header {
-      background: #f8f9fa;
+      background: #f9fafb;
       border-bottom: 1px solid var(--border);
       padding: 10px 16px;
       font-weight: 600;
@@ -444,7 +426,7 @@
     }
 
     th {
-      background: #f8f9fa;
+      background: #f9fafb;
       color: var(--text-muted);
       font-weight: 500;
       padding: 8px 14px;
@@ -487,7 +469,7 @@
       transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
       box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
     }
-    button:hover { background: #f8f9fa; border-color: var(--border); color: var(--primary); box-shadow: 0 4px 12px rgb(22 101 52 / 0.15); }
+    button:hover { background: #f9fafb; border-color: var(--primary); color: var(--primary); box-shadow: 0 4px 12px rgb(22 101 52 / 0.15); }
     button:active { transform: scale(0.97); }
 
     button.primary {
@@ -544,10 +526,29 @@
 
     .oculta { color: #9aa0a6; font-style: italic; }
 
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .skeleton-value,
+      .skeleton-cell {
+        animation: none !important;
+        background: #f1f3f4 !important;
+      }
+      .fade-in,
+      .fade-in.show {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+        visibility: visible !important;
+      }
+    }
+
     @media (max-width: 900px) {
       .container { padding: 16px; }
-      .kpi-grid-4 { grid-template-columns: repeat(2, 1fr); }
-      .kpi-grid-3 { grid-template-columns: repeat(2, 1fr); }
       .filters { flex-direction: column; align-items: stretch; }
     }
   </style>
@@ -1031,6 +1032,17 @@
       btn.disabled = false;
       btn.textContent = 'Importar a CRM';
     }
+
+    function mostrarContenido() {
+      var elems = document.querySelectorAll('.fade-in');
+      for (var i = 0; i < elems.length; i++) {
+        elems[i].classList.add('show');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function() {
+      mostrarContenido();
+    });
   </script>
 </body>
 </html>

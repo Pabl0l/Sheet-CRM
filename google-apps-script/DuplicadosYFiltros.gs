@@ -139,12 +139,14 @@ function organizarListaMenu() {
           hoja.getRange(2, COL_INICIO, filasCRM, numCols).clearContent();
         }
 
-        // 3b. Copiar datos ordenados de la temporal a CRM
-        var filasTemp = hojaTemp.getLastRow();
-        if (filasTemp >= 1) {
-          hoja.getRange(2, COL_INICIO, filasTemp, numCols).setValues(
-            hojaTemp.getRange(1, 1, filasTemp, numCols).getValues()
-          );
+        // 3b. Escribir datos ordenados al CRM en lotes pequeños (desde memoria,
+        //     no se lee de la temporal de vuelta, evitando getValues/setValues masivos)
+        var TAMANO_LOTE = 3000;
+        for (var loteIni = 0; loteIni < datosOrdenados.length; loteIni += TAMANO_LOTE) {
+          var loteFin = Math.min(loteIni + TAMANO_LOTE, datosOrdenados.length);
+          var loteDatos = datosOrdenados.slice(loteIni, loteFin);
+          hoja.getRange(2 + loteIni, COL_INICIO, loteDatos.length, numCols).setValues(loteDatos);
+          SpreadsheetApp.flush();
         }
 
         // 3c. Limpiar filas sobrantes si el CRM quedó más corto

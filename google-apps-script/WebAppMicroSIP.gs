@@ -121,6 +121,17 @@ function readLeadsFromSheet_(sh, ss) {
 
 function doGet(e) {
   try {
+    // ==========================================================
+    // action=ping — keep-warm del cliente MicroSIP (cada 45 s).
+    // NO abre el spreadsheet ni lee/escribe celdas: solo arranca
+    // o mantiene caliente el entorno de ejecución de Apps Script
+    // para que los POST posteriores no paguen un cold start de
+    // 2-10 segundos. Debe ser la PRIMERA comprobación del doGet.
+    // ==========================================================
+    if (e && e.parameter && e.parameter.action === 'ping') {
+      return json_({ ok: true, ts: new Date().getTime() });
+    }
+
     var ss = openSpreadsheetWeb_();
     if (e && e.parameter && e.parameter.action === 'list_sheets') {
       return json_({ ok: true, sheets: listSheets_() });
